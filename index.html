@@ -525,6 +525,39 @@
       border: 2px solid #ffffff;
     }
 
+    /* 2-Second Hold-to-Unlock Protection for Active Deck Seek & Volume Sliders */
+    .deck.deck-is-playing #vol-a,
+    .deck.deck-is-playing #vol-b,
+    .deck.deck-is-playing .seek-slider {
+      touch-action: pan-y;
+    }
+
+    .deck.deck-is-playing #vol-a.slider-locked::-webkit-slider-runnable-track,
+    .deck.deck-is-playing #vol-b.slider-locked::-webkit-slider-runnable-track,
+    .deck.deck-is-playing .seek-slider.slider-locked::-webkit-slider-runnable-track {
+      opacity: 0.62;
+      border-style: dashed;
+    }
+
+    @keyframes sliderHoldCharge {
+      0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.35); }
+      100% { box-shadow: 0 0 0 9px rgba(250, 204, 21, 0.85); }
+    }
+
+    .slider-unlocking::-webkit-slider-thumb {
+      background: #facc15 !important;
+      animation: sliderHoldCharge 2s linear forwards;
+    }
+
+    .slider-unlocked {
+      touch-action: none !important;
+    }
+
+    .slider-unlocked::-webkit-slider-thumb {
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.95) !important;
+      border: 2px solid #10b981 !important;
+    }
+
     /* Cue In / Cue Out Controls */
     .cue-row {
       display: grid;
@@ -2283,7 +2316,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.9 • Clean Sticky Playing Bar & Wide Mobile Scroll Strip';
+    const APP_VERSION = 'v2.8.0 • 2s Hold-to-Unlock Seek & Volume Sliders While Deck Plays';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -5381,6 +5414,137 @@
       setTimeout(() => { d.isSeeking = false; }, 250);
     }
 
+    // --- 2-SECOND HOLD-TO-UNLOCK PROTECTION FOR ACTIVE DECK SEEK & VOLUME SLIDERS ---
+    const sliderGuardState = {
+      'vol-a': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 100 },
+      'vol-b': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 100 },
+      'seek-a': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 0 },
+      'seek-b': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 0 }
+    };
+
+    function syncDeckSliderLockClasses(deckId) {
+      const lower = deckId.toLowerCase();
+      const isPlaying = Boolean(decks[deckId]?.playing);
+      [`vol-${lower}`, `seek-${lower}`].forEach(elId => {
+        const el = document.getElementById(elId);
+        const st = sliderGuardState[elId];
+        if (!el || !st) return;
+        if (!isPlaying) {
+          clearTimeout(st.timer);
+          st.timer = null;
+          st.unlocked = false;
+          el.classList.remove('slider-locked', 'slider-unlocking', 'slider-unlocked');
+        } else if (!st.unlocked) {
+          el.classList.add('slider-locked');
+          el.classList.remove('slider-unlocked');
+        }
+      });
+    }
+
+    function initDeckSliderHoldProtection() {
+      ['A', 'B'].forEach(deckId => {
+        const lower = deckId.toLowerCase();
+        [`vol-${lower}`, `seek-${lower}`].forEach(elId => {
+          const el = document.getElementById(elId);
+          const st = sliderGuardState[elId];
+          if (!el || !st) return;
+
+          const cancelHoldTimer = () => {
+            if (st.timer) {
+              clearTimeout(st.timer);
+              st.timer = null;
+            }
+            el.classList.remove('slider-unlocking');
+          };
+
+          const lockAfterRelease = () => {
+            cancelHoldTimer();
+            st.unlocked = false;
+            el.classList.remove('slider-unlocked', 'slider-unlocking');
+            if (decks[deckId].playing) {
+              el.classList.add('slider-locked');
+              if (elId.startsWith('seek-')) decks[deckId].isSeeking = false;
+            }
+          };
+
+          const beginHoldCheck = (clientX, clientY) => {
+            if (!decks[deckId].playing) {
+              st.unlocked = true;
+              return;
+            }
+            st.unlocked = false;
+            st.startX = clientX;
+            st.startY = clientY;
+            st.savedVal = Number(el.value);
+            el.classList.add('slider-locked', 'slider-unlocking');
+
+            clearTimeout(st.timer);
+            st.timer = setTimeout(() => {
+              st.timer = null;
+              st.unlocked = true;
+              el.classList.remove('slider-locked', 'slider-unlocking');
+              el.classList.add('slider-unlocked');
+              if (navigator.vibrate) {
+                try { navigator.vibrate(45); } catch (e) {}
+              }
+              showToast(`🔓 Μπάρα Deck ${deckId} ξεκλείδωσε — σύρε τώρα`);
+            }, 2000);
+          };
+
+          el.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length === 1) {
+              beginHoldCheck(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          }, { passive: true });
+
+          el.addEventListener('touchmove', (e) => {
+            if (!decks[deckId].playing || st.unlocked) return;
+            if (e.touches && e.touches.length === 1) {
+              const dx = Math.abs(e.touches[0].clientX - st.startX);
+              const dy = Math.abs(e.touches[0].clientY - st.startY);
+              if (dx > 12 || dy > 12) {
+                cancelHoldTimer();
+                el.value = st.savedVal;
+              }
+            }
+          }, { passive: true });
+
+          el.addEventListener('touchend', lockAfterRelease);
+          el.addEventListener('touchcancel', lockAfterRelease);
+
+          el.addEventListener('mousedown', (e) => {
+            if (e.button === 0) beginHoldCheck(e.clientX, e.clientY);
+          });
+          el.addEventListener('mousemove', (e) => {
+            if (!decks[deckId].playing || st.unlocked || !st.timer) return;
+            if (Math.abs(e.clientX - st.startX) > 12 || Math.abs(e.clientY - st.startY) > 12) {
+              cancelHoldTimer();
+              el.value = st.savedVal;
+            }
+          });
+          el.addEventListener('mouseup', lockAfterRelease);
+          el.addEventListener('mouseleave', () => {
+            if (!st.unlocked) cancelHoldTimer();
+          });
+
+          // Capture-phase intercept so locked active sliders ignore accidental taps/drags completely
+          el.addEventListener('input', (e) => {
+            if (decks[deckId].playing && !st.unlocked) {
+              el.value = st.savedVal;
+              e.stopImmediatePropagation();
+            }
+          }, true);
+
+          el.addEventListener('change', (e) => {
+            if (decks[deckId].playing && !st.unlocked) {
+              el.value = st.savedVal;
+              e.stopImmediatePropagation();
+            }
+          }, true);
+        });
+      });
+    }
+
     // --- YOUTUBE API & BATCH VALIDATOR SETUP ---
     function onYouTubeIframeAPIReady() {
       const origin = window.location.origin !== 'null' ? window.location.origin : undefined;
@@ -5723,17 +5887,22 @@
     }
 
     function updateDeckUI(id) {
-      const btn = document.getElementById(`play-${id.toLowerCase()}`);
+      const lower = id.toLowerCase();
+      const btn = document.getElementById(`play-${lower}`);
+      const card = document.getElementById(`card-${lower}`);
       const d = decks[id];
       if (d.playing) {
         btn.textContent = d.source === 'radio' ? '⏹ Stop' : '⏸ Pause';
         btn.classList.add('playing');
         btn.classList.remove('ready-blink');
+        if (card) card.classList.add('deck-is-playing');
       } else {
         btn.textContent = '▶ Play';
         btn.classList.remove('playing');
         btn.classList.toggle('ready-blink', !!d.readyToPlay);
+        if (card) card.classList.remove('deck-is-playing');
       }
+      syncDeckSliderLockClasses(id);
       updateStickyPlayingBar();
     }
 
@@ -7006,6 +7175,7 @@
     refreshYouTubeApiKeyUI();
 
     if (!isGuestPortal) {
+      initDeckSliderHoldProtection();
       initExternalListDropZone();
       if (savedPin) {
         document.getElementById('pin-lock-screen').classList.add('locked');
