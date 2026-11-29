@@ -1,1 +1,2 @@
-window.DJ_DEFAULT_YT_KEYS = ['AIzaSyCDSmcwlRrpbs0eiEFsgbO2wLYX-bRwdiY']
+window.DJ_DEFAULT_YT_KEYS = ['AIzaSyCDSmcwlRrpbs0eiEFsgbO2wLYX-bRwdiY'];
+window.DJ_DEFAULT_LASTFM_KEY = '73e77ca64162cda4646a9b061af86987';
