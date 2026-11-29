@@ -134,6 +134,28 @@
       display: flex;
     }
 
+    body.large-font-sticky .sticky-playing-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 12px;
+    }
+
+    body.large-font-sticky .sticky-playing-bar .sticky-info {
+      width: 100%;
+    }
+
+    body.large-font-sticky .sticky-playing-bar .sticky-actions {
+      width: 100%;
+      display: flex;
+      gap: 6px;
+    }
+
+    body.large-font-sticky .sticky-playing-bar .sticky-actions button {
+      flex: 1;
+      min-height: 38px;
+    }
+
     .sticky-playing-bar.deck-a-mode { border-bottom-color: var(--accent-a); }
     .sticky-playing-bar.deck-b-mode { border-bottom-color: var(--accent-b); }
     .sticky-playing-bar.mixing-mode { border-bottom-color: var(--accent-auto); }
@@ -2350,7 +2372,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.8.1 • Direct-Touch Unlocked Sliders, 46px Thumb & 2-Line Queue Cards';
+    const APP_VERSION = 'v2.8.2 • 2-Line Sticky Bar (>110% Font), 46px Sliders & 2-Line Queue Cards';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -5320,10 +5342,16 @@
       t._timer = setTimeout(() => { t.style.display = 'none'; }, 3600);
     }
 
+    function syncStickyBarFontLayout() {
+      const pct = Math.round(fontScale * 100);
+      document.body.classList.toggle('large-font-sticky', pct > 110);
+    }
+
     function changeFontScale(delta) {
       fontScale = Math.min(1.5, Math.max(0.85, +(fontScale + delta).toFixed(2)));
       document.documentElement.style.setProperty('--font-scale', fontScale);
       localStorage.setItem('dj_font_scale', fontScale);
+      syncStickyBarFontLayout();
       updateTouchScrollThumb();
       showToast(`Μέγεθος γραμμάτων: ${Math.round(fontScale * 100)}%`);
     }
@@ -7036,6 +7064,7 @@
         fontScale = Math.min(1.5, Math.max(0.85, s.fontScale));
         document.documentElement.style.setProperty('--font-scale', fontScale);
         localStorage.setItem('dj_font_scale', fontScale);
+        syncStickyBarFontLayout();
       }
       if (typeof s.autoFadeSec === 'number') {
         autoFadeSec = s.autoFadeSec;
@@ -7261,6 +7290,7 @@
     }
 
     // Init
+    syncStickyBarFontLayout();
     const isGuestPortal = initGuestPartyPortalIfNeeded();
     refreshPinUI();
     refreshDeckAutoStartUI();
