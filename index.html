@@ -540,12 +540,23 @@
     }
 
     @keyframes sliderHoldCharge {
-      0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.35); }
-      100% { box-shadow: 0 0 0 9px rgba(250, 204, 21, 0.85); }
+      0% {
+        width: 30px;
+        height: 30px;
+        margin-top: -11px;
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45);
+      }
+      100% {
+        width: 46px;
+        height: 46px;
+        margin-top: -19px;
+        box-shadow: 0 0 0 16px rgba(250, 204, 21, 0.78);
+      }
     }
 
     .slider-unlocking::-webkit-slider-thumb {
       background: #facc15 !important;
+      border: 3px solid #ffffff !important;
       animation: sliderHoldCharge 2s linear forwards;
     }
 
@@ -554,8 +565,12 @@
     }
 
     .slider-unlocked::-webkit-slider-thumb {
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.95) !important;
-      border: 2px solid #10b981 !important;
+      width: 46px !important;
+      height: 46px !important;
+      margin-top: -19px !important;
+      background: #10b981 !important;
+      box-shadow: 0 0 0 12px rgba(16, 185, 129, 0.42), 0 4px 12px rgba(0,0,0,0.8) !important;
+      border: 3px solid #ffffff !important;
     }
 
     /* Cue In / Cue Out Controls */
@@ -1419,13 +1434,19 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px 8px;
+      padding: 10px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
+      flex-direction: column;
+      gap: 8px;
       user-select: none;
       transition: transform 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .q-top-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      width: 100%;
     }
 
     .queue-item.dragging {
@@ -1565,16 +1586,29 @@
 
     .q-actions {
       display: flex;
-      gap: 3px;
-      flex-shrink: 0;
+      gap: 8px;
+      width: 100%;
       align-items: center;
+      padding-top: 2px;
     }
 
     .q-actions button {
-      padding: 5px 6px;
-      font-size: 0.76em;
-      min-height: 36px;
-      min-width: 32px;
+      flex: 1;
+      padding: 8px 6px;
+      font-size: 0.84em;
+      min-height: 40px;
+      min-width: 0;
+    }
+
+    .q-actions button.btn-sim-item,
+    .q-actions button.btn-del,
+    .q-actions button.btn-hist-add {
+      flex: 0 0 46px;
+      min-width: 46px;
+    }
+
+    .queue-list.hide-item-actions .q-actions {
+      display: none !important;
     }
 
     .btn-sim-item {
@@ -2316,7 +2350,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.8.0 • 2s Hold-to-Unlock Seek & Volume Sliders While Deck Plays';
+    const APP_VERSION = 'v2.8.1 • Direct-Touch Unlocked Sliders, 46px Thumb & 2-Line Queue Cards';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -4790,6 +4824,8 @@
       if (!item) return;
 
       longPressTargetIndex = idx;
+      const qList = document.getElementById('queue-list');
+      if (qList) qList.classList.add('hide-item-actions');
       document.getElementById('track-action-title').textContent = item.title;
       document.getElementById('btn-track-move-to-list').style.display = viewingHistory ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
@@ -4797,6 +4833,10 @@
 
     function closeTrackActionModal() {
       document.getElementById('track-action-modal').classList.remove('open');
+      const qList = document.getElementById('queue-list');
+      if (qList && !document.getElementById('list-picker-modal').classList.contains('open')) {
+        qList.classList.remove('hide-item-actions');
+      }
       longPressTargetIndex = null;
     }
 
@@ -4890,6 +4930,8 @@
 
     function closeListPicker() {
       document.getElementById('list-picker-modal').classList.remove('open');
+      const qList = document.getElementById('queue-list');
+      if (qList) qList.classList.remove('hide-item-actions');
       pendingListPickerTracks = [];
       pendingListPickerMode = 'add';
       pendingMoveSourceIndex = null;
@@ -5441,6 +5483,30 @@
       });
     }
 
+    function computeSliderValueFromClientX(el, clientX) {
+      const rect = el.getBoundingClientRect();
+      const pad = 16;
+      const usableW = Math.max(1, rect.width - pad * 2);
+      const ratio = Math.min(1, Math.max(0, (clientX - (rect.left + pad)) / usableW));
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      return Math.round(min + ratio * (max - min));
+    }
+
+    function applyUnlockedSliderDrag(deckId, elId, el, clientX, isFinalCommit = false) {
+      const newVal = computeSliderValueFromClientX(el, clientX);
+      el.value = newVal;
+      sliderGuardState[elId].savedVal = newVal;
+      if (elId.startsWith('vol-')) {
+        setDeckVolume(deckId, newVal);
+      } else if (elId.startsWith('seek-')) {
+        onSeekInput(deckId, newVal);
+        if (isFinalCommit) {
+          onSeekCommit(deckId, newVal);
+        }
+      }
+    }
+
     function initDeckSliderHoldProtection() {
       ['A', 'B'].forEach(deckId => {
         const lower = deckId.toLowerCase();
@@ -5448,6 +5514,8 @@
           const el = document.getElementById(elId);
           const st = sliderGuardState[elId];
           if (!el || !st) return;
+
+          st.lastClientX = 0;
 
           const cancelHoldTimer = () => {
             if (st.timer) {
@@ -5457,13 +5525,19 @@
             el.classList.remove('slider-unlocking');
           };
 
-          const lockAfterRelease = () => {
+          const lockAfterRelease = (clientX = null) => {
+            const wasUnlocked = st.unlocked;
             cancelHoldTimer();
+            if (wasUnlocked && decks[deckId].playing) {
+              const finalX = clientX !== null ? clientX : st.lastClientX;
+              if (finalX > 0) {
+                applyUnlockedSliderDrag(deckId, elId, el, finalX, true);
+              }
+            }
             st.unlocked = false;
             el.classList.remove('slider-unlocked', 'slider-unlocking');
             if (decks[deckId].playing) {
               el.classList.add('slider-locked');
-              if (elId.startsWith('seek-')) decks[deckId].isSeeking = false;
             }
           };
 
@@ -5475,6 +5549,7 @@
             st.unlocked = false;
             st.startX = clientX;
             st.startY = clientY;
+            st.lastClientX = clientX;
             st.savedVal = Number(el.value);
             el.classList.add('slider-locked', 'slider-unlocking');
 
@@ -5485,8 +5560,9 @@
               el.classList.remove('slider-locked', 'slider-unlocking');
               el.classList.add('slider-unlocked');
               if (navigator.vibrate) {
-                try { navigator.vibrate(45); } catch (e) {}
+                try { navigator.vibrate(50); } catch (e) {}
               }
+              applyUnlockedSliderDrag(deckId, elId, el, st.lastClientX, false);
               showToast(`🔓 Μπάρα Deck ${deckId} ξεκλείδωσε — σύρε τώρα`);
             }, 2000);
           };
@@ -5498,45 +5574,62 @@
           }, { passive: true });
 
           el.addEventListener('touchmove', (e) => {
-            if (!decks[deckId].playing || st.unlocked) return;
-            if (e.touches && e.touches.length === 1) {
-              const dx = Math.abs(e.touches[0].clientX - st.startX);
-              const dy = Math.abs(e.touches[0].clientY - st.startY);
-              if (dx > 12 || dy > 12) {
+            if (!decks[deckId].playing) return;
+            if (!e.touches || e.touches.length !== 1) return;
+            const cx = e.touches[0].clientX;
+            const cy = e.touches[0].clientY;
+            st.lastClientX = cx;
+
+            if (!st.unlocked) {
+              const dx = Math.abs(cx - st.startX);
+              const dy = Math.abs(cy - st.startY);
+              if (dx > 14 || dy > 14) {
                 cancelHoldTimer();
                 el.value = st.savedVal;
               }
+              return;
             }
-          }, { passive: true });
 
-          el.addEventListener('touchend', lockAfterRelease);
-          el.addEventListener('touchcancel', lockAfterRelease);
+            e.preventDefault();
+            applyUnlockedSliderDrag(deckId, elId, el, cx, false);
+          }, { passive: false });
+
+          el.addEventListener('touchend', (e) => {
+            const endX = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0].clientX : null;
+            lockAfterRelease(endX);
+          });
+          el.addEventListener('touchcancel', () => lockAfterRelease(null));
 
           el.addEventListener('mousedown', (e) => {
             if (e.button === 0) beginHoldCheck(e.clientX, e.clientY);
           });
           el.addEventListener('mousemove', (e) => {
-            if (!decks[deckId].playing || st.unlocked || !st.timer) return;
-            if (Math.abs(e.clientX - st.startX) > 12 || Math.abs(e.clientY - st.startY) > 12) {
-              cancelHoldTimer();
-              el.value = st.savedVal;
+            if (!decks[deckId].playing) return;
+            st.lastClientX = e.clientX;
+            if (!st.unlocked) {
+              if (st.timer && (Math.abs(e.clientX - st.startX) > 14 || Math.abs(e.clientY - st.startY) > 14)) {
+                cancelHoldTimer();
+                el.value = st.savedVal;
+              }
+              return;
             }
+            applyUnlockedSliderDrag(deckId, elId, el, e.clientX, false);
           });
-          el.addEventListener('mouseup', lockAfterRelease);
+          el.addEventListener('mouseup', (e) => lockAfterRelease(e.clientX));
           el.addEventListener('mouseleave', () => {
             if (!st.unlocked) cancelHoldTimer();
           });
 
-          // Capture-phase intercept so locked active sliders ignore accidental taps/drags completely
+          // Block browser native range jumps while active deck is locked or custom-dragged
           el.addEventListener('input', (e) => {
-            if (decks[deckId].playing && !st.unlocked) {
+            if (decks[deckId].playing) {
               el.value = st.savedVal;
               e.stopImmediatePropagation();
             }
           }, true);
 
           el.addEventListener('change', (e) => {
-            if (decks[deckId].playing && !st.unlocked) {
+            if (decks[deckId].playing) {
               el.value = st.savedVal;
               e.stopImmediatePropagation();
             }
@@ -6732,29 +6825,31 @@
         else if (isRadio) sourceTagHtml = `<span class="q-tag radio-tag">${idx + 1}. 📻 LIVE</span>`;
 
         const dragHandleHtml = canDrag ? `<div class="drag-handle" title="Σύρε για αλλαγή σειράς">⋮⋮</div>` : '';
-        const historyAddBtn = viewingHistory ? `<button onclick="addHistoryItemToList(${idx})" title="Προσθήκη σε λίστα">+</button>` : '';
+        const historyAddBtn = viewingHistory ? `<button class="btn-hist-add" onclick="addHistoryItemToList(${idx})" title="Προσθήκη σε λίστα">+</button>` : '';
         const similarBtnHtml = !isRadio
           ? `<button class="btn-sim-item" onclick="suggestSimilarForItem(${idx})" title="Παρόμοια κομμάτια">✨</button>`
           : '';
 
         li.innerHTML = `
-          ${dragHandleHtml}
-          <div class="q-info" title="Κράτα πατημένο για Μετακίνηση / Αντιγραφή σε λίστα">
-            <div class="q-badges">
-              ${sourceTagHtml}
-              ${statusBadge}
-              ${cueBadge}
-              ${playedBadge}
+          <div class="q-top-row">
+            ${dragHandleHtml}
+            <div class="q-info" title="Κράτα πατημένο για Μετακίνηση / Αντιγραφή σε λίστα">
+              <div class="q-badges">
+                ${sourceTagHtml}
+                ${statusBadge}
+                ${cueBadge}
+                ${playedBadge}
+              </div>
+              <span class="q-title">${item.title}</span>
             </div>
-            <span class="q-title">${item.title}</span>
           </div>
           <div class="q-actions">
             ${historyAddBtn}
             ${similarBtnHtml}
             ${isBlocked
-              ? `<button class="btn-find" onclick="openYouTubeSearch('${safeTitle}')">🔎</button>`
-              : `<button onclick="loadSpecificToDeck(${idx}, 'A')">→A</button>
-                 <button onclick="loadSpecificToDeck(${idx}, 'B')">→B</button>`
+              ? `<button class="btn-find" onclick="openYouTubeSearch('${safeTitle}')">🔎 Βρες άλλο</button>`
+              : `<button class="btn-deck-a" onclick="loadSpecificToDeck(${idx}, 'A')">→ Deck A</button>
+                 <button class="btn-deck-b" onclick="loadSpecificToDeck(${idx}, 'B')">→ Deck B</button>`
             }
             <button class="btn-del" onclick="removeFromQueue(${idx})">✕</button>
           </div>
