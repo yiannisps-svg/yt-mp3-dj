@@ -24,7 +24,7 @@
         display: "standalone",
         background_color: "#09090b",
         theme_color: "#09090b",
-        orientation: "portrait",
+        orientation: "any",
         icons: [{ src: iconSvg, sizes: "192x192", type: "image/svg+xml" }]
       };
       const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
@@ -64,12 +64,56 @@
       font-size: calc(16px * var(--font-scale));
       line-height: 1.4;
       padding: 12px;
+      padding-right: 34px; /* Space for fixed right Touch Scroll Rail on mobile */
       max-width: 560px;
       margin: 0 auto;
-      padding-bottom: 36px;
+      padding-bottom: 42px;
     }
 
-    /* Sticky Playing Bar on Scroll */
+    /* Fixed Right Touch Scroll Rail (#8) */
+    .touch-scroll-rail {
+      position: fixed;
+      top: 56px;
+      right: 2px;
+      bottom: 14px;
+      width: 26px;
+      z-index: 150;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+      cursor: ns-resize;
+    }
+
+    .touch-scroll-track {
+      width: 6px;
+      height: 100%;
+      background: rgba(63, 63, 70, 0.45);
+      border-radius: 999px;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .touch-scroll-thumb {
+      position: absolute;
+      left: -4px;
+      width: 12px;
+      height: 44px;
+      border-radius: 999px;
+      background: rgba(161, 161, 170, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      transition: background 0.12s ease;
+    }
+
+    .touch-scroll-rail.dragging .touch-scroll-thumb {
+      background: var(--accent-drive);
+      width: 14px;
+      left: -5px;
+    }
+
+    /* Sticky Playing Bar on Scroll (#1 Live Radio support + Stop) */
     .sticky-playing-bar {
       position: fixed;
       top: 0;
@@ -96,6 +140,7 @@
     .sticky-playing-bar.deck-a-mode { border-bottom-color: var(--accent-a); }
     .sticky-playing-bar.deck-b-mode { border-bottom-color: var(--accent-b); }
     .sticky-playing-bar.mixing-mode { border-bottom-color: var(--accent-auto); }
+    .sticky-playing-bar.radio-mode { border-bottom-color: var(--accent-radio); }
 
     .sticky-info {
       flex: 1;
@@ -114,6 +159,7 @@
     .sticky-badge.a { color: var(--accent-a); }
     .sticky-badge.b { color: var(--accent-b); }
     .sticky-badge.mix { color: var(--accent-auto); }
+    .sticky-badge.rad { color: #f472b6; }
 
     .sticky-track-name {
       font-size: 0.82em;
@@ -136,6 +182,12 @@
       font-size: 0.8em;
     }
 
+    .btn-sticky-stop {
+      background: #450a0a;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
     header {
       display: flex;
       justify-content: space-between;
@@ -154,6 +206,7 @@
       align-items: center;
       gap: 6px;
       min-width: 0;
+      flex-wrap: wrap;
     }
 
     .drive-pill {
@@ -213,6 +266,17 @@
       transform: none;
     }
 
+    /* Main Workspace Wrapper (Mobile single column, Tablet/PC 2 columns) */
+    .workspace-grid {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .left-console-col,
+    .right-library-col {
+      min-width: 0;
+    }
+
     /* Compact Video Monitor */
     .video-dock {
       display: grid;
@@ -247,6 +311,7 @@
       display: none;
       align-items: center;
       justify-content: center;
+      flex-direction: column;
       background: #1e1e24;
       font-weight: 800;
       font-size: 0.85em;
@@ -341,8 +406,12 @@
     }
 
     .btn-play {
-      min-width: 72px;
-      font-size: 1.1em;
+      min-width: 84px;
+      font-size: 1.05em;
+    }
+
+    .deck.vol-hidden .btn-play {
+      width: 100%;
     }
 
     .deck-a .btn-play.playing { background: var(--accent-a); color: #000; }
@@ -393,6 +462,10 @@
       align-items: center;
       gap: 8px;
       min-width: 0;
+    }
+
+    .deck.vol-hidden .vol-group {
+      display: none !important;
     }
 
     .vol-label {
@@ -549,7 +622,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 480px;
+      max-width: 490px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--bg-card);
@@ -731,6 +804,12 @@
       background: #500724;
       border-color: var(--accent-radio);
       color: #fbcfe8;
+    }
+
+    .btn-party {
+      background: #4c1d95;
+      border-color: #8b5cf6;
+      color: #ede9fe;
     }
 
     /* Drive Browser Modal */
@@ -965,14 +1044,14 @@
 
     .playlist-btns button {
       flex: 1;
-      min-width: 82px;
+      min-width: 78px;
       padding: 8px 8px;
-      font-size: 0.85em;
+      font-size: 0.83em;
     }
 
     .playlist-btns button.btn-icon-only {
       flex: 0 0 auto;
-      min-width: 44px;
+      min-width: 42px;
     }
 
     .btn-history {
@@ -1346,6 +1425,10 @@
       border-left: 4px solid var(--accent-radio);
     }
 
+    .queue-item.guest-req-item {
+      border-left: 4px solid #8b5cf6;
+    }
+
     .drag-handle {
       cursor: grab;
       color: var(--text-muted);
@@ -1397,6 +1480,11 @@
     .q-tag.radio-tag {
       background: #500724;
       color: #fbcfe8;
+    }
+
+    .q-tag.guest-tag {
+      background: #4c1d95;
+      color: #ede9fe;
     }
 
     .q-cue-tag {
@@ -1471,6 +1559,33 @@
 
     .btn-del { color: var(--danger); }
 
+    /* QR & Guest Request Styles (#6) */
+    .qr-preview-box {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 10px auto;
+      width: fit-content;
+    }
+
+    .qr-preview-box img {
+      width: 210px;
+      height: 210px;
+      display: block;
+    }
+
+    .guest-portal-card {
+      background: var(--bg-card);
+      border: 2px solid #8b5cf6;
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+
     /* Footer Versioning */
     footer {
       margin-top: 24px;
@@ -1500,7 +1615,7 @@
 
     .status-toast {
       position: fixed;
-      bottom: 12px;
+      bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
       background: #27272a;
@@ -1515,18 +1630,72 @@
       text-align: center;
       max-width: 90%;
     }
+
+    /* =========================================================================
+       TABLET / PC RESPONSIVE MODE (Option A: 2 Columns — Decks Left, Lists Right)
+       ========================================================================= */
+    @media (min-width: 820px) {
+      body {
+        max-width: 1380px;
+        padding: 16px 22px 36px 22px;
+      }
+
+      /* Hide mobile touch scroll rail on desktop/wide tablet */
+      .touch-scroll-rail {
+        display: none !important;
+      }
+
+      .sticky-playing-bar {
+        max-width: 1380px;
+      }
+
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: 460px minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      .left-console-col {
+        position: sticky;
+        top: 12px;
+      }
+
+      .right-library-col {
+        min-width: 0;
+      }
+
+      .search-res-list {
+        max-height: 460px;
+      }
+    }
+
+    @media (min-width: 1120px) {
+      .workspace-grid {
+        grid-template-columns: 510px minmax(0, 1fr);
+        gap: 22px;
+      }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Sticky Playing Bar on Scroll -->
+  <!-- Fixed Right Touch Scroll Rail (#8) -->
+  <div class="touch-scroll-rail" id="touch-scroll-rail" title="Σύρε για κύλιση σελίδας">
+    <div class="touch-scroll-track">
+      <div class="touch-scroll-thumb" id="touch-scroll-thumb"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Playing Bar on Scroll (#1 Live Radio support + Stop) -->
   <div class="sticky-playing-bar" id="sticky-playing-bar">
     <div class="sticky-info" onclick="scrollToDecks()">
       <span class="sticky-badge" id="sticky-badge">▶ ΠΑΙΖΕΙ: DECK A</span>
       <span class="sticky-track-name" id="sticky-track-name">—</span>
     </div>
     <div class="sticky-actions">
-      <button onclick="triggerAutoTransition()" title="Mix Επόμενο">⏭️ Mix</button>
+      <button class="btn-sticky-stop" id="btn-sticky-stop" onclick="stopActivePlayingDeck()" title="Διακοπή Αναπαραγωγής">⏹ Stop</button>
+      <button id="btn-sticky-mix" onclick="triggerAutoTransition()" title="Mix Επόμενο">⏭️ Mix</button>
       <button onclick="scrollToDecks()" title="Επιστροφή στα Decks">⬆️ Decks</button>
     </div>
   </div>
@@ -1539,6 +1708,65 @@
       <input type="password" inputmode="numeric" id="pin-unlock-input" maxlength="10" placeholder="••••"
         onkeydown="if(event.key==='Enter') unlockWithPin()" />
       <button class="btn-save-active" onclick="unlockWithPin()">🔓 Ξεκλείδωμα</button>
+    </div>
+  </div>
+
+  <!-- Party QR Guest Requests Modal (#6) -->
+  <div class="modal-backdrop" id="party-qr-modal" onclick="if(event.target===this) closePartyQrModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>🎉 Party QR Guest Requests</span>
+        <button onclick="closePartyQrModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+
+      <div id="party-qr-inactive-view">
+        <div class="drive-info-box">
+          Δημιούργησε ένα <strong>QR Code</strong> για τους καλεσμένους του πάρτι! Σκανάροντας το QR από το κινητό τους (χωρίς Google login), μπορούν να αναζητήσουν τραγούδια και να στείλουν έως <strong>5 παραγγελίες</strong> κατευθείαν στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.
+        </div>
+        <button class="btn-party" onclick="startPartyQrSession()" style="width:100%;">🎉 Ενεργοποίηση Party QR & Δημιουργία Link</button>
+      </div>
+
+      <div id="party-qr-active-view" style="display:none;">
+        <div style="text-align:center; font-size:0.86em; color:#c4b5fd; font-weight:800;">
+          Σκανάρετε για Παραγγελία Τραγουδιού (Όριο: 5 / καλεσμένο)
+        </div>
+        <div class="qr-preview-box">
+          <img id="party-qr-img" src="" alt="Party QR Code" />
+        </div>
+        <div class="drive-info-box" style="font-size:0.8em;">
+          <div>Κατάσταση: <strong style="color:var(--accent-auto);">🟢 Ενεργό (Auto-Sync κάθε 12s)</strong></div>
+          <div id="party-qr-count-label" style="margin-top:3px;">Ληφθέντα αιτήματα: 0</div>
+        </div>
+        <div class="drive-actions-grid" style="margin-bottom:8px;">
+          <button class="btn-drive" onclick="copyPartyGuestLink()">📋 Αντιγραφή Link</button>
+          <button class="btn-save-active" onclick="pullPartyGuestRequests(true)">🔄 Έλεγχος Τώρα</button>
+        </div>
+        <button class="btn-del" onclick="stopPartyQrSession()" style="width:100%;">🛑 Λήξη Party Session</button>
+      </div>
+
+      <button onclick="closePartyQrModal()" style="width:100%; margin-top:8px;">Κλείσιμο</button>
+    </div>
+  </div>
+
+  <!-- Shared Friends Catalog Modal (#7) -->
+  <div class="modal-backdrop" id="friends-catalog-modal" onclick="if(event.target===this) closeFriendsCatalogModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>🤝 Κοινόχρηστες Λίστες Φίλων</span>
+        <button onclick="closeFriendsCatalogModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div style="font-size:0.84em; color:var(--text-muted); margin-bottom:10px;">
+        Επικόλλησε link κοινόχρηστης λίστας φίλου ή κατέβασε τις αποθηκευμένες λίστες από τον Κοινόχρηστο Κατάλογο Drive:
+      </div>
+      <div class="input-row">
+        <input type="text" id="friend-link-input" placeholder="Επικόλληση Share Link φίλου..." />
+        <button class="btn-save-active" onclick="importSharedPlaylistFromInput()">📥 Λήψη</button>
+      </div>
+      <div class="drive-browser-list" id="friends-catalog-list" style="max-height:280px;"></div>
+      <div class="drive-actions-grid">
+        <button class="btn-drive" onclick="refreshFriendsCatalogFromDrive(true)">🔄 Ανανέωση Καταλόγου</button>
+        <button onclick="closeFriendsCatalogModal()">Κλείσιμο</button>
+      </div>
     </div>
   </div>
 
@@ -1571,7 +1799,7 @@
     </div>
   </div>
 
-  <!-- Long-Press Track Action Modal (Move / Copy to List) -->
+  <!-- Long-Press / Right-Click Track Action Modal (Move / Copy to List) -->
   <div class="modal-backdrop" id="track-action-modal" onclick="if(event.target===this) closeTrackActionModal()">
     <div class="modal-card">
       <div class="modal-header">
@@ -1654,28 +1882,35 @@
         </div>
       </div>
 
-      <!-- 2. Deck Default Auto-Start -->
+      <!-- 2. Deck Default Auto-Start & Volume Sliders Visibility (#3) -->
       <div class="modal-section">
-        <div class="modal-section-title">2. Auto-Start κατά τη φόρτωση σε Deck</div>
-        <div class="autostart-grid">
+        <div class="modal-section-title">2. Έλεγχος Decks & Volume Sliders</div>
+        <div class="autostart-grid" style="margin-bottom:8px;">
           <button id="btn-autostart-a" class="autostart-btn" onclick="toggleDeckAutoStartSetting('A')">Deck A: ON</button>
           <button id="btn-autostart-b" class="autostart-btn" onclick="toggleDeckAutoStartSetting('B')">Deck B: ON</button>
         </div>
+        <button id="btn-toggle-deck-vols" class="autostart-btn" onclick="toggleDeckVolumeSlidersSetting()" style="width:100%;">
+          🔊 Deck Volume Sliders: Εμφάνιση (ON)
+        </button>
       </div>
 
-      <!-- 3. YouTube Data API v3 Key -->
+      <!-- 3. YouTube Data API v3 Key + Automatic Failover (#5) -->
       <div class="modal-section">
-        <div class="modal-section-title">3. YouTube Data API v3 Key</div>
+        <div class="modal-section-title">3. YouTube Data API v3 Key & Failover</div>
         <div class="pin-status-row">
-          <span>Κατάσταση API Key:</span>
-          <span id="yt-api-status-label" class="pin-badge-off">Μη ορισμένο</span>
+          <span>Default Pool & Failover:</span>
+          <span id="yt-default-pool-label" class="pin-badge-off">Μη ορισμένο</span>
+        </div>
+        <div class="pin-status-row">
+          <span>Προσωπικό Override Key:</span>
+          <span id="yt-api-status-label" class="pin-badge-off">Κανένα</span>
         </div>
         <div class="pin-controls-row">
-          <input type="password" id="yt-api-key-input" placeholder="AIzaSy..." autocomplete="off" />
+          <input type="password" id="yt-api-key-input" placeholder="AIzaSy... (Προαιρετικό προσωπικό key)" autocomplete="off" />
           <button class="btn-save-active" onclick="saveYouTubeApiKeySetting()">💾 Save</button>
         </div>
         <div style="font-size:0.76em; color:var(--text-muted);">
-          Αποθηκεύεται μόνο τοπικά στον browser (δεν ανεβαίνει στο GitHub).
+          Αν εξαντληθεί το quota ενός key, γίνεται αυτόματη εναλλαγή στο επόμενο διαθέσιμο key.
         </div>
       </div>
 
@@ -1741,6 +1976,7 @@
       <span class="drive-pill" id="header-drive-pill" onclick="openSettings()" title="Κατάσταση Google Drive">☁️ Offline</span>
     </div>
     <div class="header-controls">
+      <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
       <button onclick="changeFontScale(-0.15)" aria-label="Μικρότερα γράμματα">A-</button>
       <button onclick="changeFontScale(0.15)" aria-label="Μεγαλύτερα γράμματα">A+</button>
       <button onclick="toggleFullScreen()" aria-label="Πλήρης οθόνη" title="Πλήρης οθόνη">⛶</button>
@@ -1748,174 +1984,210 @@
     </div>
   </header>
 
-  <!-- Decks Anchor Region (Observed for Sticky Playing Bar) -->
-  <div id="decks-anchor-region">
-    <!-- Video Monitor -->
-    <div class="video-dock">
-      <div class="yt-wrapper">
-        <div id="yt-player-a"></div>
-        <div id="overlay-a" class="overlay-badge"></div>
+  <!-- GUEST PARTY PORTAL VIEW (Shown ONLY when opened via ?party=... QR link) -->
+  <div id="guest-party-portal" style="display:none;">
+    <div class="guest-portal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong style="font-size:1.1em; color:#ddd6fe;">🎉 Παραγγελία Τραγουδιού στον DJ</strong>
+        <span id="guest-quota-badge" class="q-tag guest-tag">Υπόλοιπο: 5 / 5</span>
       </div>
-      <div class="yt-wrapper">
-        <div id="yt-player-b"></div>
-        <div id="overlay-b" class="overlay-badge"></div>
+      <p style="font-size:0.84em; color:var(--text-muted); margin-bottom:10px;">
+        Αναζήτησε ένα τραγούδι στο YouTube και στείλε το κατευθείαν στη λίστα του DJ!
+      </p>
+      <div class="input-row">
+        <input type="text" id="guest-search-input" placeholder="🔍 Τίτλος τραγουδιού ή καλλιτέχνης..."
+          onkeydown="if(event.key==='Enter') searchGuestYouTube()" />
+        <button class="btn-party" onclick="searchGuestYouTube()">🔍 Search</button>
+      </div>
+      <div class="search-res-list" id="guest-search-results" style="max-height:460px;"></div>
+      <div style="margin-top:12px; text-align:center;">
+        <button onclick="exitGuestPortalToFullApp()" style="font-size:0.78em; min-height:34px; padding:4px 10px; color:var(--text-muted);">
+          🎧 Είσοδος ως DJ (Πλήρης Εφαρμογή)
+        </button>
       </div>
     </div>
+  </div>
 
-    <!-- DECK A -->
-    <div class="deck deck-a" id="card-a">
-      <div class="deck-header">
-        <span class="badge-a">DECK A</span>
-        <span id="time-a">00:00 / 00:00</span>
-      </div>
-      <div class="title-row">
-        <div class="track-title" id="title-a">Empty Deck - Load Track</div>
-        <button class="btn-similar-deck" id="sim-a" onclick="suggestSimilarForDeck('A')" title="Πρότεινέ μου παρόμοια">✨ Παρόμοια</button>
-        <button class="btn-alt-deck" id="alt-a" onclick="searchAlternativeForDeck('A')">🔎 Βρες άλλο</button>
-      </div>
-      <div class="deck-controls">
-        <button class="btn-play" id="play-a" onclick="togglePlay('A')">▶ Play</button>
-        <div class="vol-group">
-          <input type="range" id="vol-a" min="0" max="100" value="100" oninput="setDeckVolume('A', this.value)" />
-          <span class="vol-label" id="vol-val-a">100%</span>
+  <!-- MAIN DJ WORKSPACE (2-Column Grid on Tablet/PC: Decks Left, Library Right) -->
+  <div class="workspace-grid" id="main-dj-workspace">
+
+    <!-- LEFT COLUMN: DECKS & MIXER -->
+    <div class="left-console-col">
+      <!-- Decks Anchor Region (Observed for Sticky Playing Bar) -->
+      <div id="decks-anchor-region">
+        <!-- Video Monitor -->
+        <div class="video-dock">
+          <div class="yt-wrapper">
+            <div id="yt-player-a"></div>
+            <div id="overlay-a" class="overlay-badge"></div>
+          </div>
+          <div class="yt-wrapper">
+            <div id="yt-player-b"></div>
+            <div id="overlay-b" class="overlay-badge"></div>
+          </div>
+        </div>
+
+        <!-- DECK A -->
+        <div class="deck deck-a" id="card-a">
+          <div class="deck-header">
+            <span class="badge-a">DECK A</span>
+            <span id="time-a">00:00 / 00:00</span>
+          </div>
+          <div class="title-row">
+            <div class="track-title" id="title-a">Empty Deck - Load Track</div>
+            <button class="btn-similar-deck" id="sim-a" onclick="suggestSimilarForDeck('A')" title="Πρότεινέ μου παρόμοια">✨ Παρόμοια</button>
+            <button class="btn-alt-deck" id="alt-a" onclick="searchAlternativeForDeck('A')">🔎 Βρες άλλο</button>
+          </div>
+          <div class="deck-controls">
+            <button class="btn-play" id="play-a" onclick="togglePlay('A')">▶ Play</button>
+            <div class="vol-group">
+              <input type="range" id="vol-a" min="0" max="100" value="100" oninput="setDeckVolume('A', this.value)" />
+              <span class="vol-label" id="vol-val-a">100%</span>
+            </div>
+          </div>
+          <input type="range" class="seek-slider" id="seek-a" min="0" max="1000" value="0"
+            oninput="onSeekInput('A', this.value)" onchange="onSeekCommit('A', this.value)" />
+          <div class="cue-row">
+            <button id="cue-in-btn-a" onclick="setDeckCueIn('A')">📍 In: 00:00</button>
+            <button id="cue-out-btn-a" onclick="setDeckCueOut('A')">🏁 Out: Τέλος</button>
+            <button onclick="clearDeckCues('A')" title="Καθαρισμός Cue">✕</button>
+          </div>
+        </div>
+
+        <!-- DECK B -->
+        <div class="deck deck-b" id="card-b">
+          <div class="deck-header">
+            <span class="badge-b">DECK B</span>
+            <span id="time-b">00:00 / 00:00</span>
+          </div>
+          <div class="title-row">
+            <div class="track-title" id="title-b">Empty Deck - Load Track</div>
+            <button class="btn-similar-deck" id="sim-b" onclick="suggestSimilarForDeck('B')" title="Πρότεινέ μου παρόμοια">✨ Παρόμοια</button>
+            <button class="btn-alt-deck" id="alt-b" onclick="searchAlternativeForDeck('B')">🔎 Βρες άλλο</button>
+          </div>
+          <div class="deck-controls">
+            <button class="btn-play" id="play-b" onclick="togglePlay('B')">▶ Play</button>
+            <div class="vol-group">
+              <input type="range" id="vol-b" min="0" max="100" value="100" oninput="setDeckVolume('B', this.value)" />
+              <span class="vol-label" id="vol-val-b">100%</span>
+            </div>
+          </div>
+          <input type="range" class="seek-slider" id="seek-b" min="0" max="1000" value="0"
+            oninput="onSeekInput('B', this.value)" onchange="onSeekCommit('B', this.value)" />
+          <div class="cue-row">
+            <button id="cue-in-btn-b" onclick="setDeckCueIn('B')">📍 In: 00:00</button>
+            <button id="cue-out-btn-b" onclick="setDeckCueOut('B')">🏁 Out: Τέλος</button>
+            <button onclick="clearDeckCues('B')" title="Καθαρισμός Cue">✕</button>
+          </div>
         </div>
       </div>
-      <input type="range" class="seek-slider" id="seek-a" min="0" max="1000" value="0"
-        oninput="onSeekInput('A', this.value)" onchange="onSeekCommit('A', this.value)" />
-      <div class="cue-row">
-        <button id="cue-in-btn-a" onclick="setDeckCueIn('A')">📍 In: 00:00</button>
-        <button id="cue-out-btn-a" onclick="setDeckCueOut('A')">🏁 Out: Τέλος</button>
-        <button onclick="clearDeckCues('A')" title="Καθαρισμός Cue">✕</button>
-      </div>
-    </div>
 
-    <!-- DECK B -->
-    <div class="deck deck-b" id="card-b">
-      <div class="deck-header">
-        <span class="badge-b">DECK B</span>
-        <span id="time-b">00:00 / 00:00</span>
-      </div>
-      <div class="title-row">
-        <div class="track-title" id="title-b">Empty Deck - Load Track</div>
-        <button class="btn-similar-deck" id="sim-b" onclick="suggestSimilarForDeck('B')" title="Πρότεινέ μου παρόμοια">✨ Παρόμοια</button>
-        <button class="btn-alt-deck" id="alt-b" onclick="searchAlternativeForDeck('B')">🔎 Βρες άλλο</button>
-      </div>
-      <div class="deck-controls">
-        <button class="btn-play" id="play-b" onclick="togglePlay('B')">▶ Play</button>
-        <div class="vol-group">
-          <input type="range" id="vol-b" min="0" max="100" value="100" oninput="setDeckVolume('B', this.value)" />
-          <span class="vol-label" id="vol-val-b">100%</span>
+      <!-- MIXER & CROSSFADER -->
+      <div class="mixer">
+        <div class="xfader-labels">
+          <span class="badge-a">DECK A</span>
+          <span>CROSSFADER</span>
+          <span class="badge-b">DECK B</span>
+        </div>
+        <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
+        <div class="mixer-actions">
+          <button class="btn-autodj" id="btn-autodj" onclick="toggleAutoDJ()">🤖 Auto-DJ: OFF</button>
+          <button class="btn-radio" id="btn-radio-mode" onclick="toggleRadioMode()" disabled title="Ενεργοποιείται όταν το Auto-DJ είναι ON">✨ Auto-Similar: OFF</button>
+          <button onclick="triggerAutoTransition()">⏭️ Mix</button>
         </div>
       </div>
-      <input type="range" class="seek-slider" id="seek-b" min="0" max="1000" value="0"
-        oninput="onSeekInput('B', this.value)" onchange="onSeekCommit('B', this.value)" />
-      <div class="cue-row">
-        <button id="cue-in-btn-b" onclick="setDeckCueIn('B')">📍 In: 00:00</button>
-        <button id="cue-out-btn-b" onclick="setDeckCueOut('B')">🏁 Out: Τέλος</button>
-        <button onclick="clearDeckCues('B')" title="Καθαρισμός Cue">✕</button>
+    </div>
+
+    <!-- RIGHT COLUMN: SEARCH, PLAYLISTS & QUEUE -->
+    <div class="right-library-col">
+      <!-- SEARCH & ADD TRACKS / RADIO STATIONS -->
+      <div class="add-box">
+        <!-- Mode Tabs: YouTube vs Radio Stations -->
+        <div class="search-mode-tabs">
+          <button id="tab-search-yt" class="tab-active-yt" onclick="setSearchMode('youtube')">🎬 YouTube Τραγούδια</button>
+          <button id="tab-search-radio" onclick="setSearchMode('radio')">📻 Ραδιοφωνικοί Σταθμοί</button>
+        </div>
+
+        <!-- In-App Search Bar -->
+        <div class="input-row">
+          <input type="text" id="yt-search-input" placeholder="🔍 Αναζήτηση τραγουδιού στο YouTube..."
+            onkeydown="if(event.key==='Enter') executeInAppSearch()" />
+          <button id="btn-inapp-search" class="btn-drive" onclick="executeInAppSearch()">🔍 Search</button>
+        </div>
+
+        <!-- Search & Similar Results Panel -->
+        <div class="yt-search-results" id="yt-search-results">
+          <div class="search-res-header">
+            <span id="search-res-label">ΑΠΟΤΕΛΕΣΜΑΤΑ ΑΝΑΖΗΤΗΣΗΣ</span>
+            <button onclick="closeSearchResults()" style="min-height:30px; padding:2px 8px; font-size:0.8em;">✕ Κλείσιμο</button>
+          </div>
+          <div class="search-res-list" id="search-res-list"></div>
+        </div>
+
+        <!-- URL / Paste / MP3 -->
+        <div class="input-row" style="margin-top:8px;">
+          <input type="text" id="yt-url-input" placeholder="YouTube link ή Radio Stream URL (mp3/aac)..."
+            onkeydown="if(event.key==='Enter') addYouTubeFromInput()" />
+          <button onclick="addYouTubeFromInput()">+ Add</button>
+        </div>
+        <div class="quick-btns">
+          <button onclick="smartPaste()">📋 Paste</button>
+          <button onclick="toggleBulkBox()">📥 Μαζικά</button>
+          <button onclick="document.getElementById('mp3-picker').click()">📁 + MP3</button>
+          <button class="btn-drive" onclick="openDriveBrowser()">☁️ Drive MP3</button>
+          <input type="file" id="mp3-picker" accept="audio/*" multiple style="display:none" onchange="handleMP3Files(this.files)" />
+        </div>
+
+        <!-- Bulk Import Area -->
+        <div class="bulk-box" id="bulk-box">
+          <textarea id="bulk-textarea" placeholder="Κάνε επικόλληση πολλά YouTube links (ένα ανά γραμμή) ή κείμενο με links..."></textarea>
+          <div class="bulk-actions">
+            <button class="btn-save-active" onclick="processBulkLinks()">✅ Εισαγωγή Όλων</button>
+            <button onclick="toggleBulkBox()">Κλείσιμο</button>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <!-- MIXER & CROSSFADER -->
-  <div class="mixer">
-    <div class="xfader-labels">
-      <span class="badge-a">DECK A</span>
-      <span>CROSSFADER</span>
-      <span class="badge-b">DECK B</span>
-    </div>
-    <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
-    <div class="mixer-actions">
-      <button class="btn-autodj" id="btn-autodj" onclick="toggleAutoDJ()">🤖 Auto-DJ: OFF</button>
-      <button class="btn-radio" id="btn-radio-mode" onclick="toggleRadioMode()" disabled title="Ενεργοποιείται όταν το Auto-DJ είναι ON">✨ Auto-Similar: OFF</button>
-      <button onclick="triggerAutoTransition()">⏭️ Mix</button>
-    </div>
-  </div>
-
-  <!-- SEARCH & ADD TRACKS / RADIO STATIONS -->
-  <div class="add-box">
-    <!-- Mode Tabs: YouTube vs Radio Stations -->
-    <div class="search-mode-tabs">
-      <button id="tab-search-yt" class="tab-active-yt" onclick="setSearchMode('youtube')">🎬 YouTube Τραγούδια</button>
-      <button id="tab-search-radio" onclick="setSearchMode('radio')">📻 Ραδιοφωνικοί Σταθμοί</button>
-    </div>
-
-    <!-- In-App Search Bar -->
-    <div class="input-row">
-      <input type="text" id="yt-search-input" placeholder="🔍 Αναζήτηση τραγουδιού στο YouTube..."
-        onkeydown="if(event.key==='Enter') executeInAppSearch()" />
-      <button id="btn-inapp-search" class="btn-drive" onclick="executeInAppSearch()">🔍 Search</button>
-    </div>
-
-    <!-- Search & Similar Results Panel -->
-    <div class="yt-search-results" id="yt-search-results">
-      <div class="search-res-header">
-        <span id="search-res-label">ΑΠΟΤΕΛΕΣΜΑΤΑ ΑΝΑΖΗΤΗΣΗΣ</span>
-        <button onclick="closeSearchResults()" style="min-height:30px; padding:2px 8px; font-size:0.8em;">✕ Κλείσιμο</button>
+      <!-- PLAYLIST MANAGER -->
+      <div class="playlist-panel">
+        <div class="playlist-title-bar">
+          <span>PLAYLISTS</span>
+          <span class="active-pl-badge" id="active-pl-label">Πρόχειρη Λίστα</span>
+        </div>
+        <div class="playlist-row">
+          <select id="saved-playlists" onchange="loadSavedPlaylist(this.value)">
+            <option value="">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</option>
+          </select>
+        </div>
+        <div class="playlist-btns">
+          <button class="btn-save-active" id="btn-update-pl" onclick="updateActivePlaylist()" style="display:none;">💾 Save</button>
+          <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
+          <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
+          <button class="btn-drive" id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
+          <button onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
+          <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
+          <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
+        </div>
       </div>
-      <div class="search-res-list" id="search-res-list"></div>
-    </div>
 
-    <!-- URL / Paste / MP3 -->
-    <div class="input-row" style="margin-top:8px;">
-      <input type="text" id="yt-url-input" placeholder="YouTube link ή Radio Stream URL (mp3/aac)..."
-        onkeydown="if(event.key==='Enter') addYouTubeFromInput()" />
-      <button onclick="addYouTubeFromInput()">+ Add</button>
-    </div>
-    <div class="quick-btns">
-      <button onclick="smartPaste()">📋 Paste</button>
-      <button onclick="toggleBulkBox()">📥 Μαζικά</button>
-      <button onclick="document.getElementById('mp3-picker').click()">📁 + MP3</button>
-      <button class="btn-drive" onclick="openDriveBrowser()">☁️ Drive MP3</button>
-      <input type="file" id="mp3-picker" accept="audio/*" multiple style="display:none" onchange="handleMP3Files(this.files)" />
-    </div>
-
-    <!-- Bulk Import Area -->
-    <div class="bulk-box" id="bulk-box">
-      <textarea id="bulk-textarea" placeholder="Κάνε επικόλληση πολλά YouTube links (ένα ανά γραμμή) ή κείμενο με links..."></textarea>
-      <div class="bulk-actions">
-        <button class="btn-save-active" onclick="processBulkLinks()">✅ Εισαγωγή Όλων</button>
-        <button onclick="toggleBulkBox()">Κλείσιμο</button>
+      <!-- QUEUE / HISTORY LIST -->
+      <div class="section-header">
+        <span id="list-section-title">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span>
+        <div class="header-mini-btns">
+          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων">🔄 Reset</button>
+          <button onclick="clearCurrentList()">Καθαρισμός</button>
+        </div>
       </div>
+
+      <!-- In-List Search Filter -->
+      <div class="list-filter-row">
+        <input type="text" id="list-filter-input" placeholder="🔎 Αναζήτηση στη λίστα..." oninput="onListFilterInput()" />
+        <button id="btn-clear-filter" onclick="clearListFilter()" title="Καθαρισμός φίλτρου">✕</button>
+      </div>
+
+      <ul class="queue-list" id="queue-list"></ul>
     </div>
   </div>
-
-  <!-- PLAYLIST MANAGER -->
-  <div class="playlist-panel">
-    <div class="playlist-title-bar">
-      <span>PLAYLISTS</span>
-      <span class="active-pl-badge" id="active-pl-label">Πρόχειρη Λίστα</span>
-    </div>
-    <div class="playlist-row">
-      <select id="saved-playlists" onchange="loadSavedPlaylist(this.value)">
-        <option value="">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</option>
-      </select>
-    </div>
-    <div class="playlist-btns">
-      <button class="btn-save-active" id="btn-update-pl" onclick="updateActivePlaylist()" style="display:none;">💾 Save</button>
-      <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
-      <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
-      <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
-      <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
-    </div>
-  </div>
-
-  <!-- QUEUE / HISTORY LIST -->
-  <div class="section-header">
-    <span id="list-section-title">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span>
-    <div class="header-mini-btns">
-      <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων">🔄 Reset</button>
-      <button onclick="clearCurrentList()">Καθαρισμός</button>
-    </div>
-  </div>
-
-  <!-- In-List Search Filter -->
-  <div class="list-filter-row">
-    <input type="text" id="list-filter-input" placeholder="🔎 Αναζήτηση στη λίστα..." oninput="onListFilterInput()" />
-    <button id="btn-clear-filter" onclick="clearListFilter()" title="Καθαρισμός φίλτρου">✕</button>
-  </div>
-
-  <ul class="queue-list" id="queue-list"></ul>
 
   <!-- FOOTER VERSIONING -->
   <footer>
@@ -1930,12 +2202,197 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.6.0 • Drive Browser, Empty New List & Long-Press Move/Copy';
+    const APP_VERSION = 'v2.7.0 • Tablet/PC Mode, Party QR, Share Lists & Smart Failover';
     document.getElementById('app-version').textContent = APP_VERSION;
 
-    // --- DEDICATED RADIO PLAYLIST CONSTANT ---
+    // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
     const RADIO_PLAYLIST_ID = 'pl_radio_stations_system';
     const RADIO_PLAYLIST_NAME = '📻 Ραδιοφωνικοί Σταθμοί';
+    const PARTY_PLAYLIST_ID = 'pl_party_requests_system';
+    const PARTY_PLAYLIST_NAME = '🎉 Αιτήματα Πάρτι';
+
+    // --- (#5) DEFAULT YOUTUBE API KEYS POOL + AUTOMATIC KEY FAILOVER ---
+    // Βάλε εδώ το κλειδωμένο Default Key σου (HTTP referrer: https://yiannisps-svg.github.io/*)
+    // καθώς και όσα εφεδρικά (fallback) keys θέλεις:
+    const DEFAULT_YT_API_KEYS = [
+      // 'PUT_YOUR_DEFAULT_KEY_HERE',
+      // 'PUT_FALLBACK_KEY_1_HERE'
+    ];
+
+    let customYoutubeApiKey = localStorage.getItem('dj_yt_api_key') || '';
+    let activeKeyPoolIndex = 0;
+
+    function getAvailableYouTubeApiKeys() {
+      const list = [];
+      if (customYoutubeApiKey && customYoutubeApiKey.trim().length > 10) {
+        list.push(customYoutubeApiKey.trim());
+      }
+      DEFAULT_YT_API_KEYS.forEach(k => {
+        if (k && typeof k === 'string' && k.trim().length > 10 && !k.includes('PUT_')) {
+          if (!list.includes(k.trim())) list.push(k.trim());
+        }
+      });
+      return list;
+    }
+
+    function refreshYouTubeApiKeyUI() {
+      const poolLabel = document.getElementById('yt-default-pool-label');
+      const label = document.getElementById('yt-api-status-label');
+      const input = document.getElementById('yt-api-key-input');
+
+      const validDefaults = DEFAULT_YT_API_KEYS.filter(k => k && k.trim().length > 10 && !k.includes('PUT_'));
+      if (validDefaults.length > 0) {
+        poolLabel.textContent = `Ενεργό (${validDefaults.length} key${validDefaults.length > 1 ? 's' : ''})`;
+        poolLabel.className = 'pin-badge-on';
+      } else {
+        poolLabel.textContent = 'Μη ορισμένο στον κώδικα';
+        poolLabel.className = 'pin-badge-off';
+      }
+
+      if (customYoutubeApiKey) {
+        label.textContent = `Ενεργό (•••${customYoutubeApiKey.slice(-4)})`;
+        label.className = 'pin-badge-on';
+        input.value = customYoutubeApiKey;
+      } else {
+        label.textContent = 'Κανένα';
+        label.className = 'pin-badge-off';
+        input.value = '';
+      }
+    }
+
+    function saveYouTubeApiKeySetting() {
+      const val = document.getElementById('yt-api-key-input').value.trim();
+      customYoutubeApiKey = val;
+      activeKeyPoolIndex = 0;
+      if (customYoutubeApiKey) {
+        localStorage.setItem('dj_yt_api_key', customYoutubeApiKey);
+        showToast('🔑 Το προσωπικό YouTube API Key αποθηκεύτηκε!');
+        scheduleBatchValidation();
+      } else {
+        localStorage.removeItem('dj_yt_api_key');
+        showToast('🗑️ Το προσωπικό YouTube API Key αφαιρέθηκε');
+      }
+      refreshYouTubeApiKeyUI();
+    }
+
+    function ensureYouTubeApiKey(silent = false) {
+      if (getAvailableYouTubeApiKeys().length > 0) return true;
+      if (!silent) {
+        showToast('🔑 Όρισε πρώτα ένα YouTube API Key στα ⚙️ Settings');
+        openSettings();
+      }
+      return false;
+    }
+
+    // Automatic Key Failover wrapper for YouTube Data API v3 GET requests
+    async function fetchYouTubeApiWithFailover(buildUrlFn) {
+      const keys = getAvailableYouTubeApiKeys();
+      if (keys.length === 0) throw new Error('Δεν έχει οριστεί YouTube API Key');
+
+      let lastErr = null;
+      for (let attempt = 0; attempt < keys.length; attempt++) {
+        const idx = (activeKeyPoolIndex + attempt) % keys.length;
+        const key = keys[idx];
+        try {
+          const res = await fetch(buildUrlFn(key));
+          const data = await res.json();
+
+          if (data && data.error) {
+            const reason = data.error.errors?.[0]?.reason || '';
+            const code = data.error.code || res.status;
+            const isQuotaOrKeyErr =
+              code === 403 || code === 400 || code === 429 ||
+              /quota|keyInvalid|rateLimit|forbidden|accessNotConfigured/i.test(reason + ' ' + (data.error.message || ''));
+
+            if (isQuotaOrKeyErr && attempt < keys.length - 1) {
+              activeKeyPoolIndex = (idx + 1) % keys.length;
+              console.warn(`YT API Key #${idx + 1} failed (${reason || code}), switching to fallback key #${activeKeyPoolIndex + 1}...`);
+              continue;
+            }
+            throw new Error(data.error.message || `YouTube API Error (${code})`);
+          }
+
+          activeKeyPoolIndex = idx;
+          return data;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < keys.length - 1) {
+            activeKeyPoolIndex = (idx + 1) % keys.length;
+            continue;
+          }
+        }
+      }
+      throw lastErr || new Error('YouTube API Error');
+    }
+
+    // --- (#8) FIXED RIGHT TOUCH SCROLL RAIL & SCROLL-TAP CANCELLATION ---
+    let isTouchScrollingActive = false;
+    let lastScrollActivityTime = 0;
+
+    function wasRecentlyScrolling() {
+      return isTouchScrollingActive || (Date.now() - lastScrollActivityTime < 220);
+    }
+
+    function updateTouchScrollThumb() {
+      const thumb = document.getElementById('touch-scroll-thumb');
+      const track = document.querySelector('.touch-scroll-track');
+      if (!thumb || !track) return;
+
+      const docHeight = document.documentElement.scrollHeight;
+      const winHeight = window.innerHeight;
+      const maxScroll = Math.max(1, docHeight - winHeight);
+      const trackHeight = track.clientHeight || 200;
+
+      const thumbHeight = Math.max(36, Math.min(trackHeight * 0.45, (winHeight / docHeight) * trackHeight));
+      thumb.style.height = `${thumbHeight}px`;
+
+      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      const maxTop = Math.max(0, trackHeight - thumbHeight);
+      thumb.style.top = `${ratio * maxTop}px`;
+    }
+
+    (function initTouchScrollRail() {
+      const rail = document.getElementById('touch-scroll-rail');
+      if (!rail) return;
+
+      const scrollToClientY = (clientY) => {
+        const rect = rail.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / Math.max(1, rect.height)));
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo({ top: ratio * maxScroll, behavior: 'auto' });
+      };
+
+      rail.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        e.preventDefault();
+        isTouchScrollingActive = true;
+        rail.classList.add('dragging');
+        scrollToClientY(e.touches[0].clientY);
+      }, { passive: false });
+
+      rail.addEventListener('touchmove', (e) => {
+        if (!isTouchScrollingActive || !e.touches || !e.touches.length) return;
+        e.preventDefault();
+        lastScrollActivityTime = Date.now();
+        scrollToClientY(e.touches[0].clientY);
+      }, { passive: false });
+
+      const endRailDrag = () => {
+        if (!isTouchScrollingActive) return;
+        isTouchScrollingActive = false;
+        lastScrollActivityTime = Date.now();
+        rail.classList.remove('dragging');
+      };
+
+      rail.addEventListener('touchend', endRailDrag);
+      rail.addEventListener('touchcancel', endRailDrag);
+
+      window.addEventListener('scroll', () => {
+        lastScrollActivityTime = Date.now();
+        updateTouchScrollThumb();
+      }, { passive: true });
+      window.addEventListener('resize', updateTouchScrollThumb, { passive: true });
+    })();
 
     function hardReload() {
       const url = new URL(window.location.href);
@@ -1966,7 +2423,7 @@
       return 'pl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
     }
 
-    function ensureDedicatedRadioPlaylist(mapObj) {
+    function ensureSystemPlaylists(mapObj) {
       if (!mapObj[RADIO_PLAYLIST_ID]) {
         const existingByName = Object.values(mapObj).find(p => p.name === RADIO_PLAYLIST_NAME);
         if (existingByName && existingByName.id !== RADIO_PLAYLIST_ID) {
@@ -1991,12 +2448,26 @@
         mapObj[RADIO_PLAYLIST_ID].name = RADIO_PLAYLIST_NAME;
         mapObj[RADIO_PLAYLIST_ID].isSystemRadio = true;
       }
+
+      if (!mapObj[PARTY_PLAYLIST_ID]) {
+        mapObj[PARTY_PLAYLIST_ID] = {
+          id: PARTY_PLAYLIST_ID,
+          name: PARTY_PLAYLIST_NAME,
+          isSystemParty: true,
+          updatedAt: new Date(0).toISOString(),
+          items: []
+        };
+      } else {
+        mapObj[PARTY_PLAYLIST_ID].name = PARTY_PLAYLIST_NAME;
+        mapObj[PARTY_PLAYLIST_ID].isSystemParty = true;
+      }
+
       return mapObj;
     }
 
     function normalizePlaylistsMap(rawObj) {
       const result = {};
-      if (!rawObj || typeof rawObj !== 'object') return ensureDedicatedRadioPlaylist(result);
+      if (!rawObj || typeof rawObj !== 'object') return ensureSystemPlaylists(result);
 
       Object.keys(rawObj).forEach(key => {
         const entry = rawObj[key];
@@ -2014,52 +2485,13 @@
             id,
             name: entry.name || 'Playlist',
             isSystemRadio: Boolean(entry.isSystemRadio || id === RADIO_PLAYLIST_ID),
+            isSystemParty: Boolean(entry.isSystemParty || id === PARTY_PLAYLIST_ID),
             updatedAt: entry.updatedAt || new Date().toISOString(),
             items: entry.items
           };
         }
       });
-      return ensureDedicatedRadioPlaylist(result);
-    }
-
-    // --- YOUTUBE API KEY (STORED IN SETTINGS / LOCALSTORAGE, NEVER HARDCODED) ---
-    let youtubeApiKey = localStorage.getItem('dj_yt_api_key') || '';
-
-    function refreshYouTubeApiKeyUI() {
-      const label = document.getElementById('yt-api-status-label');
-      const input = document.getElementById('yt-api-key-input');
-      if (youtubeApiKey) {
-        label.textContent = `Ενεργό (•••${youtubeApiKey.slice(-4)})`;
-        label.className = 'pin-badge-on';
-        input.value = youtubeApiKey;
-      } else {
-        label.textContent = 'Μη ορισμένο';
-        label.className = 'pin-badge-off';
-        input.value = '';
-      }
-    }
-
-    function saveYouTubeApiKeySetting() {
-      const val = document.getElementById('yt-api-key-input').value.trim();
-      youtubeApiKey = val;
-      if (youtubeApiKey) {
-        localStorage.setItem('dj_yt_api_key', youtubeApiKey);
-        showToast('🔑 Το YouTube API Key αποθηκεύτηκε!');
-        scheduleBatchValidation();
-      } else {
-        localStorage.removeItem('dj_yt_api_key');
-        showToast('🗑️ Το YouTube API Key αφαιρέθηκε');
-      }
-      refreshYouTubeApiKeyUI();
-    }
-
-    function ensureYouTubeApiKey(silent = false) {
-      if (youtubeApiKey && youtubeApiKey.trim().length > 10) return true;
-      if (!silent) {
-        showToast('🔑 Όρισε πρώτα το YouTube API Key στα ⚙️ Settings');
-        openSettings();
-      }
-      return false;
+      return ensureSystemPlaylists(result);
     }
 
     // --- GOOGLE DRIVE CONFIG ---
@@ -2067,6 +2499,7 @@
     const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly';
     const DRIVE_FOLDER_NAME = 'YT-MP3-DJ-Data';
     const DRIVE_SYNC_FILENAME = 'yt-mp3-dj-sync.json';
+    const SHARED_CATALOG_FILENAME = '1hand-dj-shared-catalog.json';
 
     let tokenClient = null;
     let driveAccessToken = null;
@@ -2163,6 +2596,18 @@
       return res;
     }
 
+    async function makeDriveFilePublicReadable(fileId) {
+      try {
+        await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}/permissions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: 'reader', type: 'anyone' })
+        });
+      } catch (e) {
+        console.warn('Could not set public reader permission:', e);
+      }
+    }
+
     async function ensureDriveFolder() {
       if (driveFolderId) {
         const chk = await driveFetch(`https://www.googleapis.com/drive/v3/files/${driveFolderId}?fields=id,trashed`);
@@ -2225,7 +2670,7 @@
           }
         }
       });
-      return ensureDedicatedRadioPlaylist(merged);
+      return ensureSystemPlaylists(merged);
     }
 
     function mergeHistoryLists(localHist, cloudHist) {
@@ -2258,6 +2703,7 @@
           await pushPlaylistsToDrive(false);
           showToast('☁️ Δημιουργήθηκε ο φάκελος YT-MP3-DJ-Data & συγχρονίστηκαν οι λίστες!');
         }
+        await refreshFriendsCatalogFromDrive(false);
       } catch (err) {
         console.error(err);
         showToast('⚠️ Σφάλμα κατά τον αρχικό συγχρονισμό Drive');
@@ -2326,6 +2772,39 @@
       }, 1500);
     }
 
+    async function uploadJsonToDriveFile(fileId, fileName, folderId, dataObj, useKeepalive = false) {
+      const payload = JSON.stringify(dataObj, null, 2);
+      const metadata = { name: fileName, mimeType: 'application/json' };
+      if (!fileId && folderId) metadata.parents = [folderId];
+
+      const boundary = '-------ytmp3djboundary314159';
+      const delimiter = `\r\n--${boundary}\r\n`;
+      const closeDelim = `\r\n--${boundary}--`;
+
+      const multipartBody =
+        delimiter +
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+        JSON.stringify(metadata) +
+        delimiter +
+        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+        payload +
+        closeDelim;
+
+      const uploadUrl = fileId
+        ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+        : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+
+      const res = await driveFetch(uploadUrl, {
+        method: fileId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': `multipart/related; boundary="${boundary}"` },
+        body: multipartBody,
+        keepalive: useKeepalive
+      });
+
+      if (!res.ok) throw new Error('Upload failed');
+      return await res.json();
+    }
+
     async function pushPlaylistsToDrive(notify = false, useKeepalive = false) {
       if (!driveAccessToken) return;
       try {
@@ -2334,47 +2813,15 @@
           await findLatestSyncJsonFile(folderId);
         }
 
-        const payload = JSON.stringify({
+        const savedMeta = await uploadJsonToDriveFile(driveSyncFileId, DRIVE_SYNC_FILENAME, folderId, {
           app: '1Hand DJ',
           version: APP_VERSION,
           updatedAt: new Date().toISOString(),
           playlists: savedPlaylists,
           draftQueue: getCleanQueueCopy(),
           history: ytHistory
-        }, null, 2);
+        }, useKeepalive);
 
-        const metadata = {
-          name: DRIVE_SYNC_FILENAME,
-          mimeType: 'application/json'
-        };
-        if (!driveSyncFileId) metadata.parents = [folderId];
-
-        const boundary = '-------ytmp3djboundary314159';
-        const delimiter = `\r\n--${boundary}\r\n`;
-        const closeDelim = `\r\n--${boundary}--`;
-
-        const multipartBody =
-          delimiter +
-          'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
-          JSON.stringify(metadata) +
-          delimiter +
-          'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
-          payload +
-          closeDelim;
-
-        const uploadUrl = driveSyncFileId
-          ? `https://www.googleapis.com/upload/drive/v3/files/${driveSyncFileId}?uploadType=multipart`
-          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
-
-        const res = await driveFetch(uploadUrl, {
-          method: driveSyncFileId ? 'PATCH' : 'POST',
-          headers: { 'Content-Type': `multipart/related; boundary="${boundary}"` },
-          body: multipartBody,
-          keepalive: useKeepalive
-        });
-
-        if (!res.ok) throw new Error('Upload failed');
-        const savedMeta = await res.json();
         driveSyncFileId = savedMeta.id;
         localStorage.setItem('dj_drive_sync_file_id', driveSyncFileId);
         hasUnsavedCloudChanges = false;
@@ -2401,8 +2848,551 @@
     });
     window.addEventListener('pagehide', flushCloudSyncOnExit);
 
+    // --- (#6) PARTY QR GUEST REQUESTS (DRIVE-BACKED, 5 REQUEST LIMIT) ---
+    let partySessionFileId = localStorage.getItem('dj_party_file_id') || null;
+    let partySessionCode = localStorage.getItem('dj_party_code') || null;
+    let partyPollInterval = null;
+    let knownPartyRequestIds = new Set(JSON.parse(localStorage.getItem('dj_party_seen_ids') || '[]'));
+
+    function getPartyShareUrl() {
+      if (!partySessionFileId || !partySessionCode) return '';
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const keys = getAvailableYouTubeApiKeys();
+      const encodedKey = keys.length > 0 ? btoa(keys[0]) : '';
+      return `${baseUrl}?party=${encodeURIComponent(partySessionFileId)}&code=${encodeURIComponent(partySessionCode)}${encodedKey ? `&k=${encodeURIComponent(encodedKey)}` : ''}`;
+    }
+
+    function refreshPartyQrModalUI() {
+      const inactiveView = document.getElementById('party-qr-inactive-view');
+      const activeView = document.getElementById('party-qr-active-view');
+      const headerBtn = document.getElementById('btn-header-party');
+
+      if (partySessionFileId && partySessionCode) {
+        inactiveView.style.display = 'none';
+        activeView.style.display = 'block';
+        const url = getPartyShareUrl();
+        document.getElementById('party-qr-img').src =
+          `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(url)}`;
+        const count = savedPlaylists[PARTY_PLAYLIST_ID]?.items?.length || 0;
+        document.getElementById('party-qr-count-label').textContent = `Αιτήματα στη λίστα πάρτι: ${count}`;
+        headerBtn.textContent = '🎉 QR ON';
+        headerBtn.style.background = '#064e3b';
+        headerBtn.style.borderColor = 'var(--accent-auto)';
+      } else {
+        inactiveView.style.display = 'block';
+        activeView.style.display = 'none';
+        headerBtn.textContent = '🎉 QR';
+        headerBtn.style.background = '';
+        headerBtn.style.borderColor = '';
+      }
+    }
+
+    function openPartyQrModal() {
+      refreshPartyQrModalUI();
+      document.getElementById('party-qr-modal').classList.add('open');
+    }
+
+    function closePartyQrModal() {
+      document.getElementById('party-qr-modal').classList.remove('open');
+    }
+
+    async function startPartyQrSession() {
+      if (!driveAccessToken) {
+        showToast('☁️ Συνδέσου πρώτα στο Google Drive για το Party QR');
+        connectGoogleDrive(false);
+        return;
+      }
+      try {
+        showToast('⏳ Δημιουργία Party QR Session στο Drive...');
+        const folderId = await ensureDriveFolder();
+        partySessionCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+
+        const initialDoc = {
+          app: '1Hand DJ Party Session',
+          code: partySessionCode,
+          createdAt: new Date().toISOString(),
+          maxPerGuest: 5,
+          requests: []
+        };
+
+        const meta = await uploadJsonToDriveFile(null, `1hand-dj-party-${partySessionCode}.json`, folderId, initialDoc);
+        partySessionFileId = meta.id;
+        await makeDriveFilePublicReadable(partySessionFileId);
+
+        localStorage.setItem('dj_party_file_id', partySessionFileId);
+        localStorage.setItem('dj_party_code', partySessionCode);
+
+        startPartyPollingLoop();
+        refreshPartyQrModalUI();
+        showToast('🎉 Το Party QR είναι έτοιμο!');
+      } catch (err) {
+        console.error(err);
+        showToast('❌ Αποτυχία δημιουργίας Party QR Session');
+      }
+    }
+
+    function stopPartyQrSession() {
+      if (!confirm('Να λήξει το Party QR Session;')) return;
+      clearInterval(partyPollInterval);
+      partyPollInterval = null;
+      partySessionFileId = null;
+      partySessionCode = null;
+      localStorage.removeItem('dj_party_file_id');
+      localStorage.removeItem('dj_party_code');
+      refreshPartyQrModalUI();
+      showToast('🛑 Το Party QR Session έληξε');
+    }
+
+    async function copyPartyGuestLink() {
+      const url = getPartyShareUrl();
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('📋 Το Party Link αντιγράφηκε!');
+      } catch (e) {
+        prompt('Αντίγραψε το Party Link:', url);
+      }
+    }
+
+    async function pullPartyGuestRequests(notify = false) {
+      if (!partySessionFileId || !driveAccessToken) return;
+      try {
+        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${partySessionFileId}?alt=media`);
+        if (!res.ok) return;
+        const doc = await res.json();
+        const reqs = Array.isArray(doc.requests) ? doc.requests : [];
+
+        let newAdded = 0;
+        reqs.forEach(r => {
+          if (!r || !r.reqId || knownPartyRequestIds.has(r.reqId)) return;
+          knownPartyRequestIds.add(r.reqId);
+
+          const trackObj = {
+            source: 'youtube',
+            uri: r.uri,
+            title: r.guestName ? `${r.title} [🎉 ${r.guestName}]` : r.title,
+            isGuestRequest: true,
+            cueIn: 0,
+            cueOut: 0,
+            embedStatus: 'ok',
+            played: false
+          };
+
+          savedPlaylists[PARTY_PLAYLIST_ID].items.push(trackObj);
+          savedPlaylists[PARTY_PLAYLIST_ID].updatedAt = new Date().toISOString();
+
+          if (activePlaylistId === PARTY_PLAYLIST_ID) {
+            queue.push({ ...trackObj });
+          }
+          newAdded++;
+        });
+
+        if (newAdded > 0) {
+          localStorage.setItem('dj_party_seen_ids', JSON.stringify([...knownPartyRequestIds]));
+          localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+          if (activePlaylistId === PARTY_PLAYLIST_ID) {
+            localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+            if (!viewingHistory) renderQueue();
+          }
+          refreshPlaylistUI();
+          refreshPartyQrModalUI();
+          scheduleDrivePush();
+          showToast(`🎉 +${newAdded} νέα παραγγελία πάρτι!`);
+        } else if (notify) {
+          showToast('✅ Δεν υπάρχουν νέα αιτήματα');
+        }
+      } catch (e) {}
+    }
+
+    function startPartyPollingLoop() {
+      clearInterval(partyPollInterval);
+      if (!partySessionFileId) return;
+      partyPollInterval = setInterval(() => pullPartyGuestRequests(false), 12000);
+    }
+
+    // --- GUEST PORTAL MODE (When scanned via QR on guest phone) ---
+    let guestParams = null;
+    let guestSearchCache = [];
+
+    function initGuestPartyPortalIfNeeded() {
+      const params = new URLSearchParams(window.location.search);
+      const pFileId = params.get('party');
+      const pCode = params.get('code');
+      if (!pFileId || !pCode) return false;
+
+      let decodedKey = '';
+      try {
+        if (params.get('k')) decodedKey = atob(params.get('k'));
+      } catch (e) {}
+
+      guestParams = { fileId: pFileId, code: pCode, apiKey: decodedKey };
+
+      document.getElementById('main-dj-workspace').style.display = 'none';
+      document.getElementById('touch-scroll-rail').style.display = 'none';
+      document.getElementById('btn-header-party').style.display = 'none';
+      document.getElementById('guest-party-portal').style.display = 'block';
+      updateGuestQuotaBadge();
+      return true;
+    }
+
+    function getGuestSubmittedCount() {
+      if (!guestParams) return 0;
+      return parseInt(localStorage.getItem(`dj_guest_count_${guestParams.code}`) || '0', 10);
+    }
+
+    function updateGuestQuotaBadge() {
+      const used = getGuestSubmittedCount();
+      const rem = Math.max(0, 5 - used);
+      document.getElementById('guest-quota-badge').textContent = `Υπόλοιπο: ${rem} / 5`;
+    }
+
+    async function searchGuestYouTube() {
+      if (!guestParams) return;
+      const query = document.getElementById('guest-search-input').value.trim();
+      if (!query) { showToast('Γράψε τραγούδι ή καλλιτέχνη'); return; }
+
+      const keyToUse = guestParams.apiKey || getAvailableYouTubeApiKeys()[0];
+      if (!keyToUse) { showToast('⚠️ Δεν υπάρχει διαθέσιμο API Key'); return; }
+
+      const listEl = document.getElementById('guest-search-results');
+      listEl.innerHTML = '<div style="text-align:center; padding:12px; color:var(--text-muted);">⏳ Αναζήτηση...</div>';
+
+      try {
+        const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=8&q=${encodeURIComponent(query)}&key=${encodeURIComponent(keyToUse)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        guestSearchCache = (data.items || []).filter(i => i.id && i.id.videoId).map(i => ({
+          uri: i.id.videoId,
+          title: i.snippet?.title || 'YouTube Track',
+          channel: i.snippet?.channelTitle || '',
+          thumb: i.snippet?.thumbnails?.medium?.url || i.snippet?.thumbnails?.default?.url || ''
+        }));
+
+        listEl.innerHTML = '';
+        if (guestSearchCache.length === 0) {
+          listEl.innerHTML = '<div style="text-align:center; padding:12px; color:var(--text-muted);">Δεν βρέθηκαν τραγούδια</div>';
+          return;
+        }
+
+        guestSearchCache.forEach((item, idx) => {
+          const card = document.createElement('div');
+          card.className = 'sr-card';
+          card.innerHTML = `
+            <div class="sr-top">
+              <img class="sr-thumb" src="${item.thumb}" alt="" />
+              <div class="sr-meta">
+                <div class="sr-title">${item.title}</div>
+                <div class="sr-channel">${item.channel}</div>
+              </div>
+            </div>
+            <button class="btn-party" onclick="submitGuestSongRequest(${idx})" style="width:100%; min-height:38px;">
+              🎉 Αποστολή Παραγγελίας στον DJ
+            </button>
+          `;
+          listEl.appendChild(card);
+        });
+      } catch (e) {
+        listEl.innerHTML = '<div style="color:#fca5a5; padding:10px;">❌ Σφάλμα αναζήτησης</div>';
+      }
+    }
+
+    async function submitGuestSongRequest(idx) {
+      if (!guestParams) return;
+      const used = getGuestSubmittedCount();
+      if (used >= 5) {
+        showToast('⚠️ Έχεις συμπληρώσει το όριο των 5 παραγγελιών!');
+        return;
+      }
+      const item = guestSearchCache[idx];
+      if (!item) return;
+
+      const guestName = prompt('Το όνομά σου (προαιρετικό):', '') || '';
+
+      try {
+        showToast('⏳ Αποστολή παραγγελίας...');
+        const getUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(guestParams.fileId)}?alt=media`;
+        const getRes = await fetch(getUrl);
+        if (!getRes.ok) throw new Error('Το Party Session έχει λήξει');
+        const doc = await getRes.json();
+        if (!Array.isArray(doc.requests)) doc.requests = [];
+
+        doc.requests.push({
+          reqId: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          uri: item.uri,
+          title: item.title,
+          guestName: guestName.trim().slice(0, 24),
+          submittedAt: new Date().toISOString()
+        });
+
+        // Update public file via Drive REST or fallback local relay
+        const patchUrl = `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(guestParams.fileId)}?uploadType=media`;
+        const patchRes = await fetch(patchUrl, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(doc)
+        });
+
+        if (!patchRes.ok) {
+          throw new Error('Δεν επιτρέπεται εγγραφή χωρίς σύνδεση');
+        }
+
+        localStorage.setItem(`dj_guest_count_${guestParams.code}`, String(used + 1));
+        updateGuestQuotaBadge();
+        showToast(`✅ Στάλθηκε: ${item.title}`);
+      } catch (err) {
+        showToast(`❌ ${err.message}`);
+      }
+    }
+
+    function exitGuestPortalToFullApp() {
+      const cleanUrl = window.location.href.split('?')[0];
+      window.location.href = cleanUrl;
+    }
+
+    // --- (#7) SHARE SINGLE PLAYLIST (1-TAP LINK) & SHARED FRIENDS CATALOG ---
+    let friendsCatalog = JSON.parse(localStorage.getItem('dj_friends_catalog') || '[]');
+
+    async function shareActivePlaylist() {
+      const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
+      if (!activePl) return;
+
+      const cleanItems = getCleanQueueCopy().map(({ source, uri, title, cueIn, cueOut }) => ({
+        source, uri, title, cueIn: cueIn || 0, cueOut: cueOut || 0
+      }));
+
+      const sharePayload = {
+        app: '1Hand DJ Shared Playlist',
+        name: activePl.name,
+        sharedAt: new Date().toISOString(),
+        items: cleanItems
+      };
+
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      let shareUrl = '';
+
+      if (driveAccessToken) {
+        try {
+          showToast('☁️ Δημιουργία Share Link στο Drive...');
+          const folderId = await ensureDriveFolder();
+          const safeFileName = `shared-${activePl.id}.json`;
+          const meta = await uploadJsonToDriveFile(null, safeFileName, folderId, sharePayload);
+          await makeDriveFilePublicReadable(meta.id);
+          shareUrl = `${baseUrl}?pl_drive=${encodeURIComponent(meta.id)}`;
+
+          // Also register into Shared Catalog in Drive
+          await registerPlaylistInSharedCatalog(folderId, {
+            id: activePl.id,
+            name: activePl.name,
+            count: cleanItems.length,
+            driveFileId: meta.id,
+            shareUrl,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (e) {
+          console.warn('Drive share fallback to inline URL:', e);
+        }
+      }
+
+      if (!shareUrl) {
+        const jsonStr = JSON.stringify(sharePayload);
+        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        shareUrl = `${baseUrl}#pl_data=${encodeURIComponent(b64)}`;
+      }
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `1Hand DJ Playlist: ${activePl.name}`,
+            text: `Άκουσε τη λίστα "${activePl.name}" (${cleanItems.length} κομμάτια) στο 1Hand DJ:`,
+            url: shareUrl
+          });
+          return;
+        } catch (e) {}
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast(`📤 Το Share Link της λίστας "${activePl.name}" αντιγράφηκε!`);
+      } catch (e) {
+        prompt(`Αντίγραψε το Share Link για "${activePl.name}":`, shareUrl);
+      }
+    }
+
+    async function registerPlaylistInSharedCatalog(folderId, entry) {
+      try {
+        const q = encodeURIComponent(`name='${SHARED_CATALOG_FILENAME}' and '${folderId}' in parents and trashed=false`);
+        const sRes = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`);
+        const sData = await sRes.json();
+        let catFileId = sData.files?.[0]?.id || null;
+        let catalogItems = [];
+
+        if (catFileId) {
+          const gRes = await driveFetch(`https://www.googleapis.com/drive/v3/files/${catFileId}?alt=media`);
+          if (gRes.ok) {
+            const parsed = await gRes.json();
+            if (Array.isArray(parsed.playlists)) catalogItems = parsed.playlists;
+          }
+        }
+
+        const existingIdx = catalogItems.findIndex(c => c.id === entry.id);
+        if (existingIdx !== -1) catalogItems[existingIdx] = entry;
+        else catalogItems.unshift(entry);
+
+        const saved = await uploadJsonToDriveFile(catFileId, SHARED_CATALOG_FILENAME, folderId, {
+          updatedAt: new Date().toISOString(),
+          playlists: catalogItems
+        });
+        await makeDriveFilePublicReadable(saved.id);
+        friendsCatalog = catalogItems;
+        localStorage.setItem('dj_friends_catalog', JSON.stringify(friendsCatalog));
+      } catch (e) {}
+    }
+
+    async function refreshFriendsCatalogFromDrive(notify = false) {
+      if (!driveAccessToken) {
+        renderFriendsCatalogList();
+        return;
+      }
+      try {
+        const folderId = await ensureDriveFolder();
+        const q = encodeURIComponent(`name='${SHARED_CATALOG_FILENAME}' and '${folderId}' in parents and trashed=false`);
+        const sRes = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`);
+        const sData = await sRes.json();
+        const catFileId = sData.files?.[0]?.id;
+        if (catFileId) {
+          const gRes = await driveFetch(`https://www.googleapis.com/drive/v3/files/${catFileId}?alt=media`);
+          if (gRes.ok) {
+            const parsed = await gRes.json();
+            if (Array.isArray(parsed.playlists)) {
+              friendsCatalog = parsed.playlists;
+              localStorage.setItem('dj_friends_catalog', JSON.stringify(friendsCatalog));
+            }
+          }
+        }
+        renderFriendsCatalogList();
+        if (notify) showToast('🔄 Ο κοινόχρηστος κατάλογος ενημερώθηκε');
+      } catch (e) {
+        renderFriendsCatalogList();
+      }
+    }
+
+    function openFriendsCatalogModal() {
+      document.getElementById('friend-link-input').value = '';
+      renderFriendsCatalogList();
+      document.getElementById('friends-catalog-modal').classList.add('open');
+      if (driveAccessToken) refreshFriendsCatalogFromDrive(false);
+    }
+
+    function closeFriendsCatalogModal() {
+      document.getElementById('friends-catalog-modal').classList.remove('open');
+    }
+
+    function renderFriendsCatalogList() {
+      const box = document.getElementById('friends-catalog-list');
+      box.innerHTML = '';
+      if (!friendsCatalog || friendsCatalog.length === 0) {
+        box.innerHTML = '<div style="text-align:center; padding:14px; color:var(--text-muted); font-size:0.86em;">Δεν υπάρχουν ακόμα κοινόχρηστες λίστες στον κατάλογο</div>';
+        return;
+      }
+
+      friendsCatalog.forEach((entry, idx) => {
+        const row = document.createElement('div');
+        row.className = 'drive-entry';
+        row.innerHTML = `
+          <div class="drive-entry-info">
+            <span>📁</span>
+            <span class="drive-entry-title">${entry.name} (${entry.count || 0})</span>
+          </div>
+          <div class="drive-entry-actions">
+            <button class="btn-save-active" onclick="importCatalogEntry(${idx})">📥 Εισαγωγή</button>
+          </div>
+        `;
+        box.appendChild(row);
+      });
+    }
+
+    async function importCatalogEntry(idx) {
+      const entry = friendsCatalog[idx];
+      if (!entry) return;
+      if (entry.shareUrl) {
+        await processIncomingSharedPlaylistUrl(entry.shareUrl);
+        closeFriendsCatalogModal();
+      }
+    }
+
+    async function importSharedPlaylistFromInput() {
+      const raw = document.getElementById('friend-link-input').value.trim();
+      if (!raw) { showToast('Επικόλλησε ένα Share Link'); return; }
+      await processIncomingSharedPlaylistUrl(raw);
+      closeFriendsCatalogModal();
+    }
+
+    async function processIncomingSharedPlaylistUrl(rawUrl) {
+      try {
+        const parsedUrl = new URL(rawUrl, window.location.href);
+        const driveId = parsedUrl.searchParams.get('pl_drive');
+        let sharedObj = null;
+
+        if (driveId) {
+          showToast('⏳ Λήψη κοινόχρηστης λίστας...');
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media`);
+          if (!res.ok) throw new Error('Δεν βρέθηκε η κοινόχρηστη λίστα');
+          sharedObj = await res.json();
+        } else if (parsedUrl.hash && parsedUrl.hash.includes('pl_data=')) {
+          const b64 = decodeURIComponent(parsedUrl.hash.split('pl_data=')[1].split('&')[0]);
+          const jsonStr = decodeURIComponent(escape(atob(b64)));
+          sharedObj = JSON.parse(jsonStr);
+        }
+
+        if (!sharedObj || !Array.isArray(sharedObj.items)) {
+          showToast('❌ Μη έγκυρο Share Link λίστας');
+          return false;
+        }
+
+        const newId = generatePlaylistId();
+        const plName = sharedObj.name || 'Shared Playlist';
+        savedPlaylists[newId] = {
+          id: newId,
+          name: plName,
+          updatedAt: new Date().toISOString(),
+          items: sharedObj.items.map(i => ({ ...i, played: false }))
+        };
+
+        // Save in local friends catalog history too
+        if (!friendsCatalog.some(c => c.shareUrl === rawUrl)) {
+          friendsCatalog.unshift({
+            id: newId,
+            name: plName,
+            count: sharedObj.items.length,
+            shareUrl: rawUrl,
+            updatedAt: new Date().toISOString()
+          });
+          localStorage.setItem('dj_friends_catalog', JSON.stringify(friendsCatalog));
+        }
+
+        localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+        loadSavedPlaylist(newId);
+        scheduleDrivePush();
+        showToast(`📥 Εισήχθη η λίστα "${plName}" (${sharedObj.items.length} κομμάτια)!`);
+        return true;
+      } catch (err) {
+        showToast(`❌ ${err.message || 'Σφάλμα εισαγωγής λίστας'}`);
+        return false;
+      }
+    }
+
+    async function checkIncomingSharedPlaylistOnLoad() {
+      const url = window.location.href;
+      if (url.includes('pl_drive=') || url.includes('pl_data=')) {
+        const ok = await processIncomingSharedPlaylistUrl(url);
+        if (ok && window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.href.split('?')[0].split('#')[0]);
+        }
+      }
+    }
+
     // --- DRIVE FOLDER & FILE BROWSER MODAL ---
-    let driveNavStack = []; // [{ id, name }]
+    let driveNavStack = [];
     let driveCurrentEntries = [];
     let driveBrowseAllRoot = false;
 
@@ -2609,12 +3599,6 @@
     localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
 
     let activePlaylistId = localStorage.getItem('dj_active_pl_id') || '';
-    const legacyActiveName = localStorage.getItem('dj_active_pl_name') || '';
-    if (!activePlaylistId && legacyActiveName) {
-      const found = Object.values(savedPlaylists).find(p => p.name === legacyActiveName);
-      if (found) activePlaylistId = found.id;
-      localStorage.removeItem('dj_active_pl_name');
-    }
     if (activePlaylistId && !savedPlaylists[activePlaylistId]) {
       activePlaylistId = '';
     }
@@ -2788,7 +3772,7 @@
       renderQueue();
     }
 
-    // --- IN-APP YOUTUBE SEARCH & POPULAR SIMILAR ENGINE ---
+    // --- (#2) STRICT SIMILAR FILTER (EXCLUDE SAME ARTIST & SAME SONG TITLE) ---
     let lastSearchResults = [];
     let pendingListPickerTracks = [];
     let pendingListPickerMode = 'add'; // 'add' | 'copy' | 'move'
@@ -2818,32 +3802,82 @@
       if (!rawTitle) return '';
       return rawTitle
         .replace(/\(official.*?\)|\[official.*?\]|\(lyrics.*?\)|\[lyrics.*?\]|\(audio.*?\)|\[audio.*?\]|\(hd\)|\[hd\]|\(4k\)|\[4k\]|\(video.*?\)|\[video.*?\]/gi, '')
+        .replace(/\(live.*?\)|\[live.*?\]|\(remix.*?\)|\[remix.*?\]|\(cover.*?\)|\[cover.*?\]/gi, '')
         .replace(/ft\.|feat\./gi, '')
         .replace(/[|•]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
     }
 
-    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 18) {
+    function normalizeComparisonStr(str) {
+      if (!str) return '';
+      return str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9α-ωάέήίόύώϊϋΐΰ\s]/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function extractArtistAndSong(rawTitle) {
+      const cleaned = cleanTrackTitleForQuery(rawTitle);
+      const parts = cleaned.split(/\s[-–—]\s/);
+      if (parts.length >= 2) {
+        return {
+          artist: normalizeComparisonStr(parts[0]),
+          song: normalizeComparisonStr(parts.slice(1).join(' '))
+        };
+      }
+      return {
+        artist: '',
+        song: normalizeComparisonStr(cleaned)
+      };
+    }
+
+    function isSameArtistOrSameSong(seedTitle, candidateTitle, candidateChannel = '') {
+      const seed = extractArtistAndSong(seedTitle);
+      const cand = extractArtistAndSong(candidateTitle);
+      const normCandFull = normalizeComparisonStr(cleanTrackTitleForQuery(candidateTitle));
+      const normCandChannel = normalizeComparisonStr(candidateChannel.replace(/-\s*topic$/i, ''));
+
+      // 1. Exclude same song title (exact or contained)
+      if (seed.song && seed.song.length >= 4) {
+        if (cand.song === seed.song) return true;
+        if (cand.song && (cand.song.includes(seed.song) || seed.song.includes(cand.song))) return true;
+        if (normCandFull.includes(seed.song)) return true;
+      }
+
+      // 2. Exclude same artist (either in parsed artist, full candidate title, or channel)
+      if (seed.artist && seed.artist.length >= 3) {
+        if (cand.artist && (cand.artist === seed.artist || cand.artist.includes(seed.artist) || seed.artist.includes(cand.artist))) return true;
+        if (normCandFull.includes(seed.artist)) return true;
+        if (normCandChannel && (normCandChannel === seed.artist || normCandChannel.includes(seed.artist))) return true;
+      }
+
+      return false;
+    }
+
+    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 25) {
       if (!ensureYouTubeApiKey(true)) return [];
       const cleaned = cleanTrackTitleForQuery(seedTitle);
       if (!cleaned) return [];
 
       const parts = cleaned.split(/\s[-–—]\s/);
-      const searchQuery = parts.length > 1 ? `${parts[0].trim()} ${parts[1].trim()}` : cleaned;
+      // Query using song title + mood/genre keywords so we discover other artists, not just the same artist
+      const searchQuery = parts.length > 1 ? `${parts[1].trim()} song` : `${cleaned} music`;
 
-      const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=${maxCandidates}&q=${encodeURIComponent(searchQuery)}&key=${encodeURIComponent(youtubeApiKey)}`;
-      const sRes = await fetch(searchUrl);
-      const sData = await sRes.json();
-      if (sData.error) throw new Error(sData.error.message || 'YouTube API Error');
+      const sData = await fetchYouTubeApiWithFailover(
+        key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=${maxCandidates}&q=${encodeURIComponent(searchQuery)}&key=${encodeURIComponent(key)}`
+      );
 
       const items = (sData.items || []).filter(i => i.id && i.id.videoId && i.id.videoId !== excludeUri);
       if (items.length === 0) return [];
 
       const ids = items.map(i => i.id.videoId).join(',');
-      const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${ids}&key=${encodeURIComponent(youtubeApiKey)}`;
-      const dRes = await fetch(detailsUrl);
-      const dData = await dRes.json();
+      const dData = await fetchYouTubeApiWithFailover(
+        key => `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${ids}&key=${encodeURIComponent(key)}`
+      );
 
       const detailsMap = {};
       (dData.items || []).forEach(v => { detailsMap[v.id] = v; });
@@ -2872,7 +3906,7 @@
       });
 
       return enriched
-        .filter(t => t.embeddable)
+        .filter(t => t.embeddable && !isSameArtistOrSameSong(seedTitle, t.title, t.channel))
         .sort((a, b) => b.viewCountNum - a.viewCountNum);
     }
 
@@ -2888,13 +3922,13 @@
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
       try {
-        const similar = await fetchPopularSimilarTracks(seedTitle, excludeUri, 20);
+        const similar = await fetchPopularSimilarTracks(seedTitle, excludeUri, 25);
         if (similar.length === 0) {
-          labelEl.textContent = 'ΔΕΝ ΒΡΕΘΗΚΑΝ ΠΑΡΟΜΟΙΑ';
+          labelEl.textContent = 'ΔΕΝ ΒΡΕΘΗΚΑΝ ΔΙΑΦΟΡΕΤΙΚΑ ΠΑΡΟΜΟΙΑ';
           return;
         }
         lastSearchResults = similar.slice(0, 12);
-        labelEl.textContent = `✨ ΠΑΡΟΜΟΙΑ ΚΑΤΑ ΔΗΜΟΦΙΛΙΑ (${lastSearchResults.length})`;
+        labelEl.textContent = `✨ ΠΑΡΟΜΟΙΑ ΑΛΛΩΝ ΚΑΛΛΙΤΕΧΝΩΝ (${lastSearchResults.length})`;
         renderSearchResults();
       } catch (err) {
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
@@ -2933,17 +3967,15 @@
       listEl.innerHTML = '';
 
       try {
-        const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(query)}&key=${encodeURIComponent(youtubeApiKey)}`;
-        let sRes = await fetch(searchUrl);
-        let sData = await sRes.json();
+        let sData = await fetchYouTubeApiWithFailover(
+          key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(query)}&key=${encodeURIComponent(key)}`
+        );
 
         if (!sData.items || sData.items.length === 0) {
-          const broadUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=${encodeURIComponent(query)}&key=${encodeURIComponent(youtubeApiKey)}`;
-          sRes = await fetch(broadUrl);
-          sData = await sRes.json();
+          sData = await fetchYouTubeApiWithFailover(
+            key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q=${encodeURIComponent(query)}&key=${encodeURIComponent(key)}`
+          );
         }
-
-        if (sData.error) throw new Error(sData.error.message || 'YouTube API Error');
 
         const items = sData.items || [];
         if (items.length === 0) {
@@ -2952,9 +3984,9 @@
         }
 
         const ids = items.map(i => i.id.videoId).filter(Boolean).join(',');
-        const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${ids}&key=${encodeURIComponent(youtubeApiKey)}`;
-        const dRes = await fetch(detailsUrl);
-        const dData = await dRes.json();
+        const dData = await fetchYouTubeApiWithFailover(
+          key => `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${ids}&key=${encodeURIComponent(key)}`
+        );
 
         const detailsMap = {};
         (dData.items || []).forEach(v => { detailsMap[v.id] = v; });
@@ -3090,7 +4122,7 @@
       showToast(shouldStart ? `▶️ Deck ${deckId}: ${track.title}` : `⏸️ Φορτώθηκε στο Deck ${deckId} (Έτοιμο)`);
     }
 
-    // --- LONG-PRESS TRACK MENU (MOVE / COPY TO LIST) ---
+    // --- LONG-PRESS / RIGHT-CLICK TRACK MENU (MOVE / COPY TO LIST) ---
     let longPressTargetIndex = null;
 
     function openTrackActionModal(idx) {
@@ -3100,7 +4132,6 @@
 
       longPressTargetIndex = idx;
       document.getElementById('track-action-title').textContent = item.title;
-      // Moving only makes sense when viewing an actual queue/playlist (not History)
       document.getElementById('btn-track-move-to-list').style.display = viewingHistory ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
     }
@@ -3160,12 +4191,11 @@
 
       Object.values(savedPlaylists).forEach(pl => {
         if (isRadioBundle && pl.id === RADIO_PLAYLIST_ID) return;
-        // Skip current playlist when moving
         if (mode === 'move' && pl.id === activePlaylistId) return;
         const isCurrent = pl.id === activePlaylistId;
         const btn = document.createElement('button');
         btn.className = (!isRadioBundle && isCurrent) ? 'list-picker-item btn-save-active' : 'list-picker-item';
-        const prefix = pl.id === RADIO_PLAYLIST_ID ? '' : '📁 ';
+        const prefix = (pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID) ? '' : '📁 ';
         btn.innerHTML = `<span>${prefix}${pl.name}${isCurrent ? ' (Ανοιχτή)' : ''}</span><span>(${pl.items.length})</span>`;
         btn.onclick = () => addPendingTracksToTargetList(pl.id);
         optionsBox.appendChild(btn);
@@ -3242,7 +4272,6 @@
         scheduleDrivePush();
       }
 
-      // If Move mode, remove from current source queue/playlist
       if (mode === 'move' && moveIdx !== null && moveIdx >= 0 && moveIdx < queue.length) {
         queue.splice(moveIdx, 1);
         saveQueueAndSyncPlaylist();
@@ -3272,6 +4301,38 @@
       document.getElementById('lead-time-val').textContent = `${autoLeadSec}s`;
       localStorage.setItem('dj_fade_sec', autoFadeSec);
       localStorage.setItem('dj_lead_sec', autoLeadSec);
+    }
+
+    // --- (#3) HIDE DECK VOLUME SLIDERS SETTING (LOCK AT 100%) ---
+    let showDeckVolumeSliders = localStorage.getItem('dj_show_deck_vols') !== '0';
+
+    function applyDeckVolumeSlidersVisibility() {
+      ['A', 'B'].forEach(id => {
+        const card = document.getElementById(`card-${id.toLowerCase()}`);
+        card.classList.toggle('vol-hidden', !showDeckVolumeSliders);
+        if (!showDeckVolumeSliders) {
+          decks[id].volume = 100;
+          document.getElementById(`vol-${id.toLowerCase()}`).value = 100;
+          document.getElementById(`vol-val-${id.toLowerCase()}`).textContent = '100%';
+        }
+      });
+      updateAudioVolumes();
+
+      const btn = document.getElementById('btn-toggle-deck-vols');
+      if (btn) {
+        btn.textContent = showDeckVolumeSliders
+          ? '🔊 Deck Volume Sliders: Εμφάνιση (ON)'
+          : '🔇 Deck Volume Sliders: Κρυφά (Κλειδωμένα στο 100%)';
+        btn.classList.toggle('on', showDeckVolumeSliders);
+        btn.classList.toggle('off', !showDeckVolumeSliders);
+      }
+    }
+
+    function toggleDeckVolumeSlidersSetting() {
+      showDeckVolumeSliders = !showDeckVolumeSliders;
+      localStorage.setItem('dj_show_deck_vols', showDeckVolumeSliders ? '1' : '0');
+      applyDeckVolumeSlidersVisibility();
+      showToast(showDeckVolumeSliders ? '🔊 Deck Volume Sliders: Εμφανή' : '🔒 Deck Volume Sliders κρυφά (Ένταση 100%)');
     }
 
     // --- DECK DEFAULT AUTO-START SETTINGS ---
@@ -3370,6 +4431,7 @@
     function openSettings() {
       refreshPinUI();
       refreshDeckAutoStartUI();
+      applyDeckVolumeSlidersVisibility();
       refreshYouTubeApiKeyUI();
       document.getElementById('pin-new-input').value = '';
       document.getElementById('settings-modal').classList.add('open');
@@ -3395,6 +4457,7 @@
         audioEl: new Audio(),
         volume: 100,
         playing: false,
+        userPaused: false,
         readyToPlay: false,
         isSeeking: false,
         appliedCueIn: false,
@@ -3410,6 +4473,7 @@
         audioEl: new Audio(),
         volume: 100,
         playing: false,
+        userPaused: false,
         readyToPlay: false,
         isSeeking: false,
         appliedCueIn: false,
@@ -3419,11 +4483,75 @@
       }
     };
 
-    // --- STICKY PLAYING BAR LOGIC ---
+    // --- (#4) AUTO-RESUME AFTER PHONE CALL / AUDIO INTERRUPTION ---
+    function attemptAutoResumeAfterInterruption() {
+      ['A', 'B'].forEach(id => {
+        const d = decks[id];
+        if (!d.track || d.userPaused) return;
+
+        if (d.source === 'radio') {
+          if (d.audioEl.paused || d.audioEl.readyState < 2) {
+            d.audioEl.src = d.track.uri;
+            d.audioEl.play().then(() => {
+              showToast(`📻 Επανασύνδεση: ${d.track.title}`);
+            }).catch(() => {});
+          }
+        } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
+          if (d.audioEl.paused && d.currentTime > 0 && d.currentTime < (d.duration || 99999)) {
+            d.audioEl.play().then(() => {
+              showToast(`▶️ Συνέχιση Deck ${id}`);
+            }).catch(() => {});
+          }
+        } else if (d.source === 'youtube' && d.ytReady && d.ytPlayer.getPlayerState) {
+          try {
+            const st = d.ytPlayer.getPlayerState();
+            if (st === YT.PlayerState.PAUSED && !d.userPaused) {
+              d.ytPlayer.playVideo();
+              showToast(`▶️ Συνέχιση Deck ${id}`);
+            }
+          } catch (e) {}
+        }
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        setTimeout(attemptAutoResumeAfterInterruption, 450);
+      }
+    });
+    window.addEventListener('focus', () => {
+      setTimeout(attemptAutoResumeAfterInterruption, 450);
+    });
+
+    // --- (#1) STICKY PLAYING BAR LOGIC (WITH LIVE RADIO & STOP BUTTON) ---
+    function stopActivePlayingDeck() {
+      ['A', 'B'].forEach(id => {
+        const d = decks[id];
+        if (d.playing && d.track) {
+          d.userPaused = true;
+          if (d.source === 'radio') {
+            d.audioEl.pause();
+            d.audioEl.removeAttribute('src');
+            d.audioEl.load();
+            d.playing = false;
+            updateDeckUI(id);
+            showToast(`⏹ Διακοπή σταθμού: ${d.track.title}`);
+          } else if (d.source === 'youtube' && d.ytReady) {
+            d.ytPlayer.pauseVideo();
+          } else {
+            d.audioEl.pause();
+          }
+        }
+      });
+      updateStickyPlayingBar();
+    }
+
     function updateStickyPlayingBar() {
       const bar = document.getElementById('sticky-playing-bar');
       const badge = document.getElementById('sticky-badge');
       const nameEl = document.getElementById('sticky-track-name');
+      const stopBtn = document.getElementById('btn-sticky-stop');
+      const mixBtn = document.getElementById('btn-sticky-mix');
 
       const aPlaying = decks.A.playing && decks.A.track;
       const bPlaying = decks.B.playing && decks.B.track;
@@ -3434,7 +4562,11 @@
       }
 
       bar.classList.add('visible');
-      bar.classList.remove('deck-a-mode', 'deck-b-mode', 'mixing-mode');
+      bar.classList.remove('deck-a-mode', 'deck-b-mode', 'mixing-mode', 'radio-mode');
+
+      const anyRadio = (aPlaying && decks.A.track.source === 'radio') || (bPlaying && decks.B.track.source === 'radio');
+      stopBtn.style.display = 'inline-flex';
+      mixBtn.style.display = anyRadio ? 'none' : 'inline-flex';
 
       if ((aPlaying && bPlaying) || isTransitioning) {
         bar.classList.add('mixing-mode');
@@ -3444,16 +4576,20 @@
         const tB = decks.B.track ? decks.B.track.title : 'Deck B';
         nameEl.textContent = `${tA}  ⇄  ${tB}`;
       } else if (aPlaying) {
-        bar.classList.add('deck-a-mode');
-        badge.className = 'sticky-badge a';
-        const liveTag = decks.A.track.source === 'radio' ? ' 🔴 LIVE' : '';
-        badge.textContent = `▶ ΠΑΙΖΕΙ: DECK A${liveTag} (Ελεύθερο: B)`;
+        const isRad = decks.A.track.source === 'radio';
+        bar.classList.add(isRad ? 'radio-mode' : 'deck-a-mode');
+        badge.className = isRad ? 'sticky-badge rad' : 'sticky-badge a';
+        badge.textContent = isRad
+          ? '📻 LIVE RADIO (DECK A)'
+          : '▶ ΠΑΙΖΕΙ: DECK A (Ελεύθερο: B)';
         nameEl.textContent = decks.A.track.title;
       } else if (bPlaying) {
-        bar.classList.add('deck-b-mode');
-        badge.className = 'sticky-badge b';
-        const liveTag = decks.B.track.source === 'radio' ? ' 🔴 LIVE' : '';
-        badge.textContent = `▶ ΠΑΙΖΕΙ: DECK B${liveTag} (Ελεύθερο: A)`;
+        const isRad = decks.B.track.source === 'radio';
+        bar.classList.add(isRad ? 'radio-mode' : 'deck-b-mode');
+        badge.className = isRad ? 'sticky-badge rad' : 'sticky-badge b';
+        badge.textContent = isRad
+          ? '📻 LIVE RADIO (DECK B)'
+          : '▶ ΠΑΙΖΕΙ: DECK B (Ελεύθερο: A)';
         nameEl.textContent = decks.B.track.title;
       }
     }
@@ -3483,6 +4619,7 @@
       fontScale = Math.min(1.5, Math.max(0.85, +(fontScale + delta).toFixed(2)));
       document.documentElement.style.setProperty('--font-scale', fontScale);
       localStorage.setItem('dj_font_scale', fontScale);
+      updateTouchScrollThumb();
       showToast(`Μέγεθος γραμμάτων: ${Math.round(fontScale * 100)}%`);
     }
 
@@ -3660,7 +4797,7 @@
       ];
       if (pending.length === 0) return;
 
-      if (!youtubeApiKey) {
+      if (getAvailableYouTubeApiKeys().length === 0) {
         pending.forEach(item => { item.embedStatus = 'ok'; });
         renderQueue();
         return;
@@ -3668,10 +4805,9 @@
 
       const uniqueIds = [...new Set(pending.map(i => i.uri))].slice(0, 50);
       try {
-        const url = `https://www.googleapis.com/youtube/v3/videos?part=status&id=${uniqueIds.join(',')}&key=${encodeURIComponent(youtubeApiKey)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message);
+        const data = await fetchYouTubeApiWithFailover(
+          key => `https://www.googleapis.com/youtube/v3/videos?part=status&id=${uniqueIds.join(',')}&key=${encodeURIComponent(key)}`
+        );
 
         const statusMap = {};
         (data.items || []).forEach(v => {
@@ -3700,6 +4836,7 @@
         updateDeckUI(id);
       } else if (event.data === YT.PlayerState.PLAYING) {
         d.playing = true;
+        d.userPaused = false;
         d.readyToPlay = false;
         document.getElementById(`alt-${id.toLowerCase()}`).style.display = 'none';
         if (d.track && d.track.embedStatus !== 'ok') {
@@ -3725,6 +4862,7 @@
         updateDeckUI(id);
       } else if (event.data === YT.PlayerState.ENDED) {
         d.playing = false;
+        d.userPaused = true;
         d.readyToPlay = false;
         updateDeckUI(id);
         if (autoDJ) handleTrackEnded(id);
@@ -3770,6 +4908,7 @@
       audio.addEventListener('play', () => {
         const d = decks[id];
         d.playing = true;
+        d.userPaused = false;
         d.readyToPlay = false;
         if (d.source !== 'radio' && !d.appliedCueIn && d.track && d.track.cueIn > 0) {
           d.appliedCueIn = true;
@@ -3778,9 +4917,13 @@
         updateDeckUI(id);
         requestWakeLock();
       });
-      audio.addEventListener('pause', () => { decks[id].playing = false; updateDeckUI(id); });
+      audio.addEventListener('pause', () => {
+        decks[id].playing = false;
+        updateDeckUI(id);
+      });
       audio.addEventListener('ended', () => {
         decks[id].playing = false;
+        decks[id].userPaused = true;
         decks[id].readyToPlay = false;
         updateDeckUI(id);
         if (autoDJ && decks[id].source !== 'radio') handleTrackEnded(id);
@@ -3802,6 +4945,7 @@
       d.currentTime = track.cueIn || 0;
       d.appliedCueIn = false;
       d.readyToPlay = false;
+      d.userPaused = !autoPlay;
       document.getElementById(`seek-${id.toLowerCase()}`).value = 0;
 
       const isLiveRadio = track.source === 'radio';
@@ -3835,7 +4979,7 @@
         }
       } else if (track.source === 'radio') {
         overlay.style.display = 'flex';
-        overlay.innerHTML = `📻 LIVE RADIO<br/><span style="font-size:0.8em; font-weight:600; color:#fbcfe8; margin-top:4px; display:block;">${track.title}</span>`;
+        overlay.innerHTML = `<span>📻 LIVE RADIO</span><span style="font-size:0.8em; font-weight:600; color:#fbcfe8; margin-top:4px;">${track.title}</span>`;
         d.audioEl.src = track.uri;
         if (autoPlay) {
           d.audioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση ραδιοφώνου'));
@@ -3886,6 +5030,7 @@
 
     function stopDeck(id) {
       const d = decks[id];
+      d.userPaused = true;
       if (d.ytReady && d.ytPlayer.stopVideo) {
         try { d.ytPlayer.stopVideo(); } catch(e) {}
       }
@@ -3916,18 +5061,33 @@
 
       d.readyToPlay = false;
       if (d.source === 'youtube' && d.ytReady) {
-        if (d.playing) d.ytPlayer.pauseVideo();
-        else d.ytPlayer.playVideo();
+        if (d.playing) {
+          d.userPaused = true;
+          d.ytPlayer.pauseVideo();
+        } else {
+          d.userPaused = false;
+          d.ytPlayer.playVideo();
+        }
       } else if (d.source === 'radio') {
         if (d.playing) {
+          d.userPaused = true;
           d.audioEl.pause();
+          d.audioEl.removeAttribute('src');
+          d.audioEl.load();
+          d.playing = false;
         } else {
+          d.userPaused = false;
           d.audioEl.src = d.track.uri;
           d.audioEl.play().catch(() => showToast('❌ Αδυναμία σύνδεσης στον σταθμό'));
         }
       } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
-        if (d.playing) d.audioEl.pause();
-        else d.audioEl.play();
+        if (d.playing) {
+          d.userPaused = true;
+          d.audioEl.pause();
+        } else {
+          d.userPaused = false;
+          d.audioEl.play();
+        }
       }
       updateDeckUI(id);
     }
@@ -3949,6 +5109,11 @@
 
     // --- MIXING & EQUAL-POWER CROSSFADER ---
     function setDeckVolume(id, val) {
+      if (!showDeckVolumeSliders) {
+        decks[id].volume = 100;
+        updateAudioVolumes();
+        return;
+      }
       decks[id].volume = Number(val);
       document.getElementById(`vol-val-${id.toLowerCase()}`).textContent = `${val}%`;
       updateAudioVolumes();
@@ -3964,8 +5129,11 @@
       const gainA = Math.cos(x * 0.5 * Math.PI);
       const gainB = Math.sin(x * 0.5 * Math.PI);
 
-      const finalA = Math.round(decks.A.volume * gainA);
-      const finalB = Math.round(decks.B.volume * gainB);
+      const volA = showDeckVolumeSliders ? decks.A.volume : 100;
+      const volB = showDeckVolumeSliders ? decks.B.volume : 100;
+
+      const finalA = Math.round(volA * gainA);
+      const finalB = Math.round(volB * gainB);
 
       if (decks.A.ytReady && decks.A.ytPlayer.setVolume) decks.A.ytPlayer.setVolume(finalA);
       decks.A.audioEl.volume = finalA / 100;
@@ -3989,7 +5157,7 @@
     async function fetchOneRadioTrack(seedTrack) {
       if (!seedTrack || !ensureYouTubeApiKey(true)) return null;
       try {
-        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 20);
+        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25);
         const fresh = candidates.filter(c => !sessionPlayedUris.has(c.uri));
         const pool = fresh.length > 0 ? fresh : candidates;
         if (pool.length === 0) return null;
@@ -4005,7 +5173,7 @@
       if (!seedTrack || !ensureYouTubeApiKey(true)) return false;
       try {
         showToast('✨ Auto-Fill: Αναζήτηση 5 δημοφιλών παρόμοιων...');
-        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 20);
+        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25);
         const existingUris = new Set(queue.map(q => q.uri));
         const fresh = candidates.filter(c => !existingUris.has(c.uri) && !sessionPlayedUris.has(c.uri));
         const pool = fresh.length >= 5 ? fresh : candidates.filter(c => !existingUris.has(c.uri));
@@ -4261,11 +5429,9 @@
         const collected = [];
 
         do {
-          const apiUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(listId)}${nextPageToken ? `&pageToken=${nextPageToken}` : ''}&key=${encodeURIComponent(youtubeApiKey)}`;
-          const res = await fetch(apiUrl);
-          const data = await res.json();
-
-          if (data.error) throw new Error(data.error.message || 'Playlist API error');
+          const data = await fetchYouTubeApiWithFailover(
+            key => `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(listId)}${nextPageToken ? `&pageToken=${nextPageToken}` : ''}&key=${encodeURIComponent(key)}`
+          );
 
           (data.items || []).forEach(entry => {
             const snip = entry.snippet || {};
@@ -4307,6 +5473,12 @@
       const input = document.getElementById('yt-url-input');
       const url = (directUrl !== null ? directUrl : input.value).trim();
       if (!url) return;
+
+      if (url.includes('pl_drive=') || url.includes('pl_data=')) {
+        if (directUrl === null) input.value = '';
+        await processIncomingSharedPlaylistUrl(url);
+        return;
+      }
 
       const listId = extractPlaylistID(url);
       const videoId = extractYouTubeID(url);
@@ -4431,6 +5603,7 @@
     }
 
     function loadSpecificToDeck(index, id) {
+      if (wasRecentlyScrolling()) return;
       const shouldStart = getDeckDefaultAutoStart(id);
       if (viewingHistory) {
         const hItem = ytHistory[index];
@@ -4449,6 +5622,7 @@
     }
 
     function addHistoryItemToList(index) {
+      if (wasRecentlyScrolling()) return;
       const hItem = ytHistory[index];
       if (!hItem) return;
       openListPickerForTracks([{ ...hItem, played: false }], `📜 ${hItem.title}`, 'add');
@@ -4464,6 +5638,7 @@
     }
 
     function removeFromQueue(index) {
+      if (wasRecentlyScrolling()) return;
       if (viewingHistory) {
         ytHistory.splice(index, 1);
         localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
@@ -4515,7 +5690,7 @@
       scheduleDrivePush();
     }
 
-    // --- DRAG & DROP + LONG-PRESS (MOVE / COPY TO LIST) ---
+    // --- DRAG & DROP + LONG-PRESS (MOVE / COPY TO LIST) + SCROLL TAP GUARD ---
     let dragSourceIndex = null;
 
     function initExternalListDropZone() {
@@ -4574,6 +5749,7 @@
         startY = y;
         pressTimer = setTimeout(() => {
           pressTimer = null;
+          if (wasRecentlyScrolling()) return;
           if (navigator.vibrate) {
             try { navigator.vibrate(35); } catch (e) {}
           }
@@ -4581,7 +5757,6 @@
         }, 520);
       };
 
-      // Mobile touch long-press on track info
       infoArea.addEventListener('touchstart', (e) => {
         if (e.touches && e.touches.length === 1) {
           startPress(e.touches[0].clientX, e.touches[0].clientY);
@@ -4592,13 +5767,15 @@
         if (!pressTimer || !e.touches || !e.touches.length) return;
         const dx = Math.abs(e.touches[0].clientX - startX);
         const dy = Math.abs(e.touches[0].clientY - startY);
-        if (dx > 10 || dy > 10) cancelPress();
+        if (dx > 8 || dy > 8) {
+          cancelPress();
+          lastScrollActivityTime = Date.now();
+        }
       }, { passive: true });
 
       infoArea.addEventListener('touchend', cancelPress);
       infoArea.addEventListener('touchcancel', cancelPress);
 
-      // Desktop mouse long-press or right-click contextmenu on track info
       infoArea.addEventListener('mousedown', (e) => {
         if (e.button === 0) startPress(e.clientX, e.clientY);
       });
@@ -4693,6 +5870,7 @@
       const activeData = viewingHistory ? ytHistory : queue;
       const titleEl = document.getElementById('list-section-title');
       const isRadioPlaylist = !viewingHistory && activePlaylistId === RADIO_PLAYLIST_ID;
+      const isPartyPlaylist = !viewingHistory && activePlaylistId === PARTY_PLAYLIST_ID;
 
       const filteredEntries = activeData
         .map((item, idx) => ({ item, idx }))
@@ -4706,6 +5884,8 @@
         titleEl.innerHTML = `📜 HISTORY (<span id="q-count">${countDisplay}</span>)`;
       } else if (isRadioPlaylist) {
         titleEl.innerHTML = `📻 ΣΤΑΘΜΟΙ (<span id="q-count">${countDisplay}</span>)`;
+      } else if (isPartyPlaylist) {
+        titleEl.innerHTML = `🎉 ΑΙΤΗΜΑΤΑ ΠΑΡΤΙ (<span id="q-count">${countDisplay}</span>)`;
       } else {
         titleEl.innerHTML = `ΚΟΜΜΑΤΙΑ (<span id="q-count">${countDisplay}</span>)`;
       }
@@ -4714,6 +5894,7 @@
 
       if (filteredEntries.length === 0 && listFilterQuery) {
         list.innerHTML = `<li style="text-align:center; color:var(--text-muted); padding:16px; font-size:0.9em;">Δεν βρέθηκαν αποτελέσματα για "${listFilterQuery}"</li>`;
+        updateTouchScrollThumb();
         return;
       }
 
@@ -4724,11 +5905,13 @@
         li.setAttribute('data-idx', idx);
         const isBlocked = item.embedStatus === 'blocked';
         const isRadio = item.source === 'radio';
+        const isGuestReq = Boolean(item.isGuestRequest || isPartyPlaylist);
         li.className = 'queue-item'
           + (isBlocked ? ' blocked-item' : '')
           + (!viewingHistory && !isRadio && item.played ? ' played-item' : '')
           + (viewingHistory ? ' history-item' : '')
-          + (isRadio ? ' radio-station-item' : '');
+          + (isRadio ? ' radio-station-item' : '')
+          + (isGuestReq ? ' guest-req-item' : '');
 
         let statusBadge = '';
         if (item.source === 'youtube') {
@@ -4743,7 +5926,8 @@
         const safeTitle = item.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
         let sourceTagHtml = `<span class="q-tag mp3-tag">${idx + 1}. MP3</span>`;
-        if (item.source === 'youtube') sourceTagHtml = `<span class="q-tag">${idx + 1}. YT</span>`;
+        if (isGuestReq) sourceTagHtml = `<span class="q-tag guest-tag">${idx + 1}. 🎉 QR</span>`;
+        else if (item.source === 'youtube') sourceTagHtml = `<span class="q-tag">${idx + 1}. YT</span>`;
         else if (item.source === 'drive_mp3') sourceTagHtml = `<span class="q-tag drive-tag">${idx + 1}. ☁️</span>`;
         else if (isRadio) sourceTagHtml = `<span class="q-tag radio-tag">${idx + 1}. 📻 LIVE</span>`;
 
@@ -4779,13 +5963,16 @@
         attachLongPressHandlers(li, idx);
         list.appendChild(li);
       });
+
+      setTimeout(updateTouchScrollThumb, 50);
     }
 
-    // --- PLAYLIST STORAGE (ID-BASED + DEDICATED RADIO PLAYLIST) ---
+    // --- PLAYLIST STORAGE (ID-BASED + DEDICATED SYSTEM PLAYLISTS) ---
     function refreshPlaylistUI() {
       const sel = document.getElementById('saved-playlists');
       const label = document.getElementById('active-pl-label');
       const btnUpdate = document.getElementById('btn-update-pl');
+      const btnShare = document.getElementById('btn-share-pl');
       const btnRename = document.getElementById('btn-rename-pl');
       const btnDel = document.getElementById('btn-del-pl');
       const btnReset = document.getElementById('btn-reset-played');
@@ -4795,41 +5982,44 @@
       const orderedPlaylists = Object.values(savedPlaylists).sort((a, b) => {
         if (a.id === RADIO_PLAYLIST_ID) return -1;
         if (b.id === RADIO_PLAYLIST_ID) return 1;
+        if (a.id === PARTY_PLAYLIST_ID) return -1;
+        if (b.id === PARTY_PLAYLIST_ID) return 1;
         return 0;
       });
 
       orderedPlaylists.forEach(pl => {
         const opt = document.createElement('option');
         opt.value = pl.id;
-        const isSysRadio = pl.id === RADIO_PLAYLIST_ID;
-        opt.textContent = isSysRadio
-          ? `${pl.name} (${pl.items.length} σταθμοί)`
+        const isSys = pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID;
+        opt.textContent = isSys
+          ? `${pl.name} (${pl.items.length})`
           : `📁 ${pl.name} (${pl.items.length} κομμάτια)`;
         if (pl.id === activePlaylistId) opt.selected = true;
         sel.appendChild(opt);
       });
 
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
-      const isSystemRadio = activePlaylistId === RADIO_PLAYLIST_ID;
+      const isSystemPl = activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID;
 
       if (activePl) {
         if (!viewingHistory) label.textContent = `Ενεργή: ${activePl.name} (Auto-Save)`;
         btnUpdate.style.display = 'inline-flex';
-        btnRename.style.display = isSystemRadio ? 'none' : 'inline-flex';
-        btnDel.style.display = isSystemRadio ? 'none' : 'inline-flex';
-        if (!viewingHistory) btnReset.style.display = isSystemRadio ? 'none' : 'inline-flex';
+        btnShare.style.display = 'inline-flex';
+        btnRename.style.display = isSystemPl ? 'none' : 'inline-flex';
+        btnDel.style.display = isSystemPl ? 'none' : 'inline-flex';
+        if (!viewingHistory) btnReset.style.display = (activePlaylistId === RADIO_PLAYLIST_ID) ? 'none' : 'inline-flex';
       } else {
         activePlaylistId = '';
         localStorage.setItem('dj_active_pl_id', '');
         if (!viewingHistory) label.textContent = 'Πρόχειρη Λίστα';
         btnUpdate.style.display = 'none';
+        btnShare.style.display = 'none';
         btnRename.style.display = 'none';
         btnDel.style.display = 'none';
         if (!viewingHistory) btnReset.style.display = 'inline-flex';
       }
     }
 
-    // Creates a clean EMPTY playlist without interrupting active Deck playback
     function createNewPlaylist() {
       const name = prompt('Όνομα νέας κενής Playlist:');
       if (!name || !name.trim()) return;
@@ -4859,7 +6049,7 @@
     }
 
     function renameActivePlaylist() {
-      if (activePlaylistId === RADIO_PLAYLIST_ID) return;
+      if (activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID) return;
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
       if (!activePl) return;
       const newName = prompt('Νέο όνομα Playlist:', activePl.name);
@@ -4904,8 +6094,8 @@
     }
 
     function deleteSavedPlaylist() {
-      if (activePlaylistId === RADIO_PLAYLIST_ID) {
-        showToast('📻 Η λίστα «Ραδιοφωνικοί Σταθμοί» είναι μόνιμη');
+      if (activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID) {
+        showToast('🔒 Αυτή η λίστα συστήματος είναι μόνιμη');
         return;
       }
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
@@ -4935,8 +6125,9 @@
         autoLeadSec,
         deckAutoStartA: deckAutoStart.A,
         deckAutoStartB: deckAutoStart.B,
+        showDeckVolumeSliders,
         startupPin: savedPin,
-        youtubeApiKey
+        youtubeApiKey: customYoutubeApiKey
       };
     }
 
@@ -4967,16 +6158,21 @@
         deckAutoStart.B = s.deckAutoStartB;
         localStorage.setItem('dj_autostart_b', deckAutoStart.B ? '1' : '0');
       }
+      if (typeof s.showDeckVolumeSliders === 'boolean') {
+        showDeckVolumeSliders = s.showDeckVolumeSliders;
+        localStorage.setItem('dj_show_deck_vols', showDeckVolumeSliders ? '1' : '0');
+      }
       if (typeof s.startupPin === 'string') {
         savedPin = s.startupPin;
         if (savedPin) localStorage.setItem('dj_startup_pin', savedPin);
         else localStorage.removeItem('dj_startup_pin');
       }
       if (typeof s.youtubeApiKey === 'string' && s.youtubeApiKey.trim()) {
-        youtubeApiKey = s.youtubeApiKey.trim();
-        localStorage.setItem('dj_yt_api_key', youtubeApiKey);
+        customYoutubeApiKey = s.youtubeApiKey.trim();
+        localStorage.setItem('dj_yt_api_key', customYoutubeApiKey);
       }
       refreshDeckAutoStartUI();
+      applyDeckVolumeSlidersVisibility();
       refreshPinUI();
       refreshYouTubeApiKeyUI();
       return true;
@@ -5085,12 +6281,12 @@
         let addedCount = 0;
 
         Object.values(importedMap).forEach(impPl => {
-          if (impPl.id === RADIO_PLAYLIST_ID) {
-            const existingUris = new Set(savedPlaylists[RADIO_PLAYLIST_ID].items.map(i => i.uri));
-            const freshStations = (impPl.items || []).filter(i => !existingUris.has(i.uri));
-            savedPlaylists[RADIO_PLAYLIST_ID].items.push(...freshStations);
-            savedPlaylists[RADIO_PLAYLIST_ID].updatedAt = new Date().toISOString();
-            if (freshStations.length > 0) addedCount++;
+          if (impPl.id === RADIO_PLAYLIST_ID || impPl.id === PARTY_PLAYLIST_ID) {
+            const existingUris = new Set(savedPlaylists[impPl.id].items.map(i => i.uri));
+            const freshItems = (impPl.items || []).filter(i => !existingUris.has(i.uri));
+            savedPlaylists[impPl.id].items.push(...freshItems);
+            savedPlaylists[impPl.id].updatedAt = new Date().toISOString();
+            if (freshItems.length > 0) addedCount++;
             return;
           }
           if (savedPlaylists[impPl.id]) {
@@ -5149,17 +6345,26 @@
     }
 
     // Init
+    const isGuestPortal = initGuestPartyPortalIfNeeded();
     refreshPinUI();
     refreshDeckAutoStartUI();
+    applyDeckVolumeSlidersVisibility();
     refreshYouTubeApiKeyUI();
-    initExternalListDropZone();
-    if (savedPin) {
-      document.getElementById('pin-lock-screen').classList.add('locked');
-      setTimeout(() => document.getElementById('pin-unlock-input').focus(), 100);
+
+    if (!isGuestPortal) {
+      initExternalListDropZone();
+      if (savedPin) {
+        document.getElementById('pin-lock-screen').classList.add('locked');
+        setTimeout(() => document.getElementById('pin-unlock-input').focus(), 100);
+      }
+      renderQueue();
+      refreshPlaylistUI();
+      refreshPartyQrModalUI();
+      if (partySessionFileId) startPartyPollingLoop();
+      checkIncomingSharedPlaylistOnLoad();
+      scheduleBatchValidation();
+      setTimeout(updateTouchScrollThumb, 120);
     }
-    renderQueue();
-    refreshPlaylistUI();
-    scheduleBatchValidation();
   </script>
 </body>
 </html>
