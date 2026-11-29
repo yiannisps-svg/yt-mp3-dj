@@ -1721,7 +1721,7 @@
 
       <div id="party-qr-inactive-view">
         <div class="drive-info-box">
-          Δημιούργησε ένα <strong>QR Code</strong> για τους καλεσμένους του πάρτι! Σκανάροντας το QR από το κινητό τους (χωρίς Google login), μπορούν να αναζητήσουν τραγούδια και να στείλουν έως <strong>5 παραγγελίες</strong> κατευθείαν στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.
+          Δημιούργησε άμεσα ένα <strong>QR Code</strong> για τους καλεσμένους του πάρτι (χωρίς να απαιτείται σύνδεση στο Drive ή Google login)! Οι καλεσμένοι σκανάρουν από το κινητό τους και στέλνουν έως <strong>5 παραγγελίες</strong> κατευθείαν στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.
         </div>
         <button class="btn-party" onclick="startPartyQrSession()" style="width:100%;">🎉 Ενεργοποίηση Party QR & Δημιουργία Link</button>
       </div>
@@ -2202,7 +2202,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.0 • Tablet/PC Mode, Party QR, Share Lists & Smart Failover';
+    const APP_VERSION = 'v2.7.1 • Tablet/PC Mode, Instant Party QR (ntfy), Share Lists & Smart Failover';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -2848,18 +2848,18 @@
     });
     window.addEventListener('pagehide', flushCloudSyncOnExit);
 
-    // --- (#6) PARTY QR GUEST REQUESTS (DRIVE-BACKED, 5 REQUEST LIMIT) ---
-    let partySessionFileId = localStorage.getItem('dj_party_file_id') || null;
+    // --- (#6) PARTY QR GUEST REQUESTS (INSTANT NTFY.SH RELAY, NO DRIVE LOGIN REQUIRED) ---
+    let partyTopicId = localStorage.getItem('dj_party_topic_id') || null;
     let partySessionCode = localStorage.getItem('dj_party_code') || null;
     let partyPollInterval = null;
     let knownPartyRequestIds = new Set(JSON.parse(localStorage.getItem('dj_party_seen_ids') || '[]'));
 
     function getPartyShareUrl() {
-      if (!partySessionFileId || !partySessionCode) return '';
+      if (!partyTopicId || !partySessionCode) return '';
       const baseUrl = window.location.href.split('?')[0].split('#')[0];
       const keys = getAvailableYouTubeApiKeys();
       const encodedKey = keys.length > 0 ? btoa(keys[0]) : '';
-      return `${baseUrl}?party=${encodeURIComponent(partySessionFileId)}&code=${encodeURIComponent(partySessionCode)}${encodedKey ? `&k=${encodeURIComponent(encodedKey)}` : ''}`;
+      return `${baseUrl}?party=${encodeURIComponent(partyTopicId)}&code=${encodeURIComponent(partySessionCode)}${encodedKey ? `&k=${encodeURIComponent(encodedKey)}` : ''}`;
     }
 
     function refreshPartyQrModalUI() {
@@ -2867,14 +2867,14 @@
       const activeView = document.getElementById('party-qr-active-view');
       const headerBtn = document.getElementById('btn-header-party');
 
-      if (partySessionFileId && partySessionCode) {
+      if (partyTopicId && partySessionCode) {
         inactiveView.style.display = 'none';
         activeView.style.display = 'block';
         const url = getPartyShareUrl();
         document.getElementById('party-qr-img').src =
           `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(url)}`;
         const count = savedPlaylists[PARTY_PLAYLIST_ID]?.items?.length || 0;
-        document.getElementById('party-qr-count-label').textContent = `Αιτήματα στη λίστα πάρτι: ${count}`;
+        document.getElementById('party-qr-count-label').textContent = `Αιτήματα στη λίστα πάρτι: ${count} • Κωδικός: ${partySessionCode}`;
         headerBtn.textContent = '🎉 QR ON';
         headerBtn.style.background = '#064e3b';
         headerBtn.style.borderColor = 'var(--accent-auto)';
@@ -2896,48 +2896,26 @@
       document.getElementById('party-qr-modal').classList.remove('open');
     }
 
-    async function startPartyQrSession() {
-      if (!driveAccessToken) {
-        showToast('☁️ Συνδέσου πρώτα στο Google Drive για το Party QR');
-        connectGoogleDrive(false);
-        return;
-      }
-      try {
-        showToast('⏳ Δημιουργία Party QR Session στο Drive...');
-        const folderId = await ensureDriveFolder();
-        partySessionCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+    function startPartyQrSession() {
+      partySessionCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+      const randEntropy = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      partyTopicId = `1hand-dj-party-${partySessionCode.toLowerCase()}-${randEntropy}`;
 
-        const initialDoc = {
-          app: '1Hand DJ Party Session',
-          code: partySessionCode,
-          createdAt: new Date().toISOString(),
-          maxPerGuest: 5,
-          requests: []
-        };
+      localStorage.setItem('dj_party_topic_id', partyTopicId);
+      localStorage.setItem('dj_party_code', partySessionCode);
 
-        const meta = await uploadJsonToDriveFile(null, `1hand-dj-party-${partySessionCode}.json`, folderId, initialDoc);
-        partySessionFileId = meta.id;
-        await makeDriveFilePublicReadable(partySessionFileId);
-
-        localStorage.setItem('dj_party_file_id', partySessionFileId);
-        localStorage.setItem('dj_party_code', partySessionCode);
-
-        startPartyPollingLoop();
-        refreshPartyQrModalUI();
-        showToast('🎉 Το Party QR είναι έτοιμο!');
-      } catch (err) {
-        console.error(err);
-        showToast('❌ Αποτυχία δημιουργίας Party QR Session');
-      }
+      startPartyPollingLoop();
+      refreshPartyQrModalUI();
+      showToast('🎉 Το Party QR είναι έτοιμο! Σκανάρετε το QR.');
     }
 
     function stopPartyQrSession() {
       if (!confirm('Να λήξει το Party QR Session;')) return;
       clearInterval(partyPollInterval);
       partyPollInterval = null;
-      partySessionFileId = null;
+      partyTopicId = null;
       partySessionCode = null;
-      localStorage.removeItem('dj_party_file_id');
+      localStorage.removeItem('dj_party_topic_id');
       localStorage.removeItem('dj_party_code');
       refreshPartyQrModalUI();
       showToast('🛑 Το Party QR Session έληξε');
@@ -2955,36 +2933,46 @@
     }
 
     async function pullPartyGuestRequests(notify = false) {
-      if (!partySessionFileId || !driveAccessToken) return;
+      if (!partyTopicId) return;
       try {
-        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${partySessionFileId}?alt=media`);
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(partyTopicId)}/json?poll=1&since=all`);
         if (!res.ok) return;
-        const doc = await res.json();
-        const reqs = Array.isArray(doc.requests) ? doc.requests : [];
+        const rawText = await res.text();
+        if (!rawText.trim()) {
+          if (notify) showToast('✅ Δεν υπάρχουν νέα αιτήματα');
+          return;
+        }
 
+        const lines = rawText.trim().split('\n');
         let newAdded = 0;
-        reqs.forEach(r => {
-          if (!r || !r.reqId || knownPartyRequestIds.has(r.reqId)) return;
-          knownPartyRequestIds.add(r.reqId);
 
-          const trackObj = {
-            source: 'youtube',
-            uri: r.uri,
-            title: r.guestName ? `${r.title} [🎉 ${r.guestName}]` : r.title,
-            isGuestRequest: true,
-            cueIn: 0,
-            cueOut: 0,
-            embedStatus: 'ok',
-            played: false
-          };
+        lines.forEach(line => {
+          try {
+            const envelope = JSON.parse(line);
+            if (envelope.event !== 'message' || !envelope.message) return;
+            const r = JSON.parse(envelope.message);
+            if (!r || !r.reqId || !r.uri || knownPartyRequestIds.has(r.reqId)) return;
+            knownPartyRequestIds.add(r.reqId);
 
-          savedPlaylists[PARTY_PLAYLIST_ID].items.push(trackObj);
-          savedPlaylists[PARTY_PLAYLIST_ID].updatedAt = new Date().toISOString();
+            const trackObj = {
+              source: 'youtube',
+              uri: r.uri,
+              title: r.guestName ? `${r.title} [🎉 ${r.guestName}]` : r.title,
+              isGuestRequest: true,
+              cueIn: 0,
+              cueOut: 0,
+              embedStatus: 'ok',
+              played: false
+            };
 
-          if (activePlaylistId === PARTY_PLAYLIST_ID) {
-            queue.push({ ...trackObj });
-          }
-          newAdded++;
+            savedPlaylists[PARTY_PLAYLIST_ID].items.push(trackObj);
+            savedPlaylists[PARTY_PLAYLIST_ID].updatedAt = new Date().toISOString();
+
+            if (activePlaylistId === PARTY_PLAYLIST_ID) {
+              queue.push({ ...trackObj });
+            }
+            newAdded++;
+          } catch (e) {}
         });
 
         if (newAdded > 0) {
@@ -3001,13 +2989,16 @@
         } else if (notify) {
           showToast('✅ Δεν υπάρχουν νέα αιτήματα');
         }
-      } catch (e) {}
+      } catch (e) {
+        if (notify) showToast('⚠️ Προσωρινό πρόβλημα σύνδεσης στον server αιτημάτων');
+      }
     }
 
     function startPartyPollingLoop() {
       clearInterval(partyPollInterval);
-      if (!partySessionFileId) return;
-      partyPollInterval = setInterval(() => pullPartyGuestRequests(false), 12000);
+      if (!partyTopicId) return;
+      pullPartyGuestRequests(false);
+      partyPollInterval = setInterval(() => pullPartyGuestRequests(false), 8000);
     }
 
     // --- GUEST PORTAL MODE (When scanned via QR on guest phone) ---
@@ -3016,16 +3007,16 @@
 
     function initGuestPartyPortalIfNeeded() {
       const params = new URLSearchParams(window.location.search);
-      const pFileId = params.get('party');
+      const pTopic = params.get('party');
       const pCode = params.get('code');
-      if (!pFileId || !pCode) return false;
+      if (!pTopic || !pCode) return false;
 
       let decodedKey = '';
       try {
         if (params.get('k')) decodedKey = atob(params.get('k'));
       } catch (e) {}
 
-      guestParams = { fileId: pFileId, code: pCode, apiKey: decodedKey };
+      guestParams = { topic: pTopic, code: pCode, apiKey: decodedKey };
 
       document.getElementById('main-dj-workspace').style.display = 'none';
       document.getElementById('touch-scroll-rail').style.display = 'none';
@@ -3109,36 +3100,28 @@
       const guestName = prompt('Το όνομά σου (προαιρετικό):', '') || '';
 
       try {
-        showToast('⏳ Αποστολή παραγγελίας...');
-        const getUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(guestParams.fileId)}?alt=media`;
-        const getRes = await fetch(getUrl);
-        if (!getRes.ok) throw new Error('Το Party Session έχει λήξει');
-        const doc = await getRes.json();
-        if (!Array.isArray(doc.requests)) doc.requests = [];
-
-        doc.requests.push({
+        showToast('⏳ Αποστολή παραγγελίας στον DJ...');
+        const payload = {
           reqId: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           uri: item.uri,
           title: item.title,
           guestName: guestName.trim().slice(0, 24),
           submittedAt: new Date().toISOString()
+        };
+
+        const postRes = await fetch(`https://ntfy.sh/${encodeURIComponent(guestParams.topic)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          body: JSON.stringify(payload)
         });
 
-        // Update public file via Drive REST or fallback local relay
-        const patchUrl = `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(guestParams.fileId)}?uploadType=media`;
-        const patchRes = await fetch(patchUrl, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(doc)
-        });
-
-        if (!patchRes.ok) {
-          throw new Error('Δεν επιτρέπεται εγγραφή χωρίς σύνδεση');
+        if (!postRes.ok) {
+          throw new Error('Αποτυχία αποστολής παραγγελίας');
         }
 
         localStorage.setItem(`dj_guest_count_${guestParams.code}`, String(used + 1));
         updateGuestQuotaBadge();
-        showToast(`✅ Στάλθηκε: ${item.title}`);
+        showToast(`✅ Στάλθηκε στον DJ: ${item.title}`);
       } catch (err) {
         showToast(`❌ ${err.message}`);
       }
@@ -6360,7 +6343,7 @@
       renderQueue();
       refreshPlaylistUI();
       refreshPartyQrModalUI();
-      if (partySessionFileId) startPartyPollingLoop();
+      if (partyTopicId) startPartyPollingLoop();
       checkIncomingSharedPlaylistOnLoad();
       scheduleBatchValidation();
       setTimeout(updateTouchScrollThumb, 120);
