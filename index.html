@@ -1898,23 +1898,38 @@
         </button>
       </div>
 
-      <!-- 3. YouTube Data API v3 Key + Automatic Failover (#5) -->
+      <!-- 3. YouTube & Last.fm API Keys + Default Similar Source -->
       <div class="modal-section">
-        <div class="modal-section-title">3. YouTube Data API v3 Key & Failover</div>
+        <div class="modal-section-title">3. API Keys & Default Similar Source</div>
         <div class="pin-status-row">
-          <span>Default Pool & Failover:</span>
+          <span>Default Similar Source:</span>
+          <select id="similar-source-select" onchange="saveSimilarSourceSetting()" style="max-width:215px; min-height:36px; padding:4px 8px; font-size:0.85em;">
+            <option value="lastfm">🎧 Last.fm + YouTube (Default)</option>
+            <option value="youtube">🎬 YouTube Playlists & Mixes</option>
+          </select>
+        </div>
+        <div class="pin-status-row">
+          <span>Last.fm API Key (keys.js / Προσωπικό):</span>
+          <span id="lastfm-api-status-label" class="pin-badge-off">Μη ορισμένο</span>
+        </div>
+        <div class="pin-controls-row">
+          <input type="password" id="lastfm-api-key-input" placeholder="Last.fm API Key (Προαιρετικό override)" autocomplete="off" />
+          <button class="btn-save-active" onclick="saveLastFmApiKeySetting()">💾 Save</button>
+        </div>
+        <div class="pin-status-row" style="margin-top:8px;">
+          <span>YouTube Default Pool & Failover:</span>
           <span id="yt-default-pool-label" class="pin-badge-off">Μη ορισμένο</span>
         </div>
         <div class="pin-status-row">
-          <span>Προσωπικό Override Key:</span>
+          <span>YouTube Προσωπικό Override Key:</span>
           <span id="yt-api-status-label" class="pin-badge-off">Κανένα</span>
         </div>
         <div class="pin-controls-row">
-          <input type="password" id="yt-api-key-input" placeholder="AIzaSy... (Προαιρετικό προσωπικό key)" autocomplete="off" />
+          <input type="password" id="yt-api-key-input" placeholder="AIzaSy... (Προαιρετικό προσωπικό YT key)" autocomplete="off" />
           <button class="btn-save-active" onclick="saveYouTubeApiKeySetting()">💾 Save</button>
         </div>
         <div style="font-size:0.76em; color:var(--text-muted);">
-          Αν εξαντληθεί το quota ενός key, γίνεται αυτόματη εναλλαγή στο επόμενο διαθέσιμο key.
+          Τα Default keys διαβάζονται αυτόματα από το <code>keys.js</code>. Αν λείπει Last.fm key, γίνεται αυτόματο fallback στο YouTube.
         </div>
       </div>
 
@@ -2207,7 +2222,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.3 • Organic Similar Ranking, Configurable Party QR Limit & Key Priority';
+    const APP_VERSION = 'v2.7.4 • Last.fm + YouTube Smart Similar, keys.js Last.fm & Default Similar Source';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -2223,8 +2238,48 @@
       // 'PUT_YOUR_DEFAULT_KEY_HERE',
       // 'PUT_FALLBACK_KEY_1_HERE'
     ];
+    const DEFAULT_LASTFM_API_KEY = '';
 
     let customYoutubeApiKey = localStorage.getItem('dj_yt_api_key') || '';
+    let customLastFmApiKey = localStorage.getItem('dj_lastfm_api_key') || '';
+    let defaultSimilarSource = localStorage.getItem('dj_similar_source') || 'lastfm'; // 'lastfm' | 'youtube'
+
+    // Priority: 1. Personal Override Key (Settings) -> 2. External keys.js -> 3. Code fallback
+    function getEffectiveLastFmApiKey() {
+      if (customLastFmApiKey && customLastFmApiKey.trim().length > 8) {
+        return customLastFmApiKey.trim();
+      }
+      if (typeof window.DJ_DEFAULT_LASTFM_KEY === 'string' && window.DJ_DEFAULT_LASTFM_KEY.trim().length > 8 && !window.DJ_DEFAULT_LASTFM_KEY.includes('PUT_')) {
+        return window.DJ_DEFAULT_LASTFM_KEY.trim();
+      }
+      if (DEFAULT_LASTFM_API_KEY && DEFAULT_LASTFM_API_KEY.trim().length > 8) {
+        return DEFAULT_LASTFM_API_KEY.trim();
+      }
+      return '';
+    }
+
+    function saveSimilarSourceSetting() {
+      const sel = document.getElementById('similar-source-select');
+      if (!sel) return;
+      defaultSimilarSource = sel.value === 'youtube' ? 'youtube' : 'lastfm';
+      localStorage.setItem('dj_similar_source', defaultSimilarSource);
+      showToast(defaultSimilarSource === 'lastfm'
+        ? '🎧 Default Similar: Last.fm + YouTube'
+        : '🎬 Default Similar: YouTube Playlists & Mixes');
+    }
+
+    function saveLastFmApiKeySetting() {
+      const val = document.getElementById('lastfm-api-key-input').value.trim();
+      customLastFmApiKey = val;
+      if (customLastFmApiKey) {
+        localStorage.setItem('dj_lastfm_api_key', customLastFmApiKey);
+        showToast('🔑 Αποθηκεύτηκε το προσωπικό Last.fm API Key!');
+      } else {
+        localStorage.removeItem('dj_lastfm_api_key');
+        showToast('🗑️ Αφαιρέθηκε — χρήση Last.fm Key από keys.js');
+      }
+      refreshYouTubeApiKeyUI();
+    }
 
     function getExternalDefaultKeys() {
       const ext = Array.isArray(window.DJ_DEFAULT_YT_KEYS) ? window.DJ_DEFAULT_YT_KEYS : [];
@@ -2251,6 +2306,28 @@
     }
 
     function refreshYouTubeApiKeyUI() {
+      const simSel = document.getElementById('similar-source-select');
+      if (simSel) simSel.value = defaultSimilarSource;
+
+      const lfmLabel = document.getElementById('lastfm-api-status-label');
+      const lfmInput = document.getElementById('lastfm-api-key-input');
+      const effectiveLfm = getEffectiveLastFmApiKey();
+      if (lfmLabel && lfmInput) {
+        if (customLastFmApiKey) {
+          lfmLabel.textContent = `Προσωπικό (•••${customLastFmApiKey.slice(-4)})`;
+          lfmLabel.className = 'pin-badge-on';
+          lfmInput.value = customLastFmApiKey;
+        } else if (effectiveLfm) {
+          lfmLabel.textContent = `Ενεργό από keys.js (•••${effectiveLfm.slice(-4)})`;
+          lfmLabel.className = 'pin-badge-on';
+          lfmInput.value = '';
+        } else {
+          lfmLabel.textContent = 'Μη ορισμένο';
+          lfmLabel.className = 'pin-badge-off';
+          lfmInput.value = '';
+        }
+      }
+
       const poolLabel = document.getElementById('yt-default-pool-label');
       const label = document.getElementById('yt-api-status-label');
       const input = document.getElementById('yt-api-key-input');
@@ -3978,20 +4055,213 @@
       }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)));
     }
 
-    // Organic ranking: #1 is ALWAYS a different artist; if a different song by the same artist naturally appears
-    // in the popularity-ranked results, keep it in its natural slot (never #1, max 1 same-artist track).
-    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 30, otherArtistsOnly = false) {
-      if (!ensureYouTubeApiKey(true)) return [];
+    async function fetchLastFmSimilarQueries(seedTitle, otherArtistsOnly = false) {
+      const lfmKey = getEffectiveLastFmApiKey();
+      if (!lfmKey) return [];
+
+      const cleaned = cleanTrackTitleForQuery(seedTitle);
+      const parts = cleaned.split(/\s[-–—|:•]\s/);
+      const artistRaw = parts.length >= 2 ? parts[0].trim() : '';
+      const trackRaw = parts.length >= 2 ? parts.slice(1).join(' ').trim() : cleaned;
+
+      const suggestions = [];
+      const seenKeys = new Set();
+
+      const pushCandidate = (artistName, trackName, score = 0.5) => {
+        if (!artistName || !trackName) return;
+        const combined = `${artistName} - ${trackName}`;
+        if (isSameSongTitle(seedTitle, combined)) return;
+        const isSameArt = isSameArtist(seedTitle, combined, artistName);
+        if (otherArtistsOnly && isSameArt) return;
+        const dedupKey = normalizeComparisonStr(combined);
+        if (!dedupKey || seenKeys.has(dedupKey)) return;
+        seenKeys.add(dedupKey);
+        suggestions.push({ artist: artistName, track: trackName, query: combined, score, isSameArt });
+      };
+
+      // 1. Try track.getSimilar when we have both artist and track
+      if (artistRaw && trackRaw) {
+        try {
+          const url = `https://ws.audioscrobbler.com/2.0/?method=track.getSimilar&artist=${encodeURIComponent(artistRaw)}&track=${encodeURIComponent(trackRaw)}&autocorrect=1&limit=25&api_key=${encodeURIComponent(lfmKey)}&format=json`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const tracks = data?.similartracks?.track || [];
+          tracks.forEach(t => {
+            const aName = t.artist?.name || '';
+            const tName = t.name || '';
+            const matchScore = parseFloat(t.match || '0') || 0;
+            pushCandidate(aName, tName, matchScore);
+          });
+        } catch (e) {}
+      }
+
+      // 2. Supplement or fallback with artist.getSimilar -> top track per similar artist
+      const artistQueryForLfm = artistRaw || cleaned;
+      if (suggestions.length < 8 && artistQueryForLfm) {
+        try {
+          const aUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.getSimilar&artist=${encodeURIComponent(artistQueryForLfm)}&autocorrect=1&limit=14&api_key=${encodeURIComponent(lfmKey)}&format=json`;
+          const aRes = await fetch(aUrl);
+          const aData = await aRes.json();
+          const simArtists = (aData?.similarartists?.artist || []).slice(0, 10);
+
+          await Promise.all(simArtists.map(async (sa) => {
+            const saName = sa.name || '';
+            if (!saName || isSameArtist(seedTitle, saName, saName)) return;
+            try {
+              const ttUrl = `https://ws.audioscrobbler.com/2.0/?method=artist.getTopTracks&artist=${encodeURIComponent(saName)}&autocorrect=1&limit=3&api_key=${encodeURIComponent(lfmKey)}&format=json`;
+              const ttRes = await fetch(ttUrl);
+              const ttData = await ttRes.json();
+              const topTracks = ttData?.toptracks?.track || [];
+              if (topTracks.length > 0) {
+                const chosen = topTracks[0];
+                pushCandidate(saName, chosen.name || '', parseFloat(sa.match || '0.4') * 0.85);
+              }
+            } catch (e) {}
+          }));
+        } catch (e) {}
+      }
+
+      if (suggestions.length === 0) return [];
+
+      // Organic ranking: #1 is always a DIFFERENT artist; allow at most 1 same-artist track naturally after #1
+      const firstOtherIdx = suggestions.findIndex(s => !s.isSameArt);
+      if (firstOtherIdx === -1) return otherArtistsOnly ? [] : suggestions.slice(0, 1);
+
+      const ordered = [suggestions[firstOtherIdx]];
+      let sameArtUsed = 0;
+
+      suggestions.forEach((s, idx) => {
+        if (idx === firstOtherIdx) return;
+        if (s.isSameArt) {
+          if (otherArtistsOnly || sameArtUsed >= 1) return;
+          sameArtUsed++;
+        }
+        ordered.push(s);
+      });
+
+      return ordered.slice(0, 12);
+    }
+
+    async function resolveQueriesToYouTubeTracks(suggestionItems, seedTitle, excludeUri = null) {
+      const resolved = [];
+      const usedUris = new Set();
+      if (excludeUri) usedUris.add(excludeUri);
+
+      // Search top video for each Last.fm suggestion in parallel batches
+      const searchMatches = await Promise.all(suggestionItems.map(async (item) => {
+        try {
+          const sData = await fetchYouTubeApiWithFailover(
+            key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=2&q=${encodeURIComponent(item.query)}&key=${encodeURIComponent(key)}`
+          );
+          const candidate = (sData.items || []).find(i => i.id && i.id.videoId && !usedUris.has(i.id.videoId));
+          return candidate ? { videoId: candidate.id.videoId, snippet: candidate.snippet, lfmItem: item } : null;
+        } catch (e) {
+          return null;
+        }
+      }));
+
+      const validMatches = searchMatches.filter(Boolean);
+      if (validMatches.length === 0) return [];
+
+      const uniqueIds = [...new Set(validMatches.map(m => m.videoId))];
+      const dData = await fetchYouTubeApiWithFailover(
+        key => `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${uniqueIds.join(',')}&key=${encodeURIComponent(key)}`
+      );
+      const detailsMap = {};
+      (dData.items || []).forEach(v => { detailsMap[v.id] = v; });
+
+      for (const m of validMatches) {
+        if (usedUris.has(m.videoId)) continue;
+        const det = detailsMap[m.videoId];
+        if (!det) continue;
+        const status = det.status || {};
+        if (status.embeddable === false) continue;
+
+        const cDet = det.contentDetails || {};
+        const durSec = parseIsoDurationSeconds(cDet.duration);
+        if (durSec > 0 && (durSec < 75 || durSec > 620)) continue;
+
+        const snip = det.snippet || m.snippet || {};
+        const title = snip.title || m.lfmItem.query;
+        if (isSameSongTitle(seedTitle, title)) continue;
+
+        usedUris.add(m.videoId);
+        const viewCountNum = Number(det.statistics?.viewCount || 0);
+        resolved.push({
+          resultType: 'youtube',
+          uri: m.videoId,
+          title,
+          channel: snip.channelTitle || '',
+          thumb: (snip.thumbnails && (snip.thumbnails.medium || snip.thumbnails.default))?.url || '',
+          viewCountNum,
+          views: formatViews(viewCountNum),
+          quality: (cDet.definition || 'sd').toUpperCase(),
+          duration: parseIsoDuration(cDet.duration),
+          durationSec: durSec,
+          embeddable: true
+        });
+      }
+
+      return resolved;
+    }
+
+    async function fetchYouTubePlaylistCoOccurrenceTracks(seedTitle, excludeUri = null, maxCandidates = 30, otherArtistsOnly = false) {
       const cleaned = cleanTrackTitleForQuery(seedTitle);
       if (!cleaned) return [];
 
       const parts = cleaned.split(/\s[-–—|:•]\s/);
       const artistRaw = parts.length > 1 ? parts[0].trim() : cleaned;
 
-      // Query broader scene/radio mix so YouTube returns varied artists of the same genre/era
-      const rawPool = await searchAndEnrichYouTubePool(`${artistRaw} radio mix`, excludeUri, maxCandidates);
+      // 1. Search public user/YouTube playlists containing this song/artist to discover co-listed tracks
+      let playlistTracks = [];
+      try {
+        const plSearch = await fetchYouTubeApiWithFailover(
+          key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=playlist&maxResults=3&q=${encodeURIComponent(cleaned)}&key=${encodeURIComponent(key)}`
+        );
+        const plIds = (plSearch.items || []).map(p => p.id?.playlistId).filter(Boolean).slice(0, 2);
+        const candVideoIds = [];
 
-      // Deduplicate and remove same song title, then sort organically by popularity (views)
+        for (const plId of plIds) {
+          const pItems = await fetchYouTubeApiWithFailover(
+            key => `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=20&playlistId=${encodeURIComponent(plId)}&key=${encodeURIComponent(key)}`
+          );
+          (pItems.items || []).forEach(it => {
+            const vid = it.snippet?.resourceId?.videoId;
+            if (vid && vid !== excludeUri && !candVideoIds.includes(vid)) candVideoIds.push(vid);
+          });
+        }
+
+        if (candVideoIds.length > 0) {
+          const dData = await fetchYouTubeApiWithFailover(
+            key => `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics,status&id=${candVideoIds.slice(0, 30).join(',')}&key=${encodeURIComponent(key)}`
+          );
+          playlistTracks = (dData.items || []).map(det => {
+            const snip = det.snippet || {};
+            const cDet = det.contentDetails || {};
+            const viewCountNum = Number(det.statistics?.viewCount || 0);
+            const durSec = parseIsoDurationSeconds(cDet.duration);
+            return {
+              resultType: 'youtube',
+              uri: det.id,
+              title: snip.title || 'YouTube Video',
+              channel: snip.channelTitle || '',
+              thumb: (snip.thumbnails && (snip.thumbnails.medium || snip.thumbnails.default))?.url || '',
+              viewCountNum,
+              views: formatViews(viewCountNum),
+              quality: (cDet.definition || 'sd').toUpperCase(),
+              duration: parseIsoDuration(cDet.duration),
+              durationSec: durSec,
+              embeddable: det.status?.embeddable !== false
+            };
+          }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)));
+        }
+      } catch (e) {}
+
+      // 2. Fallback/supplement with radio mix search if playlist co-occurrence returned too few tracks
+      const rawPool = playlistTracks.length >= 6
+        ? playlistTracks
+        : [...playlistTracks, ...(await searchAndEnrichYouTubePool(`${artistRaw} radio mix`, excludeUri, maxCandidates))];
+
       const seenUris = new Set();
       const sortedPool = rawPool
         .filter(t => {
@@ -4008,12 +4278,10 @@
       const otherArtists = sortedPool.filter(t => !isSameArtist(seedTitle, t.title, t.channel));
       if (otherArtists.length === 0) return sortedPool.slice(0, 1);
 
-      // #1 is guaranteed to be the most popular track by a DIFFERENT artist
       const topOther = otherArtists[0];
       const result = [topOther];
       let sameArtistCount = 0;
 
-      // Keep remaining candidates in their natural popularity order (allowing at most 1 same-artist track after #1)
       for (const track of sortedPool) {
         if (track.uri === topOther.uri) continue;
         const sameArt = isSameArtist(seedTitle, track.title, track.channel);
@@ -4027,14 +4295,39 @@
       return result;
     }
 
+    // Master Similar Dispatcher: uses Last.fm + YouTube when selected & configured, with automatic YouTube fallback
+    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 30, otherArtistsOnly = false) {
+      if (!ensureYouTubeApiKey(true)) return [];
+      const hasLastFmKey = Boolean(getEffectiveLastFmApiKey());
+
+      if (defaultSimilarSource === 'lastfm' && hasLastFmKey) {
+        try {
+          const lfmSuggestions = await fetchLastFmSimilarQueries(seedTitle, otherArtistsOnly);
+          if (lfmSuggestions.length > 0) {
+            const resolvedYt = await resolveQueriesToYouTubeTracks(lfmSuggestions, seedTitle, excludeUri);
+            if (resolvedYt.length > 0) {
+              return resolvedYt;
+            }
+          }
+        } catch (e) {
+          console.warn('Last.fm similar lookup failed, falling back to YouTube:', e);
+        }
+      }
+
+      return await fetchYouTubePlaylistCoOccurrenceTracks(seedTitle, excludeUri, maxCandidates, otherArtistsOnly);
+    }
+
     async function suggestSimilarForTitle(seedTitle, excludeUri = null) {
       if (!ensureYouTubeApiKey()) return;
       const panel = document.getElementById('yt-search-results');
       const listEl = document.getElementById('search-res-list');
       const labelEl = document.getElementById('search-res-label');
 
+      const usingLastFm = defaultSimilarSource === 'lastfm' && Boolean(getEffectiveLastFmApiKey());
       panel.style.display = 'block';
-      labelEl.textContent = '✨ ΑΝΑΖΗΤΗΣΗ ΔΗΜΟΦΙΛΩΝ ΠΑΡΟΜΟΙΩΝ...';
+      labelEl.textContent = usingLastFm
+        ? '🎧 ΑΝΑΖΗΤΗΣΗ ΠΑΡΟΜΟΙΩΝ (LAST.FM + YT)...'
+        : '✨ ΑΝΑΖΗΤΗΣΗ ΔΗΜΟΦΙΛΩΝ ΠΑΡΟΜΟΙΩΝ...';
       listEl.innerHTML = '';
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
@@ -4045,7 +4338,9 @@
           return;
         }
         lastSearchResults = similar.slice(0, 12);
-        labelEl.textContent = `✨ ΔΗΜΟΦΙΛΗ ΠΑΡΟΜΟΙΑ (${lastSearchResults.length})`;
+        labelEl.textContent = usingLastFm
+          ? `🎧 ΠΑΡΟΜΟΙΑ LAST.FM (${lastSearchResults.length})`
+          : `✨ ΔΗΜΟΦΙΛΗ ΠΑΡΟΜΟΙΑ (${lastSearchResults.length})`;
         renderSearchResults();
       } catch (err) {
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
@@ -6245,7 +6540,9 @@
         deckAutoStartB: deckAutoStart.B,
         showDeckVolumeSliders,
         startupPin: savedPin,
-        youtubeApiKey: customYoutubeApiKey
+        youtubeApiKey: customYoutubeApiKey,
+        lastFmApiKey: customLastFmApiKey,
+        defaultSimilarSource
       };
     }
 
@@ -6288,6 +6585,14 @@
       if (typeof s.youtubeApiKey === 'string' && s.youtubeApiKey.trim()) {
         customYoutubeApiKey = s.youtubeApiKey.trim();
         localStorage.setItem('dj_yt_api_key', customYoutubeApiKey);
+      }
+      if (typeof s.lastFmApiKey === 'string' && s.lastFmApiKey.trim()) {
+        customLastFmApiKey = s.lastFmApiKey.trim();
+        localStorage.setItem('dj_lastfm_api_key', customLastFmApiKey);
+      }
+      if (s.defaultSimilarSource === 'lastfm' || s.defaultSimilarSource === 'youtube') {
+        defaultSimilarSource = s.defaultSimilarSource;
+        localStorage.setItem('dj_similar_source', defaultSimilarSource);
       }
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
