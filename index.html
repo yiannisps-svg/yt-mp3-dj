@@ -2283,7 +2283,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.8 • Wide 44px Mobile Scroll Strip & Anti-Accidental Tap Guard';
+    const APP_VERSION = 'v2.7.9 • Clean Sticky Playing Bar & Wide Mobile Scroll Strip';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -5211,7 +5211,7 @@
         badge.className = isRad ? 'sticky-badge rad' : 'sticky-badge a';
         badge.textContent = isRad
           ? '📻 LIVE RADIO (DECK A)'
-          : '▶ ΠΑΙΖΕΙ: DECK A (Ελεύθερο: B)';
+          : '▶ ΠΑΙΖΕΙ: DECK A';
         nameEl.textContent = decks.A.track.title;
       } else if (bPlaying) {
         const isRad = decks.B.track.source === 'radio';
@@ -5219,7 +5219,7 @@
         badge.className = isRad ? 'sticky-badge rad' : 'sticky-badge b';
         badge.textContent = isRad
           ? '📻 LIVE RADIO (DECK B)'
-          : '▶ ΠΑΙΖΕΙ: DECK B (Ελεύθερο: A)';
+          : '▶ ΠΑΙΖΕΙ: DECK B';
         nameEl.textContent = decks.B.track.title;
       }
     }
