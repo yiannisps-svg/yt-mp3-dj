@@ -1653,6 +1653,18 @@
         align-items: start;
       }
 
+      body.tablet-decks-right .workspace-grid {
+        grid-template-columns: minmax(0, 1fr) 460px;
+      }
+
+      body.tablet-decks-right .left-console-col {
+        order: 2;
+      }
+
+      body.tablet-decks-right .right-library-col {
+        order: 1;
+      }
+
       .left-console-col {
         position: sticky;
         top: 12px;
@@ -1671,6 +1683,10 @@
       .workspace-grid {
         grid-template-columns: 510px minmax(0, 1fr);
         gap: 22px;
+      }
+
+      body.tablet-decks-right .workspace-grid {
+        grid-template-columns: minmax(0, 1fr) 510px;
       }
     }
   </style>
@@ -1902,8 +1918,11 @@
         <button id="btn-toggle-deck-vols" class="autostart-btn" onclick="toggleDeckVolumeSlidersSetting()" style="width:100%; margin-bottom:8px;">
           🔊 Deck Volume Sliders: Εμφάνιση (ON)
         </button>
-        <button id="btn-toggle-scroll-side" class="autostart-btn on" onclick="toggleScrollStripSideSetting()" style="width:100%;">
+        <button id="btn-toggle-scroll-side" class="autostart-btn on" onclick="toggleScrollStripSideSetting()" style="width:100%; margin-bottom:8px;">
           📏 Γραμμή Κύλισης: Δεξιά
+        </button>
+        <button id="btn-toggle-tablet-decks-side" class="autostart-btn on" onclick="toggleTabletDecksSideSetting()" style="width:100%;">
+          🖥️ Tablet/PC Layout: Decks Αριστερά
         </button>
       </div>
 
@@ -2231,7 +2250,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.5 • 6h Anti-Repeat Memory, Last.fm Search+TopTags & Source Badge';
+    const APP_VERSION = 'v2.7.6 • Tablet/PC Decks Left/Right Layout Switch & 6h Anti-Repeat';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -2447,6 +2466,26 @@
       localStorage.setItem('dj_scroll_strip_side', scrollStripSide);
       applyScrollStripSideUI();
       showToast(scrollStripSide === 'left' ? '📏 Γραμμή κύλισης: Αριστερά' : '📏 Γραμμή κύλισης: Δεξιά');
+    }
+
+    let tabletDecksSide = localStorage.getItem('dj_tablet_decks_side') || 'left'; // 'left' | 'right'
+
+    function applyTabletDecksSideUI() {
+      const isRight = tabletDecksSide === 'right';
+      document.body.classList.toggle('tablet-decks-right', isRight);
+      const btn = document.getElementById('btn-toggle-tablet-decks-side');
+      if (btn) {
+        btn.textContent = isRight
+          ? '🖥️ Tablet/PC Layout: Decks Δεξιά'
+          : '🖥️ Tablet/PC Layout: Decks Αριστερά';
+      }
+    }
+
+    function toggleTabletDecksSideSetting() {
+      tabletDecksSide = (tabletDecksSide === 'left') ? 'right' : 'left';
+      localStorage.setItem('dj_tablet_decks_side', tabletDecksSide);
+      applyTabletDecksSideUI();
+      showToast(tabletDecksSide === 'right' ? '🖥️ Tablet/PC: Decks Δεξιά' : '🖥️ Tablet/PC: Decks Αριστερά');
     }
 
     function updateTouchScrollThumb() {
@@ -4978,6 +5017,7 @@
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
       applyScrollStripSideUI();
+      applyTabletDecksSideUI();
       refreshYouTubeApiKeyUI();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
@@ -6679,7 +6719,8 @@
         youtubeApiKey: customYoutubeApiKey,
         lastFmApiKey: customLastFmApiKey,
         defaultSimilarSource,
-        noRepeatHours
+        noRepeatHours,
+        tabletDecksSide
       };
     }
 
@@ -6734,6 +6775,11 @@
       if (typeof s.noRepeatHours === 'number' && s.noRepeatHours >= 1) {
         noRepeatHours = s.noRepeatHours;
         localStorage.setItem('dj_no_repeat_hours', String(noRepeatHours));
+      }
+      if (s.tabletDecksSide === 'left' || s.tabletDecksSide === 'right') {
+        tabletDecksSide = s.tabletDecksSide;
+        localStorage.setItem('dj_tablet_decks_side', tabletDecksSide);
+        applyTabletDecksSideUI();
       }
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
@@ -6914,6 +6960,7 @@
     refreshDeckAutoStartUI();
     applyDeckVolumeSlidersVisibility();
     applyScrollStripSideUI();
+    applyTabletDecksSideUI();
     refreshYouTubeApiKeyUI();
 
     if (!isGuestPortal) {
