@@ -1632,25 +1632,38 @@
        TABLET / PC RESPONSIVE MODE (Option A: 2 Columns — Decks Left, Lists Right)
        ========================================================================= */
     @media (min-width: 820px) {
-      body, body.scroll-strip-left {
-        max-width: 1380px;
-        padding: 16px 22px 36px 22px;
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
       }
 
-      /* Hide mobile touch scroll rail on desktop/wide tablet */
-      .touch-scroll-rail {
+      body, body.scroll-strip-left {
+        max-width: 1380px;
+        padding: 12px 20px 10px 20px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Hide mobile touch scroll rail & sticky scroll bar on desktop/wide tablet */
+      .touch-scroll-rail,
+      .sticky-playing-bar {
         display: none !important;
       }
 
-      .sticky-playing-bar {
-        max-width: 1380px;
+      header {
+        flex-shrink: 0;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
       }
 
       .workspace-grid {
         display: grid;
         grid-template-columns: 460px minmax(0, 1fr);
         gap: 18px;
-        align-items: start;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        align-items: stretch;
       }
 
       body.tablet-decks-right .workspace-grid {
@@ -1665,17 +1678,36 @@
         order: 1;
       }
 
-      .left-console-col {
-        position: sticky;
-        top: 12px;
+      .left-console-col,
+      .right-library-col {
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 4px;
+        padding-bottom: 14px;
       }
 
-      .right-library-col {
-        min-width: 0;
+      .left-console-col::-webkit-scrollbar,
+      .right-library-col::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .left-console-col::-webkit-scrollbar-thumb,
+      .right-library-col::-webkit-scrollbar-thumb {
+        background: rgba(161, 161, 170, 0.35);
+        border-radius: 999px;
+      }
+
+      footer {
+        flex-shrink: 0;
+        margin-top: 8px;
+        padding-top: 8px;
       }
 
       .search-res-list {
-        max-height: 460px;
+        max-height: 420px;
       }
     }
 
@@ -2250,7 +2282,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.6 • Tablet/PC Decks Left/Right Layout Switch & 6h Anti-Repeat';
+    const APP_VERSION = 'v2.7.7 • Independent Column Scroll in Tablet/PC Mode & Decks L/R Switch';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
