@@ -1716,14 +1716,20 @@
 
       <div id="party-qr-inactive-view">
         <div class="drive-info-box">
-          Δημιούργησε άμεσα ένα <strong>QR Code</strong> για τους καλεσμένους του πάρτι (χωρίς να απαιτείται σύνδεση στο Drive ή Google login)! Οι καλεσμένοι σκανάρουν από το κινητό τους και στέλνουν έως <strong>5 παραγγελίες</strong> κατευθείαν στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.
+          Δημιούργησε άμεσα ένα <strong>QR Code</strong> για τους καλεσμένους του πάρτι (χωρίς να απαιτείται σύνδεση στο Drive ή Google login)! Οι καλεσμένοι σκανάρουν από το κινητό τους και στέλνουν παραγγελίες κατευθείαν στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.
+        </div>
+        <div class="pin-controls-row" style="align-items:center; margin-bottom:10px;">
+          <label for="party-limit-input" style="font-size:0.86em; font-weight:700; color:var(--text-main); flex:1;">
+            Όριο ανά καλεσμένο <span style="color:var(--text-muted); font-weight:400;">(0 = απεριόριστο)</span>:
+          </label>
+          <input type="number" id="party-limit-input" min="0" max="99" value="5" style="max-width:90px; text-align:center; font-weight:800;" />
         </div>
         <button class="btn-party" onclick="startPartyQrSession()" style="width:100%;">🎉 Ενεργοποίηση Party QR & Δημιουργία Link</button>
       </div>
 
       <div id="party-qr-active-view" style="display:none;">
         <div style="text-align:center; font-size:0.86em; color:#c4b5fd; font-weight:800;">
-          Σκανάρετε για Παραγγελία Τραγουδιού (Όριο: 5 / καλεσμένο)
+          <span id="party-qr-active-subtitle">Σκανάρετε για Παραγγελία Τραγουδιού</span>
         </div>
         <div class="qr-preview-box">
           <img id="party-qr-img" src="" alt="Party QR Code" />
@@ -2201,7 +2207,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.2 • Smart Similar (#1 Other, #2 Same Artist), Scroll Strip L/R & Key Priority';
+    const APP_VERSION = 'v2.7.3 • Organic Similar Ranking, Configurable Party QR Limit & Key Priority';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -2864,6 +2870,8 @@
     // --- (#6) PARTY QR GUEST REQUESTS (INSTANT NTFY.SH RELAY, NO DRIVE LOGIN REQUIRED) ---
     let partyTopicId = localStorage.getItem('dj_party_topic_id') || null;
     let partySessionCode = localStorage.getItem('dj_party_code') || null;
+    let partyGuestLimit = parseInt(localStorage.getItem('dj_party_limit') ?? '5', 10);
+    if (isNaN(partyGuestLimit) || partyGuestLimit < 0) partyGuestLimit = 5;
     let partyPollInterval = null;
     let knownPartyRequestIds = new Set(JSON.parse(localStorage.getItem('dj_party_seen_ids') || '[]'));
 
@@ -2872,13 +2880,15 @@
       const baseUrl = window.location.href.split('?')[0].split('#')[0];
       const keys = getAvailableYouTubeApiKeys();
       const encodedKey = keys.length > 0 ? btoa(keys[0]) : '';
-      return `${baseUrl}?party=${encodeURIComponent(partyTopicId)}&code=${encodeURIComponent(partySessionCode)}${encodedKey ? `&k=${encodeURIComponent(encodedKey)}` : ''}`;
+      return `${baseUrl}?party=${encodeURIComponent(partyTopicId)}&code=${encodeURIComponent(partySessionCode)}&lim=${partyGuestLimit}${encodedKey ? `&k=${encodeURIComponent(encodedKey)}` : ''}`;
     }
 
     function refreshPartyQrModalUI() {
       const inactiveView = document.getElementById('party-qr-inactive-view');
       const activeView = document.getElementById('party-qr-active-view');
       const headerBtn = document.getElementById('btn-header-party');
+      const limInput = document.getElementById('party-limit-input');
+      if (limInput) limInput.value = String(partyGuestLimit);
 
       if (partyTopicId && partySessionCode) {
         inactiveView.style.display = 'none';
@@ -2887,6 +2897,8 @@
         document.getElementById('party-qr-img').src =
           `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(url)}`;
         const count = savedPlaylists[PARTY_PLAYLIST_ID]?.items?.length || 0;
+        const limitText = partyGuestLimit === 0 ? 'Απεριόριστες' : `Όριο: ${partyGuestLimit} / καλεσμένο`;
+        document.getElementById('party-qr-active-subtitle').textContent = `Σκανάρετε για Παραγγελία Τραγουδιού (${limitText})`;
         document.getElementById('party-qr-count-label').textContent = `Αιτήματα στη λίστα πάρτι: ${count} • Κωδικός: ${partySessionCode}`;
         headerBtn.textContent = '🎉 QR ON';
         headerBtn.style.background = '#064e3b';
@@ -2910,12 +2922,17 @@
     }
 
     function startPartyQrSession() {
+      const limInput = document.getElementById('party-limit-input');
+      const parsedLim = parseInt(limInput ? limInput.value : '5', 10);
+      partyGuestLimit = (!isNaN(parsedLim) && parsedLim >= 0) ? parsedLim : 5;
+
       partySessionCode = Math.random().toString(36).slice(2, 8).toUpperCase();
       const randEntropy = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
       partyTopicId = `1hand-dj-party-${partySessionCode.toLowerCase()}-${randEntropy}`;
 
       localStorage.setItem('dj_party_topic_id', partyTopicId);
       localStorage.setItem('dj_party_code', partySessionCode);
+      localStorage.setItem('dj_party_limit', String(partyGuestLimit));
 
       startPartyPollingLoop();
       refreshPartyQrModalUI();
@@ -3024,12 +3041,15 @@
       const pCode = params.get('code');
       if (!pTopic || !pCode) return false;
 
+      const rawLim = parseInt(params.get('lim') ?? '5', 10);
+      const maxLimit = (!isNaN(rawLim) && rawLim >= 0) ? rawLim : 5;
+
       let decodedKey = '';
       try {
         if (params.get('k')) decodedKey = atob(params.get('k'));
       } catch (e) {}
 
-      guestParams = { topic: pTopic, code: pCode, apiKey: decodedKey };
+      guestParams = { topic: pTopic, code: pCode, apiKey: decodedKey, maxLimit };
 
       document.getElementById('main-dj-workspace').style.display = 'none';
       document.getElementById('touch-scroll-rail').style.display = 'none';
@@ -3045,9 +3065,14 @@
     }
 
     function updateGuestQuotaBadge() {
+      if (!guestParams) return;
       const used = getGuestSubmittedCount();
-      const rem = Math.max(0, 5 - used);
-      document.getElementById('guest-quota-badge').textContent = `Υπόλοιπο: ${rem} / 5`;
+      if (guestParams.maxLimit === 0) {
+        document.getElementById('guest-quota-badge').textContent = `Απεσταλμένα: ${used} (∞)`;
+      } else {
+        const rem = Math.max(0, guestParams.maxLimit - used);
+        document.getElementById('guest-quota-badge').textContent = `Υπόλοιπο: ${rem} / ${guestParams.maxLimit}`;
+      }
     }
 
     async function searchGuestYouTube() {
@@ -3103,8 +3128,8 @@
     async function submitGuestSongRequest(idx) {
       if (!guestParams) return;
       const used = getGuestSubmittedCount();
-      if (used >= 5) {
-        showToast('⚠️ Έχεις συμπληρώσει το όριο των 5 παραγγελιών!');
+      if (guestParams.maxLimit > 0 && used >= guestParams.maxLimit) {
+        showToast(`⚠️ Έχεις συμπληρώσει το όριο των ${guestParams.maxLimit} παραγγελιών!`);
         return;
       }
       const item = guestSearchCache[idx];
@@ -3851,21 +3876,67 @@
       return false;
     }
 
+    const GENERIC_MUSIC_WORDS = new Set([
+      'official', 'video', 'audio', 'lyrics', 'lyric', 'music', 'song', 'songs', 'live',
+      'remix', 'cover', 'hd', '4k', 'topic', 'records', 'record', 'entertainment', 'channel',
+      'tv', 'the', 'and', 'with', 'for', 'from', 'feat', 'ft', 'new', 'best', 'hits', 'mix',
+      'τραγουδι', 'τραγουδια', 'ελληνικα', 'ελληνικο', 'μουσικη', 'επιτυχιες', 'και', 'του', 'της', 'των'
+    ]);
+
+    function extractSignificantArtistTokens(seedTitle) {
+      const cleaned = cleanTrackTitleForQuery(seedTitle);
+      const segments = cleaned.split(/\s[-–—|:•]\s/);
+      const tokens = new Set();
+
+      // If there are explicit separators ("Artist - Song" or "Song - Artist"), gather tokens from all segments
+      // prioritizing artist-side words (>= 4 chars) while also checking full title
+      const sourceText = segments.length >= 2 ? segments.join(' ') : cleaned;
+      normalizeComparisonStr(sourceText).split(' ').forEach(w => {
+        if (w.length >= 4 && !GENERIC_MUSIC_WORDS.has(w)) {
+          tokens.add(w);
+          // Add 6-char stem to catch Greek genitive/inflected forms (e.g. Πλούταρχος / Πλούταρχου)
+          if (w.length >= 6) tokens.add(w.slice(0, 6));
+        }
+      });
+      return [...tokens];
+    }
+
     function isSameArtist(seedTitle, candidateTitle, candidateChannel = '') {
       const seed = extractArtistAndSong(seedTitle);
       const cand = extractArtistAndSong(candidateTitle);
       const normCandFull = normalizeComparisonStr(cleanTrackTitleForQuery(candidateTitle));
       const normCandChannel = normalizeComparisonStr(candidateChannel.replace(/-\s*topic$/i, ''));
 
+      // 1. Direct artist segment comparison
       if (seed.artist && seed.artist.length >= 3) {
         if (cand.artist && (cand.artist === seed.artist || cand.artist.includes(seed.artist) || seed.artist.includes(cand.artist))) return true;
         if (normCandFull.includes(seed.artist)) return true;
         if (normCandChannel && (normCandChannel === seed.artist || normCandChannel.includes(seed.artist))) return true;
       }
+
+      // 2. Token & stem matching across reversed titles ("Song - Artist") and channel names
+      const cleaned = cleanTrackTitleForQuery(seedTitle);
+      const segments = cleaned.split(/\s[-–—|:•]\s/);
+      const artistCandidateSegment = segments.length >= 2
+        ? (segments[0].length <= segments[1].length + 6 ? segments[0] : segments.join(' '))
+        : cleaned;
+
+      const artistTokens = normalizeComparisonStr(artistCandidateSegment)
+        .split(' ')
+        .filter(w => w.length >= 5 && !GENERIC_MUSIC_WORDS.has(w));
+
+      const candWords = `${normCandFull} ${normCandChannel}`.split(' ').filter(Boolean);
+      for (const tok of artistTokens) {
+        const stem = tok.length >= 6 ? tok.slice(0, 6) : tok;
+        if (candWords.some(cw => cw === tok || (stem.length >= 6 && cw.startsWith(stem)))) {
+          return true;
+        }
+      }
+
       return false;
     }
 
-    async function searchAndEnrichYouTubePool(query, excludeUri = null, maxResults = 25) {
+    async function searchAndEnrichYouTubePool(query, excludeUri = null, maxResults = 30) {
       const sData = await fetchYouTubeApiWithFailover(
         key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=${maxResults}&q=${encodeURIComponent(query)}&key=${encodeURIComponent(key)}`
       );
@@ -3907,62 +3978,53 @@
       }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)));
     }
 
-    // Returns: #1 Most popular OTHER artist of similar style, #2 Different song of SAME artist, #3..#12 OTHER artists
-    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 25, otherArtistsOnly = false) {
+    // Organic ranking: #1 is ALWAYS a different artist; if a different song by the same artist naturally appears
+    // in the popularity-ranked results, keep it in its natural slot (never #1, max 1 same-artist track).
+    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 30, otherArtistsOnly = false) {
       if (!ensureYouTubeApiKey(true)) return [];
       const cleaned = cleanTrackTitleForQuery(seedTitle);
       if (!cleaned) return [];
 
-      const parts = cleaned.split(/\s[-–—]\s/);
+      const parts = cleaned.split(/\s[-–—|:•]\s/);
       const artistRaw = parts.length > 1 ? parts[0].trim() : cleaned;
 
-      // Run unified query for artist/style scene (works equally with Greek, English, or Greeklish)
-      const stylePool = await searchAndEnrichYouTubePool(`${artistRaw} similar artists`, excludeUri, maxCandidates);
+      // Query broader scene/radio mix so YouTube returns varied artists of the same genre/era
+      const rawPool = await searchAndEnrichYouTubePool(`${artistRaw} radio mix`, excludeUri, maxCandidates);
 
-      const otherArtists = stylePool
-        .filter(t => !isSameSongTitle(seedTitle, t.title) && !isSameArtist(seedTitle, t.title, t.channel))
+      // Deduplicate and remove same song title, then sort organically by popularity (views)
+      const seenUris = new Set();
+      const sortedPool = rawPool
+        .filter(t => {
+          if (seenUris.has(t.uri)) return false;
+          seenUris.add(t.uri);
+          return !isSameSongTitle(seedTitle, t.title);
+        })
         .sort((a, b) => b.viewCountNum - a.viewCountNum);
 
       if (otherArtistsOnly) {
-        return otherArtists;
+        return sortedPool.filter(t => !isSameArtist(seedTitle, t.title, t.channel));
       }
 
-      // Find top different song from the SAME artist
-      let sameArtistPool = stylePool
-        .filter(t => !isSameSongTitle(seedTitle, t.title) && isSameArtist(seedTitle, t.title, t.channel))
-        .sort((a, b) => b.viewCountNum - a.viewCountNum);
+      const otherArtists = sortedPool.filter(t => !isSameArtist(seedTitle, t.title, t.channel));
+      if (otherArtists.length === 0) return sortedPool.slice(0, 1);
 
-      if (sameArtistPool.length === 0 && parts.length > 1) {
-        const directArtistPool = await searchAndEnrichYouTubePool(artistRaw, excludeUri, 12);
-        sameArtistPool = directArtistPool
-          .filter(t => !isSameSongTitle(seedTitle, t.title) && isSameArtist(seedTitle, t.title, t.channel))
-          .sort((a, b) => b.viewCountNum - a.viewCountNum);
-      }
+      // #1 is guaranteed to be the most popular track by a DIFFERENT artist
+      const topOther = otherArtists[0];
+      const result = [topOther];
+      let sameArtistCount = 0;
 
-      const finalOrdered = [];
-      const usedUris = new Set();
-
-      // #1: Most popular song from ANOTHER artist of similar style
-      if (otherArtists.length > 0) {
-        finalOrdered.push(otherArtists[0]);
-        usedUris.add(otherArtists[0].uri);
-      }
-
-      // #2: Popular DIFFERENT song from the SAME artist
-      if (sameArtistPool.length > 0 && !usedUris.has(sameArtistPool[0].uri)) {
-        finalOrdered.push(sameArtistPool[0]);
-        usedUris.add(sameArtistPool[0].uri);
-      }
-
-      // #3+: Remaining popular songs from OTHER artists
-      otherArtists.forEach(t => {
-        if (!usedUris.has(t.uri)) {
-          finalOrdered.push(t);
-          usedUris.add(t.uri);
+      // Keep remaining candidates in their natural popularity order (allowing at most 1 same-artist track after #1)
+      for (const track of sortedPool) {
+        if (track.uri === topOther.uri) continue;
+        const sameArt = isSameArtist(seedTitle, track.title, track.channel);
+        if (sameArt) {
+          if (sameArtistCount >= 1) continue;
+          sameArtistCount++;
         }
-      });
+        result.push(track);
+      }
 
-      return finalOrdered;
+      return result;
     }
 
     async function suggestSimilarForTitle(seedTitle, excludeUri = null) {
@@ -3977,13 +4039,13 @@
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
       try {
-        const similar = await fetchPopularSimilarTracks(seedTitle, excludeUri, 25, false);
+        const similar = await fetchPopularSimilarTracks(seedTitle, excludeUri, 30, false);
         if (similar.length === 0) {
           labelEl.textContent = 'ΔΕΝ ΒΡΕΘΗΚΑΝ ΔΙΑΦΟΡΕΤΙΚΑ ΠΑΡΟΜΟΙΑ';
           return;
         }
         lastSearchResults = similar.slice(0, 12);
-        labelEl.textContent = `✨ ΠΑΡΟΜΟΙΑ (#1 Άλλος, #2 Ίδιος Καλλιτέχνης)`;
+        labelEl.textContent = `✨ ΔΗΜΟΦΙΛΗ ΠΑΡΟΜΟΙΑ (${lastSearchResults.length})`;
         renderSearchResults();
       } catch (err) {
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
@@ -5213,7 +5275,7 @@
     async function fetchOneRadioTrack(seedTrack) {
       if (!seedTrack || !ensureYouTubeApiKey(true)) return null;
       try {
-        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25, true);
+        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 30, true);
         const fresh = candidates.filter(c => !sessionPlayedUris.has(c.uri));
         const pool = fresh.length > 0 ? fresh : candidates;
         if (pool.length === 0) return null;
@@ -5229,7 +5291,7 @@
       if (!seedTrack || !ensureYouTubeApiKey(true)) return false;
       try {
         showToast('✨ Auto-Fill: Αναζήτηση 5 δημοφιλών παρόμοιων...');
-        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25, true);
+        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 30, true);
         const existingUris = new Set(queue.map(q => q.uri));
         const fresh = candidates.filter(c => !existingUris.has(c.uri) && !sessionPlayedUris.has(c.uri));
         const pool = fresh.length >= 5 ? fresh : candidates.filter(c => !existingUris.has(c.uri));
