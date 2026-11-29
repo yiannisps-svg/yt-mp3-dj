@@ -64,20 +64,25 @@
       font-size: calc(16px * var(--font-scale));
       line-height: 1.4;
       padding: 12px;
-      padding-right: 34px; /* Space for fixed right Touch Scroll Rail on mobile */
+      padding-right: 28px; /* Space for fixed Touch Scroll Strip on mobile */
       max-width: 560px;
       margin: 0 auto;
       padding-bottom: 42px;
     }
 
-    /* Fixed Right Touch Scroll Rail (#8) */
+    body.scroll-strip-left {
+      padding-right: 12px;
+      padding-left: 28px;
+    }
+
+    /* Simple Fixed Touch Scroll Strip (Right / Left configurable, no thumb) */
     .touch-scroll-rail {
       position: fixed;
-      top: 56px;
-      right: 2px;
-      bottom: 14px;
-      width: 26px;
-      z-index: 150;
+      top: 66px;
+      right: 0;
+      bottom: 12px;
+      width: 24px;
+      z-index: 140;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -86,31 +91,22 @@
       cursor: ns-resize;
     }
 
-    .touch-scroll-track {
-      width: 6px;
+    .touch-scroll-rail.left-side {
+      right: auto;
+      left: 0;
+    }
+
+    .touch-scroll-line {
+      width: 4px;
       height: 100%;
-      background: rgba(63, 63, 70, 0.45);
+      background: rgba(161, 161, 170, 0.32);
       border-radius: 999px;
-      position: relative;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 0.12s ease, width 0.12s ease;
     }
 
-    .touch-scroll-thumb {
-      position: absolute;
-      left: -4px;
-      width: 12px;
-      height: 44px;
-      border-radius: 999px;
-      background: rgba(161, 161, 170, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-      transition: background 0.12s ease;
-    }
-
-    .touch-scroll-rail.dragging .touch-scroll-thumb {
+    .touch-scroll-rail.dragging .touch-scroll-line {
       background: var(--accent-drive);
-      width: 14px;
-      left: -5px;
+      width: 6px;
     }
 
     /* Sticky Playing Bar on Scroll (#1 Live Radio support + Stop) */
@@ -229,14 +225,15 @@
 
     .header-controls {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
     .header-controls button {
-      padding: 7px 9px;
-      font-size: 0.85em;
+      padding: 6px 7px;
+      font-size: 0.82em;
       min-height: 38px;
+      min-width: 34px;
     }
 
     button {
@@ -1635,7 +1632,7 @@
        TABLET / PC RESPONSIVE MODE (Option A: 2 Columns — Decks Left, Lists Right)
        ========================================================================= */
     @media (min-width: 820px) {
-      body {
+      body, body.scroll-strip-left {
         max-width: 1380px;
         padding: 16px 22px 36px 22px;
       }
@@ -1680,11 +1677,9 @@
 </head>
 <body>
 
-  <!-- Fixed Right Touch Scroll Rail (#8) -->
+  <!-- Simple Fixed Touch Scroll Strip (Right / Left configurable) -->
   <div class="touch-scroll-rail" id="touch-scroll-rail" title="Σύρε για κύλιση σελίδας">
-    <div class="touch-scroll-track">
-      <div class="touch-scroll-thumb" id="touch-scroll-thumb"></div>
-    </div>
+    <div class="touch-scroll-line"></div>
   </div>
 
   <!-- Sticky Playing Bar on Scroll (#1 Live Radio support + Stop) -->
@@ -1882,15 +1877,18 @@
         </div>
       </div>
 
-      <!-- 2. Deck  Auto-Start & Volume Sliders Visibility (#3) -->
+      <!-- 2. Deck Default Auto-Start & Volume Sliders Visibility (#3) -->
       <div class="modal-section">
         <div class="modal-section-title">2. Έλεγχος Decks & Volume Sliders</div>
         <div class="autostart-grid" style="margin-bottom:8px;">
           <button id="btn-autostart-a" class="autostart-btn" onclick="toggleDeckAutoStartSetting('A')">Deck A: ON</button>
           <button id="btn-autostart-b" class="autostart-btn" onclick="toggleDeckAutoStartSetting('B')">Deck B: ON</button>
         </div>
-        <button id="btn-toggle-deck-vols" class="autostart-btn" onclick="toggleDeckVolumeSlidersSetting()" style="width:100%;">
+        <button id="btn-toggle-deck-vols" class="autostart-btn" onclick="toggleDeckVolumeSlidersSetting()" style="width:100%; margin-bottom:8px;">
           🔊 Deck Volume Sliders: Εμφάνιση (ON)
+        </button>
+        <button id="btn-toggle-scroll-side" class="autostart-btn on" onclick="toggleScrollStripSideSetting()" style="width:100%;">
+          📏 Γραμμή Κύλισης: Δεξιά
         </button>
       </div>
 
@@ -1898,8 +1896,8 @@
       <div class="modal-section">
         <div class="modal-section-title">3. YouTube Data API v3 Key & Failover</div>
         <div class="pin-status-row">
-          <span> Pool & Failover:</span>
-          <span id="yt--pool-label" class="pin-badge-off">Μη ορισμένο</span>
+          <span>Default Pool & Failover:</span>
+          <span id="yt-default-pool-label" class="pin-badge-off">Μη ορισμένο</span>
         </div>
         <div class="pin-status-row">
           <span>Προσωπικό Override Key:</span>
@@ -2197,12 +2195,13 @@
 
   <div class="status-toast" id="toast"></div>
 
+  <script src="keys.js" onerror="window.__NO_EXTERNAL_KEYS__=true"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.7.1 • Tablet/PC Mode, Instant Party QR (ntfy), Share Lists & Smart Failover';
+    const APP_VERSION = 'v2.7.2 • Smart Similar (#1 Other, #2 Same Artist), Scroll Strip L/R & Key Priority';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -2215,22 +2214,32 @@
     // Βάλε εδώ το κλειδωμένο Default Key σου (HTTP referrer: https://yiannisps-svg.github.io/*)
     // καθώς και όσα εφεδρικά (fallback) keys θέλεις:
     const DEFAULT_YT_API_KEYS = [
-      'AIzaSyCDSmcwlRrpbs0eiEFsgbO2wLYX-bRwdiY',
+      // 'PUT_YOUR_DEFAULT_KEY_HERE',
       // 'PUT_FALLBACK_KEY_1_HERE'
     ];
 
     let customYoutubeApiKey = localStorage.getItem('dj_yt_api_key') || '';
-    let activeKeyPoolIndex = 0;
 
+    function getExternalDefaultKeys() {
+      const ext = Array.isArray(window.DJ_DEFAULT_YT_KEYS) ? window.DJ_DEFAULT_YT_KEYS : [];
+      const combined = [...ext, ...DEFAULT_YT_API_KEYS];
+      const valid = [];
+      combined.forEach(k => {
+        if (k && typeof k === 'string' && k.trim().length > 10 && !k.includes('PUT_')) {
+          if (!valid.includes(k.trim())) valid.push(k.trim());
+        }
+      });
+      return valid;
+    }
+
+    // Priority: 1. Personal Override Key (Settings) -> 2. Default Pool (keys.js / code)
     function getAvailableYouTubeApiKeys() {
       const list = [];
       if (customYoutubeApiKey && customYoutubeApiKey.trim().length > 10) {
         list.push(customYoutubeApiKey.trim());
       }
-      DEFAULT_YT_API_KEYS.forEach(k => {
-        if (k && typeof k === 'string' && k.trim().length > 10 && !k.includes('PUT_')) {
-          if (!list.includes(k.trim())) list.push(k.trim());
-        }
+      getExternalDefaultKeys().forEach(k => {
+        if (!list.includes(k)) list.push(k);
       });
       return list;
     }
@@ -2240,21 +2249,21 @@
       const label = document.getElementById('yt-api-status-label');
       const input = document.getElementById('yt-api-key-input');
 
-      const validDefaults = DEFAULT_YT_API_KEYS.filter(k => k && k.trim().length > 10 && !k.includes('PUT_'));
+      const validDefaults = getExternalDefaultKeys();
       if (validDefaults.length > 0) {
         poolLabel.textContent = `Ενεργό (${validDefaults.length} key${validDefaults.length > 1 ? 's' : ''})`;
         poolLabel.className = 'pin-badge-on';
       } else {
-        poolLabel.textContent = 'Μη ορισμένο στον κώδικα';
+        poolLabel.textContent = 'Μη ορισμένο';
         poolLabel.className = 'pin-badge-off';
       }
 
       if (customYoutubeApiKey) {
-        label.textContent = `Ενεργό (•••${customYoutubeApiKey.slice(-4)})`;
+        label.textContent = `Ενεργό • Προτεραιότητα #1 (•••${customYoutubeApiKey.slice(-4)})`;
         label.className = 'pin-badge-on';
         input.value = customYoutubeApiKey;
       } else {
-        label.textContent = 'Κανένα';
+        label.textContent = 'Κανένα (Χρήση Default)';
         label.className = 'pin-badge-off';
         input.value = '';
       }
@@ -2263,14 +2272,13 @@
     function saveYouTubeApiKeySetting() {
       const val = document.getElementById('yt-api-key-input').value.trim();
       customYoutubeApiKey = val;
-      activeKeyPoolIndex = 0;
       if (customYoutubeApiKey) {
         localStorage.setItem('dj_yt_api_key', customYoutubeApiKey);
-        showToast('🔑 Το προσωπικό YouTube API Key αποθηκεύτηκε!');
+        showToast('🔑 Αποθηκεύτηκε! Θα χρησιμοποιείται πρώτα το προσωπικό σου Key');
         scheduleBatchValidation();
       } else {
         localStorage.removeItem('dj_yt_api_key');
-        showToast('🗑️ Το προσωπικό YouTube API Key αφαιρέθηκε');
+        showToast('🗑️ Αφαιρέθηκε — επιστροφή στα Default Keys');
       }
       refreshYouTubeApiKeyUI();
     }
@@ -2284,14 +2292,13 @@
       return false;
     }
 
-    // Automatic Key Failover wrapper for YouTube Data API v3 GET requests
+    // Always tries Personal Key first (#0), then automatically fails over to Default Pool
     async function fetchYouTubeApiWithFailover(buildUrlFn) {
       const keys = getAvailableYouTubeApiKeys();
       if (keys.length === 0) throw new Error('Δεν έχει οριστεί YouTube API Key');
 
       let lastErr = null;
-      for (let attempt = 0; attempt < keys.length; attempt++) {
-        const idx = (activeKeyPoolIndex + attempt) % keys.length;
+      for (let idx = 0; idx < keys.length; idx++) {
         const key = keys[idx];
         try {
           const res = await fetch(buildUrlFn(key));
@@ -2304,77 +2311,85 @@
               code === 403 || code === 400 || code === 429 ||
               /quota|keyInvalid|rateLimit|forbidden|accessNotConfigured/i.test(reason + ' ' + (data.error.message || ''));
 
-            if (isQuotaOrKeyErr && attempt < keys.length - 1) {
-              activeKeyPoolIndex = (idx + 1) % keys.length;
-              console.warn(`YT API Key #${idx + 1} failed (${reason || code}), switching to fallback key #${activeKeyPoolIndex + 1}...`);
+            if (isQuotaOrKeyErr && idx < keys.length - 1) {
+              console.warn(`YT API Key #${idx + 1} failed (${reason || code}), failing over to Key #${idx + 2}...`);
               continue;
             }
             throw new Error(data.error.message || `YouTube API Error (${code})`);
           }
 
-          activeKeyPoolIndex = idx;
           return data;
         } catch (err) {
           lastErr = err;
-          if (attempt < keys.length - 1) {
-            activeKeyPoolIndex = (idx + 1) % keys.length;
-            continue;
-          }
+          if (idx < keys.length - 1) continue;
         }
       }
       throw lastErr || new Error('YouTube API Error');
     }
 
-    // --- (#8) FIXED RIGHT TOUCH SCROLL RAIL & SCROLL-TAP CANCELLATION ---
+    // --- (#8) SIMPLE TOUCH SCROLL STRIP (RIGHT / LEFT CONFIGURABLE) & SCROLL-TAP CANCELLATION ---
     let isTouchScrollingActive = false;
     let lastScrollActivityTime = 0;
+    let scrollStripSide = localStorage.getItem('dj_scroll_strip_side') || 'right'; // 'right' | 'left'
 
     function wasRecentlyScrolling() {
       return isTouchScrollingActive || (Date.now() - lastScrollActivityTime < 220);
     }
 
+    function applyScrollStripSideUI() {
+      const rail = document.getElementById('touch-scroll-rail');
+      const isLeft = scrollStripSide === 'left';
+      document.body.classList.toggle('scroll-strip-left', isLeft);
+      if (rail) rail.classList.toggle('left-side', isLeft);
+
+      const btn = document.getElementById('btn-toggle-scroll-side');
+      if (btn) {
+        btn.textContent = isLeft
+          ? '📏 Γραμμή Κύλισης: Αριστερά'
+          : '📏 Γραμμή Κύλισης: Δεξιά';
+      }
+    }
+
+    function toggleScrollStripSideSetting() {
+      scrollStripSide = (scrollStripSide === 'right') ? 'left' : 'right';
+      localStorage.setItem('dj_scroll_strip_side', scrollStripSide);
+      applyScrollStripSideUI();
+      showToast(scrollStripSide === 'left' ? '📏 Γραμμή κύλισης: Αριστερά' : '📏 Γραμμή κύλισης: Δεξιά');
+    }
+
     function updateTouchScrollThumb() {
-      const thumb = document.getElementById('touch-scroll-thumb');
-      const track = document.querySelector('.touch-scroll-track');
-      if (!thumb || !track) return;
-
-      const docHeight = document.documentElement.scrollHeight;
-      const winHeight = window.innerHeight;
-      const maxScroll = Math.max(1, docHeight - winHeight);
-      const trackHeight = track.clientHeight || 200;
-
-      const thumbHeight = Math.max(36, Math.min(trackHeight * 0.45, (winHeight / docHeight) * trackHeight));
-      thumb.style.height = `${thumbHeight}px`;
-
-      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      const maxTop = Math.max(0, trackHeight - thumbHeight);
-      thumb.style.top = `${ratio * maxTop}px`;
+      // No-op kept for compatibility; strip uses natural relative drag without thumb
     }
 
     (function initTouchScrollRail() {
       const rail = document.getElementById('touch-scroll-rail');
       if (!rail) return;
 
-      const scrollToClientY = (clientY) => {
-        const rect = rail.getBoundingClientRect();
-        const ratio = Math.min(1, Math.max(0, (clientY - rect.top) / Math.max(1, rect.height)));
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        window.scrollTo({ top: ratio * maxScroll, behavior: 'auto' });
-      };
+      let dragStartY = 0;
+      let dragStartScrollY = 0;
 
       rail.addEventListener('touchstart', (e) => {
         if (!e.touches || !e.touches.length) return;
         e.preventDefault();
         isTouchScrollingActive = true;
+        dragStartY = e.touches[0].clientY;
+        dragStartScrollY = window.scrollY;
         rail.classList.add('dragging');
-        scrollToClientY(e.touches[0].clientY);
       }, { passive: false });
 
       rail.addEventListener('touchmove', (e) => {
         if (!isTouchScrollingActive || !e.touches || !e.touches.length) return;
         e.preventDefault();
         lastScrollActivityTime = Date.now();
-        scrollToClientY(e.touches[0].clientY);
+        const deltaY = e.touches[0].clientY - dragStartY;
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const railHeight = Math.max(1, rail.clientHeight);
+        // Smooth amplified drag so full page is reachable comfortably with one thumb
+        const multiplier = Math.max(1.5, maxScroll / railHeight);
+        window.scrollTo({
+          top: Math.min(maxScroll, Math.max(0, dragStartScrollY + deltaY * multiplier)),
+          behavior: 'auto'
+        });
       }, { passive: false });
 
       const endRailDrag = () => {
@@ -2389,9 +2404,7 @@
 
       window.addEventListener('scroll', () => {
         lastScrollActivityTime = Date.now();
-        updateTouchScrollThumb();
       }, { passive: true });
-      window.addEventListener('resize', updateTouchScrollThumb, { passive: true });
     })();
 
     function hardReload() {
@@ -3818,40 +3831,43 @@
       };
     }
 
-    function isSameArtistOrSameSong(seedTitle, candidateTitle, candidateChannel = '') {
+    function parseIsoDurationSeconds(iso) {
+      if (!iso) return 0;
+      const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (!m) return 0;
+      return (parseInt(m[1] || '0', 10) * 3600) + (parseInt(m[2] || '0', 10) * 60) + parseInt(m[3] || '0', 10);
+    }
+
+    function isSameSongTitle(seedTitle, candidateTitle) {
       const seed = extractArtistAndSong(seedTitle);
       const cand = extractArtistAndSong(candidateTitle);
       const normCandFull = normalizeComparisonStr(cleanTrackTitleForQuery(candidateTitle));
-      const normCandChannel = normalizeComparisonStr(candidateChannel.replace(/-\s*topic$/i, ''));
 
-      // 1. Exclude same song title (exact or contained)
       if (seed.song && seed.song.length >= 4) {
         if (cand.song === seed.song) return true;
         if (cand.song && (cand.song.includes(seed.song) || seed.song.includes(cand.song))) return true;
         if (normCandFull.includes(seed.song)) return true;
       }
+      return false;
+    }
 
-      // 2. Exclude same artist (either in parsed artist, full candidate title, or channel)
+    function isSameArtist(seedTitle, candidateTitle, candidateChannel = '') {
+      const seed = extractArtistAndSong(seedTitle);
+      const cand = extractArtistAndSong(candidateTitle);
+      const normCandFull = normalizeComparisonStr(cleanTrackTitleForQuery(candidateTitle));
+      const normCandChannel = normalizeComparisonStr(candidateChannel.replace(/-\s*topic$/i, ''));
+
       if (seed.artist && seed.artist.length >= 3) {
         if (cand.artist && (cand.artist === seed.artist || cand.artist.includes(seed.artist) || seed.artist.includes(cand.artist))) return true;
         if (normCandFull.includes(seed.artist)) return true;
         if (normCandChannel && (normCandChannel === seed.artist || normCandChannel.includes(seed.artist))) return true;
       }
-
       return false;
     }
 
-    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 25) {
-      if (!ensureYouTubeApiKey(true)) return [];
-      const cleaned = cleanTrackTitleForQuery(seedTitle);
-      if (!cleaned) return [];
-
-      const parts = cleaned.split(/\s[-–—]\s/);
-      // Query using song title + mood/genre keywords so we discover other artists, not just the same artist
-      const searchQuery = parts.length > 1 ? `${parts[1].trim()} song` : `${cleaned} music`;
-
+    async function searchAndEnrichYouTubePool(query, excludeUri = null, maxResults = 25) {
       const sData = await fetchYouTubeApiWithFailover(
-        key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=${maxCandidates}&q=${encodeURIComponent(searchQuery)}&key=${encodeURIComponent(key)}`
+        key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=${maxResults}&q=${encodeURIComponent(query)}&key=${encodeURIComponent(key)}`
       );
 
       const items = (sData.items || []).filter(i => i.id && i.id.videoId && i.id.videoId !== excludeUri);
@@ -3865,7 +3881,7 @@
       const detailsMap = {};
       (dData.items || []).forEach(v => { detailsMap[v.id] = v; });
 
-      const enriched = items.map(item => {
+      return items.map(item => {
         const vid = item.id.videoId;
         const det = detailsMap[vid] || {};
         const snip = det.snippet || item.snippet || {};
@@ -3873,6 +3889,7 @@
         const cDet = det.contentDetails || {};
         const status = det.status || {};
         const viewCountNum = Number(stats.viewCount || 0);
+        const durSec = parseIsoDurationSeconds(cDet.duration);
 
         return {
           resultType: 'youtube',
@@ -3884,13 +3901,68 @@
           views: formatViews(viewCountNum),
           quality: (cDet.definition || 'sd').toUpperCase(),
           duration: parseIsoDuration(cDet.duration),
+          durationSec: durSec,
           embeddable: status.embeddable !== false
         };
+      }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)));
+    }
+
+    // Returns: #1 Most popular OTHER artist of similar style, #2 Different song of SAME artist, #3..#12 OTHER artists
+    async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 25, otherArtistsOnly = false) {
+      if (!ensureYouTubeApiKey(true)) return [];
+      const cleaned = cleanTrackTitleForQuery(seedTitle);
+      if (!cleaned) return [];
+
+      const parts = cleaned.split(/\s[-–—]\s/);
+      const artistRaw = parts.length > 1 ? parts[0].trim() : cleaned;
+
+      // Run unified query for artist/style scene (works equally with Greek, English, or Greeklish)
+      const stylePool = await searchAndEnrichYouTubePool(`${artistRaw} similar artists`, excludeUri, maxCandidates);
+
+      const otherArtists = stylePool
+        .filter(t => !isSameSongTitle(seedTitle, t.title) && !isSameArtist(seedTitle, t.title, t.channel))
+        .sort((a, b) => b.viewCountNum - a.viewCountNum);
+
+      if (otherArtistsOnly) {
+        return otherArtists;
+      }
+
+      // Find top different song from the SAME artist
+      let sameArtistPool = stylePool
+        .filter(t => !isSameSongTitle(seedTitle, t.title) && isSameArtist(seedTitle, t.title, t.channel))
+        .sort((a, b) => b.viewCountNum - a.viewCountNum);
+
+      if (sameArtistPool.length === 0 && parts.length > 1) {
+        const directArtistPool = await searchAndEnrichYouTubePool(artistRaw, excludeUri, 12);
+        sameArtistPool = directArtistPool
+          .filter(t => !isSameSongTitle(seedTitle, t.title) && isSameArtist(seedTitle, t.title, t.channel))
+          .sort((a, b) => b.viewCountNum - a.viewCountNum);
+      }
+
+      const finalOrdered = [];
+      const usedUris = new Set();
+
+      // #1: Most popular song from ANOTHER artist of similar style
+      if (otherArtists.length > 0) {
+        finalOrdered.push(otherArtists[0]);
+        usedUris.add(otherArtists[0].uri);
+      }
+
+      // #2: Popular DIFFERENT song from the SAME artist
+      if (sameArtistPool.length > 0 && !usedUris.has(sameArtistPool[0].uri)) {
+        finalOrdered.push(sameArtistPool[0]);
+        usedUris.add(sameArtistPool[0].uri);
+      }
+
+      // #3+: Remaining popular songs from OTHER artists
+      otherArtists.forEach(t => {
+        if (!usedUris.has(t.uri)) {
+          finalOrdered.push(t);
+          usedUris.add(t.uri);
+        }
       });
 
-      return enriched
-        .filter(t => t.embeddable && !isSameArtistOrSameSong(seedTitle, t.title, t.channel))
-        .sort((a, b) => b.viewCountNum - a.viewCountNum);
+      return finalOrdered;
     }
 
     async function suggestSimilarForTitle(seedTitle, excludeUri = null) {
@@ -3905,13 +3977,13 @@
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
       try {
-        const similar = await fetchPopularSimilarTracks(seedTitle, excludeUri, 25);
+        const similar = await fetchPopularSimilarTracks(seedTitle, excludeUri, 25, false);
         if (similar.length === 0) {
           labelEl.textContent = 'ΔΕΝ ΒΡΕΘΗΚΑΝ ΔΙΑΦΟΡΕΤΙΚΑ ΠΑΡΟΜΟΙΑ';
           return;
         }
         lastSearchResults = similar.slice(0, 12);
-        labelEl.textContent = `✨ ΠΑΡΟΜΟΙΑ ΑΛΛΩΝ ΚΑΛΛΙΤΕΧΝΩΝ (${lastSearchResults.length})`;
+        labelEl.textContent = `✨ ΠΑΡΟΜΟΙΑ (#1 Άλλος, #2 Ίδιος Καλλιτέχνης)`;
         renderSearchResults();
       } catch (err) {
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
@@ -4415,6 +4487,7 @@
       refreshPinUI();
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
+      applyScrollStripSideUI();
       refreshYouTubeApiKeyUI();
       document.getElementById('pin-new-input').value = '';
       document.getElementById('settings-modal').classList.add('open');
@@ -5140,7 +5213,7 @@
     async function fetchOneRadioTrack(seedTrack) {
       if (!seedTrack || !ensureYouTubeApiKey(true)) return null;
       try {
-        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25);
+        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25, true);
         const fresh = candidates.filter(c => !sessionPlayedUris.has(c.uri));
         const pool = fresh.length > 0 ? fresh : candidates;
         if (pool.length === 0) return null;
@@ -5156,7 +5229,7 @@
       if (!seedTrack || !ensureYouTubeApiKey(true)) return false;
       try {
         showToast('✨ Auto-Fill: Αναζήτηση 5 δημοφιλών παρόμοιων...');
-        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25);
+        const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 25, true);
         const existingUris = new Set(queue.map(q => q.uri));
         const fresh = candidates.filter(c => !existingUris.has(c.uri) && !sessionPlayedUris.has(c.uri));
         const pool = fresh.length >= 5 ? fresh : candidates.filter(c => !existingUris.has(c.uri));
@@ -6332,6 +6405,7 @@
     refreshPinUI();
     refreshDeckAutoStartUI();
     applyDeckVolumeSlidersVisibility();
+    applyScrollStripSideUI();
     refreshYouTubeApiKeyUI();
 
     if (!isGuestPortal) {
