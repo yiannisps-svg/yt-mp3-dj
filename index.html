@@ -647,6 +647,30 @@
       background: #fff;
     }
 
+    .xfader-presets {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 6px;
+      margin: 6px 0 4px 0;
+    }
+
+    .xfader-presets button {
+      min-height: 32px;
+      padding: 4px 8px;
+      font-size: 0.78em;
+      font-weight: 800;
+    }
+
+    .xfader-presets button.xf-preset-a {
+      border-color: var(--accent-a);
+      color: #93c5fd;
+    }
+
+    .xfader-presets button.xf-preset-b {
+      border-color: var(--accent-b);
+      color: #fcd34d;
+    }
+
     .mixer-actions {
       display: grid;
       grid-template-columns: 1.05fr 1.25fr 0.85fr;
@@ -1077,6 +1101,26 @@
       color: #facc15;
       text-align: center;
       white-space: nowrap;
+    }
+
+    /* Settings Tabs */
+    .settings-tabs-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .settings-tabs-bar button {
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 0.88em;
+    }
+
+    .settings-tabs-bar button.tab-selected {
+      background: #0c4a6e;
+      border-color: var(--accent-drive);
+      color: #e0f2fe;
     }
 
     /* PIN Lock Screen Overlay */
@@ -2020,7 +2064,10 @@
         <button onclick="closeTrackActionModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="track-action-title" style="font-size:0.9em; color:var(--accent-drive); font-weight:700; margin-bottom:12px; word-break:break-word;"></div>
-      <button class="list-picker-item btn-save-active" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
+      <button class="list-picker-item btn-save-active" id="btn-track-play-next" onclick="moveTrackToPlayNext()">
+        <span>⏭️ Επόμενο στη σειρά (Play Next)</span><span>↑</span>
+      </button>
+      <button class="list-picker-item" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
         <span>📦 Μετακίνηση στη λίστα...</span><span>→</span>
       </button>
       <button class="list-picker-item btn-drive" onclick="executeTrackListTransfer('copy')">
@@ -2082,7 +2129,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:540px;">
       <div class="modal-header">
-        <span>❓ Οδηγός Χρήσης & Συντομεύσεις (v2.8.3)</span>
+        <span>❓ Οδηγός Χρήσης & Συντομεύσεις (v2.8.4)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2140,12 +2187,27 @@
             <kbd>/</kbd><span>Εστίαση στην Αναζήτηση</span>
             <kbd>F</kbd><span>Φίλτρο αναζήτησης μέσα στη λίστα</span>
             <kbd>H</kbd><span>Εναλλαγή 📜 History</span>
+            <kbd>K</kbd><span>Άνοιγμα / Κλείσιμο παραθύρου Συντομεύσεων</span>
             <kbd>?</kbd><span>Άνοιγμα / Κλείσιμο αυτού του οδηγού</span>
             <kbd>Esc</kbd><span>Κλείσιμο ανοιχτού παραθύρου</span>
           </div>
         </div>
       </div>
       <button onclick="closeHelpModal()" style="width:100%; margin-top:6px;">Κλείσιμο Οδηγού</button>
+    </div>
+  </div>
+
+  <!-- Dedicated PC Keyboard Shortcuts Modal (Shortcut: K) -->
+  <div class="modal-backdrop" id="shortcuts-modal" onclick="if(event.target===this) closeShortcutsModal()">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <span>⌨️ Συντομεύσεις Πληκτρολογίου (PC)</span>
+        <button onclick="closeShortcutsModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div class="help-sec" style="margin-bottom:8px;">
+        <div class="kbd-grid" id="shortcuts-modal-grid"></div>
+      </div>
+      <button onclick="closeShortcutsModal()" style="width:100%; margin-top:4px;">Κλείσιμο (K ή Esc)</button>
     </div>
   </div>
 
@@ -2156,6 +2218,20 @@
         <span>⚙️ 1Hand DJ Settings</span>
         <button onclick="closeSettings()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
+
+      <div class="settings-tabs-bar">
+        <button id="btn-stab-general" class="tab-selected" onclick="switchSettingsTab('general')">⚙️ Ρυθμίσεις</button>
+        <button id="btn-stab-shortcuts" onclick="switchSettingsTab('shortcuts')">⌨️ Συντομεύσεις</button>
+      </div>
+
+      <div id="settings-tab-shortcuts" style="display:none; margin-bottom:12px;">
+        <div class="help-sec" style="margin-bottom:0;">
+          <div class="help-sec-title">⌨️ Πλήκτρα Ελέγχου σε PC Mode (Άνοιγμα & με πλήκτρο K)</div>
+          <div class="kbd-grid" id="settings-shortcuts-grid"></div>
+        </div>
+      </div>
+
+      <div id="settings-tab-general">
 
       <!-- 1. Auto-DJ & Anti-Repeat -->
       <div class="modal-section">
@@ -2292,8 +2368,10 @@
         </div>
       </div>
 
+      </div>
+
       <div class="drive-actions-grid" style="margin-bottom:8px;">
-        <button class="btn-drive" onclick="closeSettings(); openHelpModal();">❓ Οδηγός & Συντομεύσεις</button>
+        <button class="btn-drive" onclick="closeSettings(); openHelpModal();">❓ Οδηγός Χρήσης</button>
         <button onclick="closeSettings(); openChangelogModal();">🆕 Τι νέο υπάρχει</button>
       </div>
       <button onclick="closeSettings()" style="width:100%;">Κλείσιμο Settings</button>
@@ -2420,6 +2498,11 @@
           <span>CROSSFADER</span>
           <span class="badge-b">DECK B</span>
         </div>
+        <div class="xfader-presets">
+          <button class="xf-preset-a" onclick="setCrossfaderPreset(0)" title="100% Deck A">◀ 100% A</button>
+          <button onclick="setCrossfaderPreset(50)" title="50/50 Και τα δύο Decks">⚖️ 50 / 50</button>
+          <button class="xf-preset-b" onclick="setCrossfaderPreset(100)" title="100% Deck B">100% B ▶</button>
+        </div>
         <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
         <div class="mixer-actions">
           <button class="btn-autodj" id="btn-autodj" onclick="toggleAutoDJ()">🤖 Auto-DJ: OFF</button>
@@ -2505,7 +2588,9 @@
       <div class="section-header">
         <span id="list-section-title">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span>
         <div class="header-mini-btns">
-          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων">🔄 Reset</button>
+          <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
+          <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
+          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων">🔄</button>
           <button onclick="clearCurrentList()">Καθαρισμός</button>
         </div>
       </div>
@@ -2534,7 +2619,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.8.3 • What\'s New Changelog, PC Shortcuts & Built-in Help Guide';
+    const APP_VERSION = 'v2.8.4';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -4234,15 +4319,22 @@
       viewingHistory = (forceState !== null) ? forceState : !viewingHistory;
       const btn = document.getElementById('btn-history-toggle');
       const resetBtn = document.getElementById('btn-reset-played');
+      const shufBtn = document.getElementById('btn-shuffle-list');
+      const dedupBtn = document.getElementById('btn-dedup-list');
       const activeBadge = document.getElementById('active-pl-label');
 
       if (viewingHistory) {
         btn.classList.add('active');
         resetBtn.style.display = 'none';
+        if (shufBtn) shufBtn.style.display = 'none';
+        if (dedupBtn) dedupBtn.style.display = 'none';
         activeBadge.textContent = '📜 Προβολή Ιστορικού (Όλες οι πηγές)';
       } else {
         btn.classList.remove('active');
-        resetBtn.style.display = (activePlaylistId === RADIO_PLAYLIST_ID) ? 'none' : 'inline-flex';
+        const isRadPl = activePlaylistId === RADIO_PLAYLIST_ID;
+        resetBtn.style.display = isRadPl ? 'none' : 'inline-flex';
+        if (shufBtn) shufBtn.style.display = isRadPl ? 'none' : 'inline-flex';
+        if (dedupBtn) dedupBtn.style.display = 'inline-flex';
         refreshPlaylistUI();
       }
       renderQueue();
@@ -5011,8 +5103,27 @@
       const qList = document.getElementById('queue-list');
       if (qList) qList.classList.add('hide-item-actions');
       document.getElementById('track-action-title').textContent = item.title;
+      const isRadioList = !viewingHistory && activePlaylistId === RADIO_PLAYLIST_ID;
+      document.getElementById('btn-track-play-next').style.display = (!viewingHistory && !isRadioList) ? 'flex' : 'none';
       document.getElementById('btn-track-move-to-list').style.display = viewingHistory ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
+    }
+
+    function moveTrackToPlayNext() {
+      if (longPressTargetIndex === null || viewingHistory) return;
+      const fromIdx = longPressTargetIndex;
+      closeTrackActionModal();
+      if (fromIdx < 0 || fromIdx >= queue.length) return;
+
+      const [track] = queue.splice(fromIdx, 1);
+      track.played = false;
+      const firstUnplayedIdx = queue.findIndex(item => !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio');
+      const targetIdx = firstUnplayedIdx === -1 ? 0 : firstUnplayedIdx;
+      queue.splice(targetIdx, 0, track);
+
+      saveQueueAndSyncPlaylist();
+      renderQueue();
+      showToast(`⏭️ Επόμενο στη σειρά: ${track.title}`);
     }
 
     function closeTrackActionModal() {
@@ -5315,6 +5426,7 @@
     }
 
     function openSettings() {
+      switchSettingsTab('general');
       refreshPinUI();
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
@@ -6207,6 +6319,15 @@
       updateAudioVolumes();
     }
 
+    function setCrossfaderPreset(val) {
+      crossfadeValue = Number(val);
+      const slider = document.getElementById('crossfader');
+      if (slider) slider.value = crossfadeValue;
+      updateAudioVolumes();
+      const label = crossfadeValue === 0 ? '100% Deck A' : (crossfadeValue === 100 ? '100% Deck B' : '50 / 50 (A + B)');
+      showToast(`🎚️ Crossfader: ${label}`);
+    }
+
     function updateAudioVolumes() {
       const x = crossfadeValue / 100;
       const gainA = Math.cos(x * 0.5 * Math.PI);
@@ -6734,6 +6855,71 @@
       renderQueue();
     }
 
+    function shuffleUnplayedQueue() {
+      if (viewingHistory) return;
+      const unplayedIndices = [];
+      const unplayedItems = [];
+      queue.forEach((item, idx) => {
+        if (!item.played && item.source !== 'radio') {
+          unplayedIndices.push(idx);
+          unplayedItems.push(item);
+        }
+      });
+
+      if (unplayedItems.length < 2) {
+        showToast('ℹ️ Χρειάζονται τουλάχιστον 2 άπαιχτα κομμάτια για Shuffle');
+        return;
+      }
+
+      for (let i = unplayedItems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [unplayedItems[i], unplayedItems[j]] = [unplayedItems[j], unplayedItems[i]];
+      }
+
+      unplayedIndices.forEach((qIdx, k) => {
+        queue[qIdx] = unplayedItems[k];
+      });
+
+      saveQueueAndSyncPlaylist();
+      renderQueue();
+      showToast(`🔀 Ανακατεύτηκαν ${unplayedItems.length} άπαιχτα κομμάτια!`);
+    }
+
+    function removeDuplicateTracksFromQueue() {
+      if (viewingHistory) return;
+      if (queue.length < 2) {
+        showToast('✅ Δεν υπάρχουν διπλότυπα');
+        return;
+      }
+
+      const seenUris = new Set();
+      const seenTitles = new Set();
+      const uniqueList = [];
+      let removedCount = 0;
+
+      queue.forEach(item => {
+        const uriKey = `${item.source || 'youtube'}:${item.uri}`;
+        const normTitle = normalizeComparisonStr(cleanTrackTitleForQuery(item.title || ''));
+        if (seenUris.has(uriKey) || (normTitle.length >= 6 && seenTitles.has(normTitle))) {
+          removedCount++;
+          return;
+        }
+        seenUris.add(uriKey);
+        if (normTitle.length >= 6) seenTitles.add(normTitle);
+        uniqueList.push(item);
+      });
+
+      if (removedCount === 0) {
+        showToast('✅ Δεν βρέθηκαν διπλότυπα κομμάτια');
+        return;
+      }
+
+      queue = uniqueList;
+      saveQueueAndSyncPlaylist();
+      renderQueue();
+      showToast(`🧹 Αφαιρέθηκαν ${removedCount} διπλότυπα κομμάτια!`);
+    }
+
     function resetPlayedMarks() {
       queue.forEach(item => item.played = false);
       clearRecentPlayedHistory();
@@ -6960,9 +7146,22 @@
         .map((item, idx) => ({ item, idx }))
         .filter(({ item }) => !listFilterQuery || (item.title && item.title.toLowerCase().includes(listFilterQuery)));
 
+      const nonRadioCount = filteredEntries.filter(({ item }) => item.source !== 'radio').length;
+      const unplayedMusicCount = filteredEntries.filter(({ item }) => item.source !== 'radio' && !item.played).length;
+      const formatEstDur = (cnt) => {
+        const totalMin = Math.round(cnt * 3.6);
+        if (totalMin <= 0) return '';
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return h > 0 ? ` • ~${h}ω ${m}λ` : ` • ~${m}λ`;
+      };
+      const estDurationTag = (!isRadioPlaylist && nonRadioCount > 0)
+        ? formatEstDur(!viewingHistory && unplayedMusicCount < nonRadioCount ? unplayedMusicCount : nonRadioCount)
+        : '';
+
       const countDisplay = listFilterQuery
-        ? `${filteredEntries.length} / ${activeData.length}`
-        : `${activeData.length}`;
+        ? `${filteredEntries.length} / ${activeData.length}${estDurationTag}`
+        : `${activeData.length}${estDurationTag}`;
 
       if (viewingHistory) {
         titleEl.innerHTML = `📜 HISTORY (<span id="q-count">${countDisplay}</span>)`;
@@ -7453,16 +7652,26 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.8.3';
+    const CURRENT_RELEASE_TAG = 'v2.8.4';
     const RELEASE_NOTES = [
       {
-        version: 'v2.8.3',
+        version: 'v2.8.4',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
         items: [
-          '🆕 Αυτόματο παράθυρο «Τι νέο υπάρχει» μετά από κάθε αναβάθμιση (και με πάτημα στην έκδοση κάτω αριστερά).',
-          '⌨️ Συντομεύσεις πληκτρολογίου σε PC Mode (Space, Q/P για Decks, M για Mix, βελάκια για Crossfader, A/R για Auto-DJ/Similar, I/O για Cue, / για αναζήτηση, ? για βοήθεια).',
-          '❓ Ενσωματωμένος Οδηγός Χρήσης (Help) με απλά λόγια από το κουμπί ❓ πάνω δεξιά και στα Settings.'
+          '⌨️ Νέο παραθυράκι συντομεύσεων με το πλήκτρο K + καρτέλα «⌨️ Συντομεύσεις» μέσα στα Settings.',
+          '🔀 Κουμπί Shuffle στη λίστα (ανακατεύει μόνο τα άπαιχτα) & επιλογή «⏭️ Επόμενο στη σειρά» στο παρατεταμένο πάτημα.',
+          '🧹 Έλεγχος & καθαρισμός διπλοτύπων στη λίστα + 📊 εκτιμώμενος υπολειπόμενος χρόνος μουσικής.',
+          '🎚️ Γρήγορα κουμπιά Crossfader (100% A / 50-50 / 100% B) & καθαρότερη ένδειξη έκδοσης κάτω αριστερά.'
+        ]
+      },
+      {
+        version: 'v2.8.3',
+        date: 'Προηγούμενη',
+        latest: false,
+        items: [
+          '🆕 Αυτόματο παράθυρο «Τι νέο υπάρχει» μετά από κάθε αναβάθμιση.',
+          '⌨️ Συντομεύσεις πληκτρολογίου σε PC Mode & ❓ ενσωματωμένος Οδηγός Χρήσης.'
         ]
       },
       {
@@ -7520,6 +7729,64 @@
       }
     }
 
+    const PC_SHORTCUTS_LIST = [
+      ['Space', 'Play / Pause στο ενεργό Deck'],
+      ['Q', 'Play / Pause στο Deck A'],
+      ['P', 'Play / Pause στο Deck B'],
+      ['M', '⏭️ Mix (Αυτόματη μετάβαση)'],
+      ['← / →', 'Crossfader προς A ή B (με Shift: τέρμα)'],
+      ['A', 'Auto-DJ ON / OFF'],
+      ['R', 'Auto-Similar ON / OFF'],
+      ['I / O', 'Ορισμός Cue In / Cue Out στο ενεργό Deck'],
+      ['[ / ]', 'Άλμα -10s / +10s στο ενεργό Deck'],
+      ['/', 'Εστίαση στην Αναζήτηση'],
+      ['F', 'Φίλτρο αναζήτησης μέσα στη λίστα'],
+      ['H', 'Εναλλαγή 📜 History'],
+      ['K', 'Άνοιγμα / Κλείσιμο παραθύρου Συντομεύσεων'],
+      ['?', 'Άνοιγμα / Κλείσιμο Οδηγού Χρήσης'],
+      ['Esc', 'Κλείσιμο ανοιχτού παραθύρου']
+    ];
+
+    function renderShortcutsGrids() {
+      const htmlRows = PC_SHORTCUTS_LIST.map(([k, desc]) =>
+        `<kbd>${k}</kbd><span>${desc}</span>`
+      ).join('');
+      const modalGrid = document.getElementById('shortcuts-modal-grid');
+      const settingsGrid = document.getElementById('settings-shortcuts-grid');
+      if (modalGrid) modalGrid.innerHTML = htmlRows;
+      if (settingsGrid) settingsGrid.innerHTML = htmlRows;
+    }
+
+    function openShortcutsModal() {
+      renderShortcutsGrids();
+      document.getElementById('shortcuts-modal').classList.add('open');
+    }
+
+    function closeShortcutsModal() {
+      document.getElementById('shortcuts-modal').classList.remove('open');
+    }
+
+    function switchSettingsTab(tabName) {
+      const genDiv = document.getElementById('settings-tab-general');
+      const scDiv = document.getElementById('settings-tab-shortcuts');
+      const btnGen = document.getElementById('btn-stab-general');
+      const btnSc = document.getElementById('btn-stab-shortcuts');
+      if (!genDiv || !scDiv) return;
+
+      if (tabName === 'shortcuts') {
+        renderShortcutsGrids();
+        genDiv.style.display = 'none';
+        scDiv.style.display = 'block';
+        btnGen.classList.remove('tab-selected');
+        btnSc.classList.add('tab-selected');
+      } else {
+        genDiv.style.display = 'block';
+        scDiv.style.display = 'none';
+        btnGen.classList.add('tab-selected');
+        btnSc.classList.remove('tab-selected');
+      }
+    }
+
     function openHelpModal() {
       document.getElementById('help-modal').classList.add('open');
     }
@@ -7561,6 +7828,7 @@
           if (isTyping && e.target.blur) e.target.blur();
           closeChangelogModal();
           closeHelpModal();
+          closeShortcutsModal();
           closeSettings();
           closePartyQrModal();
           closeFriendsCatalogModal();
@@ -7576,11 +7844,12 @@
 
         const openBackdrop = document.querySelector('.modal-backdrop.open');
         if (openBackdrop) {
-          if (e.key === '?' || e.key === 'h' || e.key === 'H') {
-            if (openBackdrop.id === 'help-modal') {
-              e.preventDefault();
-              closeHelpModal();
-            }
+          if (e.key === '?' && openBackdrop.id === 'help-modal') {
+            e.preventDefault();
+            closeHelpModal();
+          } else if ((e.key === 'k' || e.key === 'K' || e.key === 'κ' || e.key === 'Κ') && openBackdrop.id === 'shortcuts-modal') {
+            e.preventDefault();
+            closeShortcutsModal();
           }
           return;
         }
@@ -7681,6 +7950,13 @@
           case 'Η':
             e.preventDefault();
             toggleHistoryView();
+            break;
+          case 'k':
+          case 'K':
+          case 'κ':
+          case 'Κ':
+            e.preventDefault();
+            openShortcutsModal();
             break;
           case '?':
             e.preventDefault();
