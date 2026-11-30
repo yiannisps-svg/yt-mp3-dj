@@ -3,23 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>1Hand DJ</title>
+  <title>Single Hand DJ (S Hand DJ)</title>
 
   <!-- PWA Fullscreen / Standalone Support (Single-file inline manifest) -->
   <meta name="theme-color" content="#09090b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="1Hand DJ" />
+  <meta name="apple-mobile-web-app-title" content="S Hand DJ" />
   <link id="pwa-manifest" rel="manifest" />
   <script>
     (function () {
-      const iconSvg = "data:image/svg+xml," + encodeURIComponent(
-        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='#09090b'/><text x='50' y='68' font-size='56' text-anchor='middle'>🎧</text></svg>"
-      );
+      const iconSvg = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'>  <defs>    <linearGradient id='gSilver' x1='0' y1='0' x2='1' y2='1'>      <stop offset='0%' stop-color='%23ffffff'/>      <stop offset='100%' stop-color='%2394a3b8'/>    </linearGradient>    <linearGradient id='gBlue' x1='0' y1='0' x2='1' y2='1'>      <stop offset='0%' stop-color='%2338bdf8'/>      <stop offset='100%' stop-color='%232563eb'/>    </linearGradient>  </defs>  <rect width='120' height='120' rx='26' fill='%2309090b'/>  <!-- Vinyl Platter Base -->  <ellipse cx='54' cy='86' rx='40' ry='16' fill='%231e293b' stroke='url(%23gSilver)' stroke-width='3'/>  <ellipse cx='54' cy='86' rx='27' ry='10' fill='none' stroke='%2338bdf8' stroke-width='1.8' opacity='0.85'/>  <ellipse cx='54' cy='86' rx='10' ry='4' fill='%230f172a' stroke='%2394a3b8' stroke-width='1.5'/>  <!-- Stylus / Tonearm Base on Right -->  <rect x='84' y='74' width='14' height='10' rx='3' fill='url(%23gSilver)'/>  <path d='M90 76 L68 85 L58 88' fill='none' stroke='%23cbd5e1' stroke-width='2.6' stroke-linecap='round'/>  <!-- Stylized S-Hand & H Tonearm -->  <path d='M62 22 C44 20, 39 35, 52 42 C66 49, 64 62, 52 67 L44 82 M56 54 L42 66 M63 48 L70 61'        fill='none' stroke='url(%23gSilver)' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/>  <!-- D-arc & H monogram -->  <path d='M64 24 C92 24, 96 68, 72 73' fill='none' stroke='url(%23gSilver)' stroke-width='5.5' stroke-linecap='round'/>  <text x='74' y='55' font-family='Arial,sans-serif' font-weight='900' font-size='17' fill='url(%23gBlue)' text-anchor='middle'>H</text></svg>";
       const manifest = {
-        name: "1Hand DJ",
-        short_name: "1Hand DJ",
+        name: "Single Hand DJ",
+        short_name: "S Hand DJ",
         start_url: window.location.href.split('?')[0],
         display: "standalone",
         background_color: "#09090b",
@@ -293,8 +291,20 @@
     }
 
     .left-console-col,
-    .right-library-col {
+    .middle-playlists-col,
+    .right-search-col {
       min-width: 0;
+    }
+
+    @media (max-width: 440px) {
+      .brand-full { display: none; }
+      .brand-short { display: inline !important; }
+    }
+
+    @media (max-width: 819px) {
+      .left-console-col { order: 1; }
+      .right-search-col { order: 2; }
+      .middle-playlists-col { order: 3; }
     }
 
     /* Compact Video Monitor */
@@ -672,21 +682,35 @@
     }
 
     .mixer-actions {
-      display: grid;
-      grid-template-columns: 1.05fr 1.25fr 0.85fr;
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       margin-top: 10px;
     }
 
     .mixer-actions button {
-      padding: 8px 4px;
-      font-size: 0.8em;
+      flex: 1 1 auto;
+      padding: 8px 6px;
+      font-size: 0.78em;
+      min-width: 74px;
     }
 
     .btn-autodj.active {
       background: var(--accent-auto);
       color: #000;
       border-color: var(--accent-auto);
+    }
+
+    .btn-aidj {
+      border-color: #8b5cf6;
+      color: #ddd6fe;
+    }
+
+    .btn-aidj.active {
+      background: #7c3aed;
+      color: #ffffff;
+      border-color: #c4b5fd;
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.55);
     }
 
     .btn-radio.active {
@@ -1837,7 +1861,7 @@
     }
 
     /* =========================================================================
-       TABLET / PC RESPONSIVE MODE (Option A: 2 Columns — Decks Left, Lists Right)
+       TABLET / PC RESPONSIVE MODE (3 Columns on PC: Decks | Playlists/Tracks | Search)
        ========================================================================= */
     @media (min-width: 820px) {
       html, body {
@@ -1846,8 +1870,8 @@
       }
 
       body, body.scroll-strip-left {
-        max-width: 1380px;
-        padding: 12px 20px 10px 20px;
+        max-width: 1680px;
+        padding: 12px 18px 10px 18px;
         display: flex;
         flex-direction: column;
       }
@@ -1864,10 +1888,11 @@
         padding-bottom: 10px;
       }
 
+      /* Tablet (820px - 1179px): 2 columns (Decks + Middle/Right stacked) */
       .workspace-grid {
         display: grid;
-        grid-template-columns: 460px minmax(0, 1fr);
-        gap: 18px;
+        grid-template-columns: 420px minmax(0, 1fr);
+        gap: 16px;
         flex: 1;
         min-height: 0;
         overflow: hidden;
@@ -1875,19 +1900,21 @@
       }
 
       body.tablet-decks-right .workspace-grid {
-        grid-template-columns: minmax(0, 1fr) 460px;
+        grid-template-columns: minmax(0, 1fr) 420px;
       }
 
       body.tablet-decks-right .left-console-col {
         order: 2;
       }
 
-      body.tablet-decks-right .right-library-col {
+      body.tablet-decks-right .middle-playlists-col,
+      body.tablet-decks-right .right-search-col {
         order: 1;
       }
 
       .left-console-col,
-      .right-library-col {
+      .middle-playlists-col,
+      .right-search-col {
         height: 100%;
         min-height: 0;
         min-width: 0;
@@ -1898,12 +1925,14 @@
       }
 
       .left-console-col::-webkit-scrollbar,
-      .right-library-col::-webkit-scrollbar {
+      .middle-playlists-col::-webkit-scrollbar,
+      .right-search-col::-webkit-scrollbar {
         width: 6px;
       }
 
       .left-console-col::-webkit-scrollbar-thumb,
-      .right-library-col::-webkit-scrollbar-thumb {
+      .middle-playlists-col::-webkit-scrollbar-thumb,
+      .right-search-col::-webkit-scrollbar-thumb {
         background: rgba(161, 161, 170, 0.35);
         border-radius: 999px;
       }
@@ -1915,18 +1944,40 @@
       }
 
       .search-res-list {
-        max-height: 420px;
+        max-height: calc(100dvh - 300px);
       }
     }
 
-    @media (min-width: 1120px) {
+    /* PC Wide Mode (>= 1180px): 3 Columns
+       Col 1 (Left): Fixed 430px Decks & Mixer
+       Col 2 (Middle): Fixed-cap container (minmax(380px, 540px)) with full-width stretching track cards
+       Col 3 (Right): Fixed 410px Search & Tools */
+    @media (min-width: 1180px) {
       .workspace-grid {
-        grid-template-columns: 510px minmax(0, 1fr);
-        gap: 22px;
+        grid-template-columns: 430px minmax(380px, 540px) 410px;
+        justify-content: center;
+        gap: 18px;
       }
 
       body.tablet-decks-right .workspace-grid {
-        grid-template-columns: minmax(0, 1fr) 510px;
+        grid-template-columns: 410px minmax(380px, 540px) 430px;
+      }
+
+      body.tablet-decks-right .left-console-col {
+        order: 3;
+      }
+
+      body.tablet-decks-right .middle-playlists-col {
+        order: 2;
+      }
+
+      body.tablet-decks-right .right-search-col {
+        order: 1;
+      }
+
+      .middle-playlists-col .queue-list,
+      .middle-playlists-col .queue-item {
+        width: 100%;
       }
     }
   </style>
@@ -1954,7 +2005,7 @@
   <!-- PIN Lock Screen -->
   <div class="lock-screen" id="pin-lock-screen">
     <div class="lock-card">
-      <div class="lock-title">🔐 Κλείδωμα 1Hand DJ</div>
+      <div class="lock-title">🔐 Κλείδωμα S Hand DJ</div>
       <div class="lock-sub">Πληκτρολόγησε το PIN για είσοδο</div>
       <input type="password" inputmode="numeric" id="pin-unlock-input" maxlength="10" placeholder="••••"
         onkeydown="if(event.key==='Enter') unlockWithPin()" />
@@ -2117,7 +2168,7 @@
   <div class="modal-backdrop" id="changelog-modal" onclick="if(event.target===this) closeChangelogModal()">
     <div class="modal-card">
       <div class="modal-header">
-        <span>🆕 Τι νέο υπάρχει στο 1Hand DJ</span>
+        <span>🆕 Τι νέο υπάρχει στο Single Hand DJ</span>
         <button onclick="closeChangelogModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="changelog-body"></div>
@@ -2129,7 +2180,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης 1Hand DJ (v2.8.6)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.0)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2244,7 +2295,7 @@
   <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettings()">
     <div class="modal-card">
       <div class="modal-header">
-        <span>⚙️ 1Hand DJ Settings</span>
+        <span>⚙️ S Hand DJ Settings</span>
         <button onclick="closeSettings()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
 
@@ -2311,6 +2362,44 @@
         <button id="btn-toggle-tablet-decks-side" class="autostart-btn on" onclick="toggleTabletDecksSideSetting()" style="width:100%;">
           🖥️ Tablet/PC Layout: Decks Αριστερά
         </button>
+      </div>
+
+      <!-- 2b. AI DJ Agent (Master Toggle, Taste Learning, Gemini / GPT) -->
+      <div class="modal-section">
+        <div class="modal-section-title">🤖 AI DJ Agent (Προσωπικός Επιλογέας)</div>
+        <button id="btn-toggle-ai-feature" class="autostart-btn on" onclick="toggleAiFeatureMasterSetting()" style="width:100%; margin-bottom:10px;">
+          🧠 AI Mode: Ενεργό (Εμφάνιση κουμπιού AI DJ)
+        </button>
+
+        <div id="ai-settings-subpanel">
+          <div class="pin-status-row">
+            <span>Πάροχος AI:</span>
+            <select id="ai-provider-select" onchange="saveAiProviderSetting()" style="max-width:215px; min-height:36px; padding:4px 8px; font-size:0.85em;">
+              <option value="gemini" selected>✨ Google Gemini (Default)</option>
+              <option value="gpt">💬 OpenAI GPT</option>
+              <option value="local">📊 Μόνο Τοπικό Προφίλ (Χωρίς API)</option>
+            </select>
+          </div>
+          <div class="pin-status-row">
+            <span>AI API Key (Προσωπικό / keys.js):</span>
+            <span id="ai-api-status-label" class="pin-badge-off">Μη ορισμένο</span>
+          </div>
+          <div class="pin-controls-row">
+            <input type="password" id="ai-api-key-input" placeholder="Gemini ή GPT API Key..." autocomplete="off" />
+            <button class="btn-save-active" onclick="saveAiApiKeySetting()">💾 Save</button>
+          </div>
+          <div class="pin-controls-row" style="margin-top:6px;">
+            <input type="text" id="ai-mood-input" placeholder="Οδηγία κλίματος (π.χ. Ανεβαστικό ελληνικό πάρτι)..." onchange="saveAiMoodSetting()" />
+            <button onclick="saveAiMoodSetting()">🎯 OK</button>
+          </div>
+          <div class="drive-info-box" style="margin-top:8px; margin-bottom:8px; font-size:0.8em;">
+            <div id="ai-taste-summary">📊 Εκπαίδευση γούστου: 0 καταγεγραμμένα κομμάτια</div>
+          </div>
+          <div class="drive-actions-grid">
+            <button class="btn-aidj" onclick="closeSettings(); runAiGenerateQueue(5);">🧠 Πρότεινε 5 Κομμάτια</button>
+            <button class="btn-del" onclick="resetAiTasteProfile()">🗑️ Reset Προφίλ</button>
+          </div>
+        </div>
       </div>
 
       <!-- 3. YouTube & Last.fm API Keys + Default Similar Source -->
@@ -2412,7 +2501,9 @@
 
   <header>
     <div class="logo">
-      <span>🎧 1Hand DJ</span>
+      <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'>  <defs>    <linearGradient id='gSilver' x1='0' y1='0' x2='1' y2='1'>      <stop offset='0%' stop-color='%23ffffff'/>      <stop offset='100%' stop-color='%2394a3b8'/>    </linearGradient>    <linearGradient id='gBlue' x1='0' y1='0' x2='1' y2='1'>      <stop offset='0%' stop-color='%2338bdf8'/>      <stop offset='100%' stop-color='%232563eb'/>    </linearGradient>  </defs>  <rect width='120' height='120' rx='26' fill='%2309090b'/>  <!-- Vinyl Platter Base -->  <ellipse cx='54' cy='86' rx='40' ry='16' fill='%231e293b' stroke='url(%23gSilver)' stroke-width='3'/>  <ellipse cx='54' cy='86' rx='27' ry='10' fill='none' stroke='%2338bdf8' stroke-width='1.8' opacity='0.85'/>  <ellipse cx='54' cy='86' rx='10' ry='4' fill='%230f172a' stroke='%2394a3b8' stroke-width='1.5'/>  <!-- Stylus / Tonearm Base on Right -->  <rect x='84' y='74' width='14' height='10' rx='3' fill='url(%23gSilver)'/>  <path d='M90 76 L68 85 L58 88' fill='none' stroke='%23cbd5e1' stroke-width='2.6' stroke-linecap='round'/>  <!-- Stylized S-Hand & H Tonearm -->  <path d='M62 22 C44 20, 39 35, 52 42 C66 49, 64 62, 52 67 L44 82 M56 54 L42 66 M63 48 L70 61'        fill='none' stroke='url(%23gSilver)' stroke-width='6.5' stroke-linecap='round' stroke-linejoin='round'/>  <!-- D-arc & H monogram -->  <path d='M64 24 C92 24, 96 68, 72 73' fill='none' stroke='url(%23gSilver)' stroke-width='5.5' stroke-linecap='round'/>  <text x='74' y='55' font-family='Arial,sans-serif' font-weight='900' font-size='17' fill='url(%23gBlue)' text-anchor='middle'>H</text></svg>" alt="S Hand DJ" style="width:30px; height:30px; border-radius:7px; flex-shrink:0;" />
+      <span class="brand-full">Single Hand DJ</span>
+      <span class="brand-short" style="display:none;">S Hand DJ</span>
       <span class="drive-pill" id="header-drive-pill" onclick="openSettings()" title="Κατάσταση Google Drive">☁️ Offline</span>
     </div>
     <div class="header-controls">
@@ -2538,14 +2629,59 @@
         <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
         <div class="mixer-actions">
           <button class="btn-autodj" id="btn-autodj" onclick="toggleAutoDJ()">🤖 Auto-DJ: OFF</button>
-          <button class="btn-radio" id="btn-radio-mode" onclick="toggleRadioMode()" disabled title="Ενεργοποιείται όταν το Auto-DJ είναι ON">✨ Auto-Similar: OFF</button>
+          <button class="btn-aidj" id="btn-aidj-mode" onclick="toggleAiDjMode()" title="Έξυπνος AI DJ Agent βάσει των προτιμήσεών σου">🧠 AI DJ: OFF</button>
+          <button class="btn-radio" id="btn-radio-mode" onclick="toggleRadioMode()" disabled title="Ενεργοποιείται όταν το Auto-DJ είναι ON">✨ Similar: OFF</button>
           <button onclick="triggerAutoTransition()">⏭️ Mix</button>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT COLUMN: SEARCH, PLAYLISTS & QUEUE -->
-    <div class="right-library-col">
+    <!-- MIDDLE COLUMN (PC Col 2): PLAYLISTS & TRACKS -->
+    <div class="middle-playlists-col">
+      <!-- PLAYLIST MANAGER -->
+      <div class="playlist-panel">
+        <div class="playlist-title-bar">
+          <span>PLAYLISTS</span>
+          <span class="active-pl-badge" id="active-pl-label">Πρόχειρη Λίστα</span>
+        </div>
+        <div class="playlist-row">
+          <select id="saved-playlists" onchange="loadSavedPlaylist(this.value)">
+            <option value="">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</option>
+          </select>
+        </div>
+        <div class="playlist-btns">
+          <button class="btn-save-active" id="btn-update-pl" onclick="updateActivePlaylist()" style="display:none;">💾 Save</button>
+          <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
+          <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
+          <button class="btn-drive" id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
+          <button onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
+          <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
+          <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
+        </div>
+      </div>
+
+      <!-- QUEUE / HISTORY LIST -->
+      <div class="section-header">
+        <span id="list-section-title">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span>
+        <div class="header-mini-btns">
+          <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
+          <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
+          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων">🔄</button>
+          <button onclick="clearCurrentList()">Καθαρισμός</button>
+        </div>
+      </div>
+
+      <!-- In-List Search Filter -->
+      <div class="list-filter-row">
+        <input type="text" id="list-filter-input" placeholder="🔎 Αναζήτηση στη λίστα..." oninput="onListFilterInput()" />
+        <button id="btn-clear-filter" onclick="clearListFilter()" title="Καθαρισμός φίλτρου">✕</button>
+      </div>
+
+      <ul class="queue-list" id="queue-list"></ul>
+    </div>
+
+    <!-- RIGHT COLUMN (PC Col 3): SEARCH, URL/PLAYLIST IMPORT, BULK & MP3 -->
+    <div class="right-search-col">
       <!-- SEARCH & ADD TRACKS / RADIO STATIONS -->
       <div class="add-box">
         <!-- Mode Tabs: YouTube vs Radio Stations -->
@@ -2593,47 +2729,6 @@
           </div>
         </div>
       </div>
-
-      <!-- PLAYLIST MANAGER -->
-      <div class="playlist-panel">
-        <div class="playlist-title-bar">
-          <span>PLAYLISTS</span>
-          <span class="active-pl-badge" id="active-pl-label">Πρόχειρη Λίστα</span>
-        </div>
-        <div class="playlist-row">
-          <select id="saved-playlists" onchange="loadSavedPlaylist(this.value)">
-            <option value="">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</option>
-          </select>
-        </div>
-        <div class="playlist-btns">
-          <button class="btn-save-active" id="btn-update-pl" onclick="updateActivePlaylist()" style="display:none;">💾 Save</button>
-          <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
-          <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
-          <button class="btn-drive" id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
-          <button onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
-          <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
-          <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
-        </div>
-      </div>
-
-      <!-- QUEUE / HISTORY LIST -->
-      <div class="section-header">
-        <span id="list-section-title">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span>
-        <div class="header-mini-btns">
-          <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
-          <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
-          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων">🔄</button>
-          <button onclick="clearCurrentList()">Καθαρισμός</button>
-        </div>
-      </div>
-
-      <!-- In-List Search Filter -->
-      <div class="list-filter-row">
-        <input type="text" id="list-filter-input" placeholder="🔎 Αναζήτηση στη λίστα..." oninput="onListFilterInput()" />
-        <button id="btn-clear-filter" onclick="clearListFilter()" title="Καθαρισμός φίλτρου">✕</button>
-      </div>
-
-      <ul class="queue-list" id="queue-list"></ul>
     </div>
   </div>
 
@@ -2651,7 +2746,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.8.6';
+    const APP_VERSION = 'v2.9.0';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -3368,7 +3463,7 @@
         }
 
         const savedMeta = await uploadJsonToDriveFile(driveSyncFileId, DRIVE_SYNC_FILENAME, folderId, {
-          app: '1Hand DJ',
+          app: 'Single Hand DJ',
           version: APP_VERSION,
           updatedAt: new Date().toISOString(),
           playlists: savedPlaylists,
@@ -3717,7 +3812,7 @@
       }));
 
       const sharePayload = {
-        app: '1Hand DJ Shared Playlist',
+        app: 'Single Hand DJ Shared Playlist',
         name: activePl.name,
         sharedAt: new Date().toISOString(),
         items: cleanItems
@@ -3758,8 +3853,8 @@
       if (navigator.share) {
         try {
           await navigator.share({
-            title: `1Hand DJ Playlist: ${activePl.name}`,
-            text: `Άκουσε τη λίστα "${activePl.name}" (${cleanItems.length} κομμάτια) στο 1Hand DJ:`,
+            title: `Single Hand DJ Playlist: ${activePl.name}`,
+            text: `Άκουσε τη λίστα "${activePl.name}" (${cleanItems.length} κομμάτια) στο Single Hand DJ:`,
             url: shareUrl
           });
           return;
@@ -4318,6 +4413,7 @@
     function recordToHistory(track) {
       if (!track || !track.uri) return;
       markTrackAsRecentlyPlayed(track);
+      recordAiTasteSignal(track, 1);
       const src = track.source || 'youtube';
       const existingIdx = ytHistory.findIndex(h => h.uri === track.uri && (h.source || 'youtube') === src);
       const entry = {
@@ -5153,6 +5249,7 @@
       const targetIdx = firstUnplayedIdx === -1 ? 0 : firstUnplayedIdx;
       queue.splice(targetIdx, 0, track);
 
+      recordAiTasteSignal(track, 2);
       saveQueueAndSyncPlaylist();
       renderQueue();
       showToast(`⏭️ Επόμενο στη σειρά: ${track.title}`);
@@ -5370,6 +5467,8 @@
       sliderHoldProtectionEnabled = !sliderHoldProtectionEnabled;
       localStorage.setItem('dj_slider_hold_protection', sliderHoldProtectionEnabled ? '1' : '0');
       applySliderHoldProtectionUI();
+    refreshAiSettingsUI();
+      refreshAiSettingsUI();
       showToast(sliderHoldProtectionEnabled
         ? '🔒 Ενεργή η καθυστέρηση 2s στις μπάρες όταν παίζει Deck'
         : '⚡ Άμεσος χειρισμός μπάρων χωρίς καθυστέρηση 2s');
@@ -5405,6 +5504,8 @@
       localStorage.setItem('dj_show_deck_vols', showDeckVolumeSliders ? '1' : '0');
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
+    refreshAiSettingsUI();
+      refreshAiSettingsUI();
       showToast(showDeckVolumeSliders ? '🔊 Deck Volume Sliders: Εμφανή' : '🔒 Deck Volume Sliders κρυφά (Ένταση 100%)');
     }
 
@@ -5493,7 +5594,7 @@
       if (unlockInput.value.trim() === savedPin) {
         document.getElementById('pin-lock-screen').classList.remove('locked');
         unlockInput.value = '';
-        showToast('🔓 Καλώς ήρθες στο 1Hand DJ');
+        showToast('🔓 Καλώς ήρθες στο Single Hand DJ');
         checkAndShowWhatsNewChangelog();
       } else {
         unlockInput.value = '';
@@ -5508,6 +5609,8 @@
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
+    refreshAiSettingsUI();
+      refreshAiSettingsUI();
       applyScrollStripSideUI();
       applyTabletDecksSideUI();
       refreshYouTubeApiKeyUI();
@@ -6424,6 +6527,335 @@
       decks.B.audioEl.volume = finalB / 100;
     }
 
+
+    // =========================================================================
+    // AI DJ AGENT (MASTER TOGGLE, LOCAL TASTE LEARNING, GEMINI / GPT / LOCAL)
+    // =========================================================================
+    let aiFeatureMasterEnabled = localStorage.getItem('dj_ai_master_enabled') !== '0';
+    let aiDjActive = false;
+    let aiProvider = localStorage.getItem('dj_ai_provider') || 'gemini'; // 'gemini' | 'gpt' | 'local'
+    let customAiApiKey = localStorage.getItem('dj_ai_api_key') || '';
+    let aiMoodPrompt = localStorage.getItem('dj_ai_mood') || '';
+
+    function getEffectiveAiApiKey() {
+      if (customAiApiKey && customAiApiKey.trim().length > 8) return customAiApiKey.trim();
+      if (aiProvider === 'gemini' && typeof window.DJ_DEFAULT_GEMINI_KEY === 'string' && window.DJ_DEFAULT_GEMINI_KEY.trim().length > 8 && !window.DJ_DEFAULT_GEMINI_KEY.includes('PUT_')) {
+        return window.DJ_DEFAULT_GEMINI_KEY.trim();
+      }
+      if (aiProvider === 'gpt' && typeof window.DJ_DEFAULT_GPT_KEY === 'string' && window.DJ_DEFAULT_GPT_KEY.trim().length > 8 && !window.DJ_DEFAULT_GPT_KEY.includes('PUT_')) {
+        return window.DJ_DEFAULT_GPT_KEY.trim();
+      }
+      return '';
+    }
+
+    function getAiTasteProfile() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('dj_ai_taste_profile') || '{}');
+        return {
+          artists: raw.artists && typeof raw.artists === 'object' ? raw.artists : {},
+          likedTitles: Array.isArray(raw.likedTitles) ? raw.likedTitles : [],
+          skippedTitles: Array.isArray(raw.skippedTitles) ? raw.skippedTitles : [],
+          totalSignals: Number(raw.totalSignals || 0)
+        };
+      } catch (e) {
+        return { artists: {}, likedTitles: [], skippedTitles: [], totalSignals: 0 };
+      }
+    }
+
+    function saveAiTasteProfile(prof) {
+      localStorage.setItem('dj_ai_taste_profile', JSON.stringify(prof));
+      refreshAiSettingsUI();
+    }
+
+    function recordAiTasteSignal(track, weight = 1) {
+      if (!aiFeatureMasterEnabled || !track || track.source === 'radio' || !track.title) return;
+      const prof = getAiTasteProfile();
+      const cleaned = cleanTrackTitleForQuery(track.title);
+      if (!cleaned || cleaned.length < 3) return;
+
+      const parsed = extractArtistAndSong(track.title);
+      const artistDisplay = parsed.artist
+        ? cleaned.split(/\s[-–—]\s/)[0].trim()
+        : '';
+
+      if (artistDisplay && artistDisplay.length >= 2) {
+        const key = artistDisplay.slice(0, 40);
+        prof.artists[key] = Math.max(-5, Math.min(25, (prof.artists[key] || 0) + weight));
+      }
+
+      if (weight > 0) {
+        prof.likedTitles = [cleaned, ...prof.likedTitles.filter(t => t !== cleaned)].slice(0, 40);
+      } else if (weight < 0) {
+        prof.skippedTitles = [cleaned, ...prof.skippedTitles.filter(t => t !== cleaned)].slice(0, 25);
+      }
+
+      prof.totalSignals = (prof.totalSignals || 0) + 1;
+      saveAiTasteProfile(prof);
+    }
+
+    function resetAiTasteProfile() {
+      if (!confirm('Να διαγραφεί το ιστορικό προτιμήσεων που έχει μάθει ο AI DJ;')) return;
+      localStorage.removeItem('dj_ai_taste_profile');
+      refreshAiSettingsUI();
+      showToast('🗑️ Το προφίλ προτιμήσεων AI μηδενίστηκε');
+    }
+
+    function refreshAiSettingsUI() {
+      const masterBtn = document.getElementById('btn-toggle-ai-feature');
+      const subPanel = document.getElementById('ai-settings-subpanel');
+      const mixerAiBtn = document.getElementById('btn-aidj-mode');
+
+      if (masterBtn) {
+        masterBtn.textContent = aiFeatureMasterEnabled
+          ? '🧠 AI Mode: Ενεργό (Εμφάνιση κουμπιού AI DJ)'
+          : '🚫 AI Mode: Απενεργοποιημένο τελείως';
+        masterBtn.classList.toggle('on', aiFeatureMasterEnabled);
+        masterBtn.classList.toggle('off', !aiFeatureMasterEnabled);
+      }
+      if (subPanel) {
+        subPanel.style.display = aiFeatureMasterEnabled ? 'block' : 'none';
+      }
+      if (mixerAiBtn) {
+        mixerAiBtn.style.display = aiFeatureMasterEnabled ? 'inline-flex' : 'none';
+        mixerAiBtn.textContent = aiDjActive ? '🧠 AI DJ: ON' : '🧠 AI DJ: OFF';
+        mixerAiBtn.classList.toggle('active', aiDjActive && aiFeatureMasterEnabled);
+      }
+
+      const provSel = document.getElementById('ai-provider-select');
+      if (provSel) provSel.value = aiProvider;
+
+      const keyLabel = document.getElementById('ai-api-status-label');
+      const keyInp = document.getElementById('ai-api-key-input');
+      const effKey = getEffectiveAiApiKey();
+      if (keyLabel && keyInp) {
+        if (customAiApiKey) {
+          keyLabel.textContent = `Προσωπικό (•••${customAiApiKey.slice(-4)})`;
+          keyLabel.className = 'pin-badge-on';
+          keyInp.value = customAiApiKey;
+        } else if (effKey) {
+          keyLabel.textContent = `Από keys.js (•••${effKey.slice(-4)})`;
+          keyLabel.className = 'pin-badge-on';
+          keyInp.value = '';
+        } else {
+          keyLabel.textContent = aiProvider === 'local' ? 'Δεν απαιτείται' : 'Μη ορισμένο';
+          keyLabel.className = 'pin-badge-off';
+          keyInp.value = '';
+        }
+      }
+
+      const moodInp = document.getElementById('ai-mood-input');
+      if (moodInp && document.activeElement !== moodInp) {
+        moodInp.value = aiMoodPrompt;
+      }
+
+      const tasteEl = document.getElementById('ai-taste-summary');
+      if (tasteEl) {
+        const prof = getAiTasteProfile();
+        const topArtists = Object.entries(prof.artists)
+          .filter(([, sc]) => sc > 0)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 4)
+          .map(([name]) => name);
+        const topTxt = topArtists.length > 0 ? ` • Top: ${topArtists.join(', ')}` : '';
+        tasteEl.textContent = `📊 Εκπαίδευση γούστου: ${prof.totalSignals} σήματα${topTxt}`;
+      }
+    }
+
+    function toggleAiFeatureMasterSetting() {
+      aiFeatureMasterEnabled = !aiFeatureMasterEnabled;
+      localStorage.setItem('dj_ai_master_enabled', aiFeatureMasterEnabled ? '1' : '0');
+      if (!aiFeatureMasterEnabled) {
+        aiDjActive = false;
+      }
+      refreshAiSettingsUI();
+      showToast(aiFeatureMasterEnabled
+        ? '🧠 AI Mode ενεργοποιήθηκε (Last.fm & όλα τα υπόλοιπα λειτουργούν κανονικά)'
+        : '🚫 AI Mode απενεργοποιήθηκε τελείως (Last.fm & Similar λειτουργούν κανονικά)');
+    }
+
+    function saveAiProviderSetting() {
+      const sel = document.getElementById('ai-provider-select');
+      if (!sel) return;
+      aiProvider = sel.value;
+      localStorage.setItem('dj_ai_provider', aiProvider);
+      refreshAiSettingsUI();
+      showToast(`🧠 Πάροχος AI: ${aiProvider.toUpperCase()}`);
+    }
+
+    function saveAiApiKeySetting() {
+      const val = document.getElementById('ai-api-key-input').value.trim();
+      customAiApiKey = val;
+      if (customAiApiKey) {
+        localStorage.setItem('dj_ai_api_key', customAiApiKey);
+        showToast('🔑 Αποθηκεύτηκε το AI API Key!');
+      } else {
+        localStorage.removeItem('dj_ai_api_key');
+        showToast('🗑️ Αφαιρέθηκε το προσωπικό AI API Key');
+      }
+      refreshAiSettingsUI();
+    }
+
+    function saveAiMoodSetting() {
+      const inp = document.getElementById('ai-mood-input');
+      if (!inp) return;
+      aiMoodPrompt = inp.value.trim();
+      localStorage.setItem('dj_ai_mood', aiMoodPrompt);
+      if (aiMoodPrompt) showToast(`🎯 Οδηγία AI DJ: "${aiMoodPrompt}"`);
+    }
+
+    async function toggleAiDjMode() {
+      if (!aiFeatureMasterEnabled) return;
+      aiDjActive = !aiDjActive;
+      if (aiDjActive && radioMode) {
+        radioMode = false;
+        const rBtn = document.getElementById('btn-radio-mode');
+        if (rBtn) {
+          rBtn.textContent = '✨ Similar: OFF';
+          rBtn.classList.remove('active');
+        }
+      }
+      refreshAiSettingsUI();
+
+      if (aiDjActive) {
+        showToast('🧠 AI DJ ON: Διαλέγει & μιξάρει κομμάτια βάσει των προτιμήσεών σου');
+        if (!autoDJ) {
+          await toggleAutoDJ();
+        } else {
+          const activeId = crossfadeValue < 50 ? 'A' : 'B';
+          const standbyId = activeId === 'A' ? 'B' : 'A';
+          if (!decks[standbyId].playing) {
+            await prepareNextAutoDJTrackForDeck(standbyId, false);
+          }
+        }
+      } else {
+        showToast('🧠 AI DJ OFF');
+      }
+    }
+
+    async function askAiForTrackQueries(count = 5, seedTrack = null) {
+      const prof = getAiTasteProfile();
+      const topArtists = Object.entries(prof.artists)
+        .filter(([, sc]) => sc > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([name]) => name);
+      const recentNames = getRecentPlayedEntries().slice(-15).map(e => e.normTitle).filter(Boolean);
+      const seedTitle = seedTrack ? cleanTrackTitleForQuery(seedTrack.title) : '';
+
+      const promptText = [
+        `You are an expert live DJ assistant. Suggest exactly ${count} real, popular songs (Artist - Song Title) to play next.`,
+        seedTitle ? `Currently playing: "${seedTitle}".` : '',
+        aiMoodPrompt ? `DJ Mood / Direction: "${aiMoodPrompt}".` : '',
+        topArtists.length ? `User's favorite artists from past choices: ${topArtists.join(', ')}.` : '',
+        prof.likedTitles.length ? `Recently liked tracks: ${prof.likedTitles.slice(0, 8).join(' | ')}.` : '',
+        prof.skippedTitles.length ? `Avoid style of skipped tracks: ${prof.skippedTitles.slice(0, 5).join(' | ')}.` : '',
+        recentNames.length ? `Do NOT repeat any of these recently played tracks: ${recentNames.join(', ')}.` : '',
+        `Return ONLY a raw JSON array of strings like ["Artist - Song 1", "Artist - Song 2"] with no markdown or extra text.`
+      ].filter(Boolean).join('
+');
+
+      const apiKey = getEffectiveAiApiKey();
+      if (aiProvider === 'gemini' && apiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.85 }
+          })
+        });
+        const data = await res.json();
+        const rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (Array.isArray(parsed)) return parsed.filter(s => typeof s === 'string' && s.trim().length > 3);
+        }
+      } else if (aiProvider === 'gpt' && apiKey) {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: [{ role: 'user', content: promptText }],
+            temperature: 0.85
+          })
+        });
+        const data = await res.json();
+        const rawOut = data?.choices?.[0]?.message?.content || '';
+        const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (Array.isArray(parsed)) return parsed.filter(s => typeof s === 'string' && s.trim().length > 3);
+        }
+      }
+
+      // Local Taste Profile Fallback (no external AI API required)
+      const fallbackSeeds = [];
+      if (aiMoodPrompt) fallbackSeeds.push(aiMoodPrompt);
+      if (topArtists.length > 0) {
+        const pickArtist = topArtists[Math.floor(Math.random() * topArtists.length)];
+        fallbackSeeds.push(`${pickArtist} mix`);
+      }
+      if (seedTitle) fallbackSeeds.push(seedTitle);
+      return fallbackSeeds;
+    }
+
+    async function fetchAiRecommendedTracks(count = 5, seedTrack = null) {
+      if (!ensureYouTubeApiKey(true)) return [];
+      const queries = await askAiForTrackQueries(count, seedTrack);
+      const results = [];
+      const usedUris = new Set(queue.map(q => q.uri));
+      if (seedTrack?.uri) usedUris.add(seedTrack.uri);
+
+      for (const q of queries) {
+        if (results.length >= count) break;
+        try {
+          const pool = await searchAndEnrichYouTubePool(q, seedTrack?.uri || null, 5);
+          const pick = pool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title));
+          if (pick) {
+            usedUris.add(pick.uri);
+            results.push(buildTrackFromSearchResult(pick));
+          }
+        } catch (e) {}
+      }
+
+      if (results.length === 0 && seedTrack) {
+        const sim = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 20, true);
+        sim.slice(0, count).forEach(s => {
+          if (!usedUris.has(s.uri)) {
+            usedUris.add(s.uri);
+            results.push(buildTrackFromSearchResult(s));
+          }
+        });
+      }
+      return results;
+    }
+
+    async function runAiGenerateQueue(count = 5) {
+      if (!aiFeatureMasterEnabled) {
+        showToast('🚫 Το AI Mode είναι απενεργοποιημένο στα Settings');
+        return;
+      }
+      if (!ensureYouTubeApiKey()) return;
+      showToast(`🧠 AI DJ (${aiProvider.toUpperCase()}): Επιλογή ${count} κομματιών...`);
+      const seed = getSeedTrackForSimilar('A');
+      const tracks = await fetchAiRecommendedTracks(count, seed);
+      if (tracks.length === 0) {
+        showToast('⚠️ Δεν βρέθηκαν νέες προτάσεις AI');
+        return;
+      }
+      if (viewingHistory) toggleHistoryView(false);
+      queue.push(...tracks);
+      saveQueueAndSyncPlaylist();
+      renderQueue();
+      showToast(`🧠 Προστέθηκαν ${tracks.length} κομμάτια από τον AI DJ!`);
+    }
+
     // --- AUTO-DJ, AUTO-SIMILAR & AUTO-FILL ENGINE ---
     function getSeedTrackForSimilar(preferredDeckId) {
       const otherId = preferredDeckId === 'A' ? 'B' : 'A';
@@ -6473,6 +6905,16 @@
     }
 
     async function prepareNextAutoDJTrackForDeck(targetDeckId, autoPlay) {
+      if (autoDJ && aiFeatureMasterEnabled && aiDjActive) {
+        const seed = getSeedTrackForSimilar(targetDeckId);
+        const aiTracks = await fetchAiRecommendedTracks(1, seed);
+        if (aiTracks.length > 0) {
+          await loadTrackToDeck(targetDeckId, aiTracks[0], autoPlay);
+          showToast(`🧠 AI DJ: ${aiTracks[0].title}`);
+          return true;
+        }
+      }
+
       if (autoDJ && radioMode) {
         const seed = getSeedTrackForSimilar(targetDeckId);
         const radioTrack = await fetchOneRadioTrack(seed);
@@ -6512,6 +6954,7 @@
       btn.classList.toggle('active', radioMode);
 
       if (radioMode) {
+        if (aiDjActive) { aiDjActive = false; refreshAiSettingsUI(); }
         showToast('✨ Auto-Similar ON: Παίζει συνεχώς δημοφιλή παρόμοια εκτός λίστας');
         const activeId = crossfadeValue < 50 ? 'A' : 'B';
         const standbyId = activeId === 'A' ? 'B' : 'A';
@@ -6570,6 +7013,9 @@
       const fromId = crossfadeValue < 50 ? 'A' : 'B';
       const toId = fromId === 'A' ? 'B' : 'A';
 
+      if (decks[fromId].track && decks[fromId].playing && decks[fromId].currentTime > 3 && decks[fromId].currentTime < 25) {
+        recordAiTasteSignal(decks[fromId].track, -1);
+      }
       if (!decks[toId].track) {
         const loaded = await prepareNextAutoDJTrackForDeck(toId, false);
         if (!loaded) { showToast('Δεν υπάρχει άλλο διαθέσιμο τραγούδι'); return; }
@@ -7490,6 +7936,10 @@
         deckAutoStartB: deckAutoStart.B,
         showDeckVolumeSliders,
         sliderHoldProtectionEnabled,
+        aiFeatureMasterEnabled,
+        aiProvider,
+        aiApiKey: customAiApiKey,
+        aiMoodPrompt,
         startupPin: savedPin,
         youtubeApiKey: customYoutubeApiKey,
         lastFmApiKey: customLastFmApiKey,
@@ -7535,6 +7985,23 @@
         sliderHoldProtectionEnabled = s.sliderHoldProtectionEnabled;
         localStorage.setItem('dj_slider_hold_protection', sliderHoldProtectionEnabled ? '1' : '0');
       }
+      if (typeof s.aiFeatureMasterEnabled === 'boolean') {
+        aiFeatureMasterEnabled = s.aiFeatureMasterEnabled;
+        localStorage.setItem('dj_ai_master_enabled', aiFeatureMasterEnabled ? '1' : '0');
+        if (!aiFeatureMasterEnabled) aiDjActive = false;
+      }
+      if (s.aiProvider === 'gemini' || s.aiProvider === 'gpt' || s.aiProvider === 'local') {
+        aiProvider = s.aiProvider;
+        localStorage.setItem('dj_ai_provider', aiProvider);
+      }
+      if (typeof s.aiApiKey === 'string' && s.aiApiKey.trim()) {
+        customAiApiKey = s.aiApiKey.trim();
+        localStorage.setItem('dj_ai_api_key', customAiApiKey);
+      }
+      if (typeof s.aiMoodPrompt === 'string') {
+        aiMoodPrompt = s.aiMoodPrompt;
+        localStorage.setItem('dj_ai_mood', aiMoodPrompt);
+      }
       if (typeof s.startupPin === 'string') {
         savedPin = s.startupPin;
         if (savedPin) localStorage.setItem('dj_startup_pin', savedPin);
@@ -7564,6 +8031,8 @@
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
+    refreshAiSettingsUI();
+      refreshAiSettingsUI();
       refreshPinUI();
       refreshYouTubeApiKeyUI();
       return true;
@@ -7579,7 +8048,7 @@
       }
 
       const dataToExport = {
-        app: '1Hand DJ',
+        app: 'Single Hand DJ',
         version: APP_VERSION,
         exportedAt: new Date().toISOString()
       };
@@ -7601,7 +8070,7 @@
       const suffix = (incPlaylists && incSettings) ? 'full' : (incPlaylists ? 'playlists' : 'settings');
       const a = document.createElement('a');
       a.href = url;
-      a.download = `1hand-dj-${suffix}-${dateStr}.json`;
+      a.download = `s-hand-dj-${suffix}-${dateStr}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -7736,14 +8205,24 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.8.6';
+    const CURRENT_RELEASE_TAG = 'v2.9.0';
     const RELEASE_NOTES = [
       {
-        version: 'v2.8.6',
+        version: 'v2.9.0',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
         items: [
-          '⚙️ Νέα ρύθμιση στα Settings για ενεργοποίηση/απενεργοποίηση της καθυστέρησης 2s στις μπάρες (Seek & Volume) όταν παίζει ένα Deck, ώστε στο PC να σύρεται άμεσα η ένταση και η κύλιση.'
+          '🎧 Νέο όνομα & λογότυπο: Single Hand DJ (S Hand DJ).',
+          '🖥️ Νέα διάταξη 3 στηλών σε PC Mode: Αριστερά τα Decks & Mixer (σταθερό πλάτος), στη μέση οι Playlists & τα τραγούδια (σταθερό πλαίσιο, ελαστικό άπλωμα καρτών), δεξιά η Αναζήτηση & τα εργαλεία (σταθερό πλάτος).',
+          '🧠 Νέος AI DJ Agent δίπλα στο Auto-DJ: εκπαιδεύεται τοπικά από τις επιλογές σου, συνεργάζεται με Gemini / GPT (ή τοπικό προφίλ) και διαθέτει ρύθμιση πλήρους απενεργοποίησης στα Settings (χωρίς να επηρεάζει Last.fm & Similar).'
+        ]
+      },
+      {
+        version: 'v2.8.6',
+        date: 'Προηγούμενη',
+        latest: false,
+        items: [
+          '⚙️ Ρύθμιση στα Settings για ενεργοποίηση/απενεργοποίηση της καθυστέρησης 2s στις μπάρες (Seek & Volume) όταν παίζει ένα Deck.'
         ]
       },
       {
@@ -8073,6 +8552,7 @@
     refreshDeckAutoStartUI();
     applyDeckVolumeSlidersVisibility();
     applySliderHoldProtectionUI();
+    refreshAiSettingsUI();
     applyScrollStripSideUI();
     applyTabletDecksSideUI();
     refreshYouTubeApiKeyUI();
