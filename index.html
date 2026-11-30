@@ -2125,54 +2125,83 @@
     </div>
   </div>
 
-  <!-- Built-in Simple Help Guide & PC Shortcuts Modal -->
+  <!-- Built-in Comprehensive Help Guide & PC Shortcuts Modal -->
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
-    <div class="modal-card" style="max-width:540px;">
+    <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Οδηγός Χρήσης & Συντομεύσεις (v2.8.4)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης 1Hand DJ (v2.8.6)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
         <div class="help-sec">
-          <div class="help-sec-title">1. Decks & Crossfader (Μίξη 2 κομματιών)</div>
+          <div class="help-sec-title">1. Decks, Προστασία 2s & Σημεία Cue (In / Out)</div>
           <ul>
-            <li>Φόρτωσε τραγούδια στα <strong>Deck A</strong> και <strong>Deck B</strong> από την αναζήτηση ή τη λίστα (<strong>→ Deck A</strong> / <strong>→ Deck B</strong>).</li>
-            <li>Με τον <strong>Crossfader</strong> περνάς ομαλά τον ήχο από το A στο B. Πατώντας <strong>⏭️ Mix</strong> η αλλαγή γίνεται αυτόματα.</li>
-            <li><strong>Προστασία 2 δευτερολέπτων:</strong> Όσο ένα Deck παίζει, οι μπάρες προόδου και έντασης είναι κλειδωμένες για να μην πατιούνται κατά λάθος. Κράτα πατημένη την μπάρα για <strong>2 δευτερόλεπτα</strong> (μέχρι να μεγαλώσει και να πρασινίσει ο κύκλος) για να τη σύρεις.</li>
+            <li><strong>Φόρτωση στα Decks:</strong> Πάτα <strong>→ Deck A</strong> ή <strong>→ Deck B</strong> σε οποιοδήποτε κομμάτι. Στα ⚙️ Settings μπορείς να ορίσεις ανά Deck αν θα ξεκινά αυτόματα (<em>Auto-Start ON</em>) ή αν θα περιμένει να πατήσεις εσύ Play (<em>Auto-Start OFF</em> — τότε το κουμπί Play αναβοσβήνει).</li>
+            <li><strong>Προστασία 2 δευτερολέπτων στις μπάρες:</strong> Όσο ένα Deck παίζει, οι μπάρες προόδου (Seek) και έντασης (Volume) του συγκεκριμένου Deck κλειδώνουν για να μην πατιούνται κατά λάθος. Κράτα πατημένο το δάχτυλο πάνω στην μπάρα για <strong>2 δευτερόλεπτα</strong> — ο δείκτης μεγαλώνει σε κύκλο <code>46px</code> και μόλις πρασινίσει τη σέρνεις ελεύθερα. Όταν το Deck είναι σταματημένο, οι μπάρες κινούνται ακαριαία.</li>
+            <li><strong>📍 Cue In (Αρχή κομματιού):</strong> Όταν ένα τραγούδι έχει μεγάλο intro ή ομιλία στην αρχή, πήγαινε στο σημείο που θέλεις να ξεκινά και πάτα <strong>📍 In</strong>. Αποθηκεύεται μόνιμα στη λίστα σου (με ένδειξη <code>✂️</code>) και την επόμενη φορά θα ξεκινήσει κατευθείαν από εκεί.</li>
+            <li><strong>🏁 Cue Out (Τέλος / Σημείο αλλαγής):</strong> Πάτα <strong>🏁 Out</strong> στο σημείο που θέλεις να τελειώνει το κομμάτι (π.χ. πριν από μεγάλο outro). Όταν το <strong>Auto-DJ</strong> είναι ενεργό, η αυτόματη μίξη θα ξεκινήσει ακριβώς πριν από το <em>Cue Out</em> αντί για το πραγματικό τέλος του βίντεο! Με <strong>✕</strong> καθαρίζεις τα Cue.</li>
+            <li><strong>🔎 Βρες άλλο:</strong> Αν ένα βίντεο YouTube έχει περιορισμό αναπαραγωγής (🔒), εμφανίζεται κουμπί <strong>🔎 Βρες άλλο</strong> για να βρεις αμέσως εναλλακτική έκδοση του ίδιου τραγουδιού.</li>
           </ul>
         </div>
 
         <div class="help-sec">
-          <div class="help-sec-title">2. Auto-DJ, Auto-Similar & Αποφυγή Επανάληψης</div>
+          <div class="help-sec-title">2. Crossfader & Γρήγορα Κουμπιά Αλλαγής</div>
           <ul>
-            <li><strong>🤖 Auto-DJ:</strong> Αλλάζει αυτόματα από το ένα τραγούδι της λίστας στο επόμενο πριν τελειώσει (ρυθμίζεις διάρκεια mix και δευτερόλεπτα στα ⚙️ Settings).</li>
-            <li><strong>✨ Auto-Similar:</strong> Όταν το Auto-DJ είναι ON, βρίσκει και παίζει συνεχώς παρόμοια δημοφιλή τραγούδια (μέσω Last.fm + YouTube) χωρίς να τελειώνει ποτέ η μουσική.</li>
-            <li><strong>⏱️ Μνήμη 6 ωρών:</strong> Κάθε τραγούδι που παίζει θυμάται για <strong>6 ώρες</strong> (ακόμα και αν κάνεις refresh ή κλείσεις τον browser) ώστε να μην ξαναπροτείνεται στα <em>✨ Παρόμοια</em>.</li>
+            <li><strong>Equal-Power Crossfader:</strong> Μεταφέρει ομαλά τον ήχο ανάμεσα στο Deck A και το Deck B χωρίς να πέφτει η συνολική ένταση στη μέση (<code>50/50</code>).</li>
+            <li><strong>Γρήγορα Κουμπιά (◀ 100% A | ⚖️ 50 / 50 | 100% B ▶):</strong> Βρίσκονται ακριβώς πάνω από τον Crossfader για ακαριαία τοποθέτηση με ένα άγγιγμα, χωρίς σύρσιμο.</li>
+            <li><strong>⏭️ Mix:</strong> Ξεκινά το έτοιμο Deck και κάνει αυτόματο, ομαλό fade-out του προηγούμενου.</li>
           </ul>
         </div>
 
         <div class="help-sec">
-          <div class="help-sec-title">3. Λίστες, History & Ραδιόφωνο</div>
+          <div class="help-sec-title">3. Αναζήτηση & Μαζική Εισαγωγή (YouTube Playlist, URLs, MP3)</div>
           <ul>
-            <li><strong>Κάρτες Λίστας:</strong> Κράτα πατημένο (ή δεξί κλικ) πάνω στον τίτλο ενός τραγουδιού για <strong>Μετακίνηση</strong> ή <strong>Αντιγραφή</strong> σε άλλη λίστα.</li>
-            <li><strong>📜 History:</strong> Κρατάει αυτόματα ό,τι έχει παίξει (YouTube, MP3, Drive, Ραδιόφωνο) για να το ξαναβρείς εύκολα.</li>
-            <li><strong>📻 Ραδιόφωνο:</strong> Επίλεξε την καρτέλα <em>«Ραδιοφωνικοί Σταθμοί»</em> στην αναζήτηση για ελληνικούς και ξένους live σταθμούς.</li>
+            <li><strong>Ενσωματωμένη Αναζήτηση YouTube:</strong> Γράψε τίτλο/καλλιτέχνη και δες αποτελέσματα με ανάλυση (HD/SD), προβολές, διάρκεια και ένδειξη αν παίζει χωρίς περιορισμό (✅ OK).</li>
+            <li><strong>📥 Εισαγωγή ολόκληρης Playlist από YouTube:</strong> Κάνε επικόλληση (ή <strong>📋 Paste</strong>) ένα link λίστας του YouTube (<code>youtube.com/playlist?list=...</code> ή βίντεο μέσα από λίστα) στο πεδίο προσθήκης URL και πάτα <strong>+ Add</strong>. Η εφαρμογή διαβάζει αυτόματα όλα τα τραγούδια της λίστας και σε ρωτά σε ποια δική σου λίστα θέλεις να τα αποθηκεύσει!</li>
+            <li><strong>📥 Μαζική Εισαγωγή Links:</strong> Με το κουμπί <strong>📥 Μαζικά</strong> μπορείς να επικολλήσεις πολλά YouTube links μαζί (ένα ανά γραμμή ή μέσα σε κείμενο) και να μπουν όλα με μία κίνηση.</li>
+            <li><strong>📁 Τοπικά MP3 & ☁️ Drive MP3:</strong> Φόρτωσε αρχεία ήχου από τη συσκευή σου (ή με Drag & Drop στη λίστα) ή περιηγήσου στους φακέλους του <strong>Google Drive</strong> σου με το <strong>☁️ Drive MP3</strong>.</li>
           </ul>
         </div>
 
         <div class="help-sec">
-          <div class="help-sec-title">4. Google Drive Sync & Party QR</div>
+          <div class="help-sec-title">4. Διαχείριση Λιστών, Shuffle, Play Next & Διπλότυπα</div>
           <ul>
-            <li><strong>☁️ Google Drive:</strong> Συνδέσου από τα ⚙️ Settings για αυτόματο συγχρονισμό των λιστών σου σε κινητό, tablet και PC, αλλά και αναπαραγωγή MP3 από το Drive σου.</li>
-            <li><strong>🎉 Party QR:</strong> Εμφανίζει QR Code στην οθόνη. Οι καλεσμένοι το σκανάρουν με το κινητό τους και στέλνουν παραγγελίες κατευθείαν στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.</li>
+            <li><strong>Κάρτες 2 γραμμών:</strong> Ο τίτλος φαίνεται καθαρά σε όλο το πλάτος πάνω, ενώ τα μεγάλα κουμπιά (<code>✨</code>, <code>→ Deck A</code>, <code>→ Deck B</code>, <code>✕</code>) βρίσκονται από κάτω.</li>
+            <li><strong>Παρατεταμένο πάτημα (ή δεξί κλικ) στον τίτλο:</strong> Ανοίγει μενού επιλογών για:
+              <br>• <strong>⏭️ Επόμενο στη σειρά (Play Next):</strong> Βάζει το τραγούδι πρώτο στα άπαιχτα ώστε να παίξει αμέσως μετά το τρέχον.
+              <br>• <strong>📦 Μετακίνηση / 📋 Αντιγραφή:</strong> Στέλνει το κομμάτι σε οποιαδήποτε άλλη λίστα.</li>
+            <li><strong>Αλλαγή σειράς (Drag & Drop):</strong> Σύρε από τη λαβή <code>⋮⋮</code> αριστερά για να αλλάξεις τη σειρά των τραγουδιών.</li>
+            <li><strong>🔀 Shuffle & 🧹 Διπλά:</strong> Το <strong>🔀</strong> ανακατεύει τυχαία μόνο τα άπαιχτα κομμάτια. Το <strong>🧹 Διπλά</strong> εντοπίζει και καθαρίζει διπλοεγγραφές.</li>
+            <li><strong>📊 Εκτιμώμενος Χρόνος & 🔎 Φίλτρο:</strong> Δίπλα στον μετρητή κομματιών φαίνεται πόση ώρα μουσικής απομένει (π.χ. <code>• ~1ω 25λ</code>), ενώ με το πεδίο <em>«Αναζήτηση στη λίστα»</em> φιλτράρεις άμεσα τη λίστα.</li>
+            <li><strong>📜 History:</strong> Κρατάει αυτόματα ιστορικό όλων όσων έπαιξαν από κάθε πηγή (YouTube, MP3, Drive, Ραδιόφωνο).</li>
           </ul>
         </div>
 
         <div class="help-sec">
-          <div class="help-sec-title">5. Tablet / Κινητό & Συντομεύσεις PC</div>
+          <div class="help-sec-title">5. Auto-DJ, ✨ Παρόμοια (Last.fm + YT) & 6ωρη Μνήμη</div>
           <ul>
-            <li><strong>Tablet / PC Layout:</strong> Στα ⚙️ Settings επιλέγεις αν η κολόνα με τα Decks θα είναι <strong>Αριστερά ή Δεξιά</strong>, με ανεξάρτητο scroll σε κάθε κολόνα.</li>
-            <li><strong>Κινητό:</strong> Στο πλάι υπάρχει φαρδιά μπάρα κύλισης για άνετο scroll με ένα χέρι, ενώ όταν μεγαλώνεις τα γράμματα πάνω από 110% (<code>A+</code>) η πάνω μπάρα αναπαραγωγής γίνεται 2 γραμμές.</li>
+            <li><strong>🤖 Auto-DJ:</strong> Αλλάζει αυτόματα κομμάτια με crossfade. Στα ⚙️ Settings ορίζεις τη <em>Διάρκεια Mix</em> και πόσα δευτερόλεπτα <em>Πριν το τέλος</em> θα ξεκινά. Αν τελειώσει η λίστα, γεμίζει αυτόματα 5 παρόμοια κομμάτια (Auto-Fill).</li>
+            <li><strong>✨ Παρόμοια & ✨ Auto-Similar:</strong> Πατώντας <strong>✨</strong> σε ένα τραγούδι ή ενεργοποιώντας το <strong>Auto-Similar</strong> (όταν το Auto-DJ είναι ON), η εφαρμογή βρίσκει παρόμοια δημοφιλή κομμάτια συνδυάζοντας <strong>Last.fm</strong> και <strong>YouTube</strong>.</li>
+            <li><strong>⏱️ Αποφυγή επανάληψης (6 ώρες default):</strong> Θυμάται όσα τραγούδια έπαιξαν (ακόμα και μετά από refresh ή κλείσιμο browser) για 3, 6, 12 ή 24 ώρες (ρύθμιση στα Settings) ώστε να μην τα ξαναπροτείνει. Με <strong>🔄</strong> μηδενίζεις τα παιγμένα.</li>
+          </ul>
+        </div>
+
+        <div class="help-sec">
+          <div class="help-sec-title">6. Live Ραδιόφωνο, 🎉 Party QR & ☁️ Cloud / Κοινή Χρήση</div>
+          <ul>
+            <li><strong>📻 Ραδιοφωνικοί Σταθμοί:</strong> Επίλεξε την καρτέλα <em>«Ραδιοφωνικοί Σταθμοί»</em> στην αναζήτηση για αναζήτηση live σταθμών (π.χ. Greece, Rock, Ελληνικά) ή βάλε απευθείας stream URL. Οι σταθμοί αποθηκεύονται στην ειδική λίστα <em>«📻 Ραδιοφωνικοί Σταθμοί»</em>.</li>
+            <li><strong>🎉 Party QR (Παραγγελίες Καλεσμένων):</strong> Πάτα <strong>🎉 QR</strong> πάνω δεξιά για να εμφανίσεις QR Code (με προαιρετικό όριο τραγουδιών ανά καλεσμένο). Οι καλεσμένοι σκανάρουν χωρίς να χρειάζονται λογαριασμό Google και τα αιτήματα έρχονται αυτόματα στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.</li>
+            <li><strong>☁️ Google Drive Sync & Backup:</strong> Συνδέσου στο Drive από τα ⚙️ Settings για αυτόματο συγχρονισμό λιστών & ιστορικού σε όλες τις συσκευές σου, ή κάνε Export/Import αρχείου <code>.json</code> με ξεχωριστές επιλογές για Playlists και Settings.</li>
+            <li><strong>📤 Share & 🤝 Φίλων:</strong> Με <strong>📤 Share</strong> στέλνεις link μιας λίστας σου σε φίλους, και με <strong>🤝 Φίλων</strong> κατεβάζεις δικές τους λίστες.</li>
+          </ul>
+        </div>
+
+        <div class="help-sec">
+          <div class="help-sec-title">7. Κινητό, Tablet / PC Layout, PIN & Συντομεύσεις</div>
+          <ul>
+            <li><strong>Κινητό (Χειρισμός με 1 χέρι):</strong> Φαρδιά μπάρα κύλισης <code>44px</code> στο πλάι (ρυθμίζεται Δεξιά ή Αριστερά στα Settings). Όταν μεγαλώνεις τα γράμματα πάνω από 110% (<code>A+</code>), η σταθερή πάνω μπάρα αναπαραγωγής γίνεται 2 γραμμές για να μην κόβονται τίτλοι και κουμπιά.</li>
+            <li><strong>Tablet / PC (2 στήλες):</strong> Στα Settings επιλέγεις αν τα Decks θα εμφανίζονται <strong>Αριστερά ή Δεξιά</strong>, με ανεξάρτητο scroll ανά στήλη.</li>
+            <li><strong>🔐 PIN & 🆕 Changelog:</strong> Μπορείς να ορίσεις PIN εκκίνησης στα Settings. Πατώντας τον αριθμό έκδοσης κάτω αριστερά βλέπεις το ιστορικό αλλαγών κάθε έκδοσης.</li>
           </ul>
           <div class="kbd-grid" style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
             <kbd>Space</kbd><span>Play / Pause στο ενεργό Deck</span>
@@ -2272,6 +2301,9 @@
         </div>
         <button id="btn-toggle-deck-vols" class="autostart-btn" onclick="toggleDeckVolumeSlidersSetting()" style="width:100%; margin-bottom:8px;">
           🔊 Deck Volume Sliders: Εμφάνιση (ON)
+        </button>
+        <button id="btn-toggle-slider-hold" class="autostart-btn on" onclick="toggleSliderHoldProtectionSetting()" style="width:100%; margin-bottom:8px;">
+          🔒 Καθυστέρηση 2s στις Μπάρες (Όταν παίζει): Ενεργή
         </button>
         <button id="btn-toggle-scroll-side" class="autostart-btn on" onclick="toggleScrollStripSideSetting()" style="width:100%; margin-bottom:8px;">
           📏 Γραμμή Κύλισης: Δεξιά
@@ -2619,7 +2651,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.8.4';
+    const APP_VERSION = 'v2.8.6';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -5299,6 +5331,50 @@
       localStorage.setItem('dj_lead_sec', autoLeadSec);
     }
 
+    // --- 2s HOLD-TO-UNLOCK SLIDER SETTING (ON by default, optional OFF for instant PC/mouse drag) ---
+    let sliderHoldProtectionEnabled = localStorage.getItem('dj_slider_hold_protection') !== '0';
+
+    function syncAllSlidersAfterHoldSettingChange() {
+      ['A', 'B'].forEach(deckId => {
+        const lower = deckId.toLowerCase();
+        [`vol-${lower}`, `seek-${lower}`].forEach(elId => {
+          const el = document.getElementById(elId);
+          const st = sliderGuardState[elId];
+          if (!el || !st) return;
+          if (st.timer) {
+            clearTimeout(st.timer);
+            st.timer = null;
+          }
+          st.unlocked = false;
+          el.classList.remove('slider-locked', 'slider-unlocking', 'slider-unlocked');
+          if (sliderHoldProtectionEnabled && decks[deckId]?.playing) {
+            el.classList.add('slider-locked');
+          }
+        });
+      });
+    }
+
+    function applySliderHoldProtectionUI() {
+      const btn = document.getElementById('btn-toggle-slider-hold');
+      if (btn) {
+        btn.textContent = sliderHoldProtectionEnabled
+          ? '🔒 Καθυστέρηση 2s στις Μπάρες (Όταν παίζει): Ενεργή'
+          : '⚡ Άμεσος Σύρτης Μπάρων (Χωρίς 2s καθυστέρηση)';
+        btn.classList.toggle('on', sliderHoldProtectionEnabled);
+        btn.classList.toggle('off', !sliderHoldProtectionEnabled);
+      }
+      syncAllSlidersAfterHoldSettingChange();
+    }
+
+    function toggleSliderHoldProtectionSetting() {
+      sliderHoldProtectionEnabled = !sliderHoldProtectionEnabled;
+      localStorage.setItem('dj_slider_hold_protection', sliderHoldProtectionEnabled ? '1' : '0');
+      applySliderHoldProtectionUI();
+      showToast(sliderHoldProtectionEnabled
+        ? '🔒 Ενεργή η καθυστέρηση 2s στις μπάρες όταν παίζει Deck'
+        : '⚡ Άμεσος χειρισμός μπάρων χωρίς καθυστέρηση 2s');
+    }
+
     // --- (#3) HIDE DECK VOLUME SLIDERS SETTING (LOCK AT 100%) ---
     let showDeckVolumeSliders = localStorage.getItem('dj_show_deck_vols') !== '0';
 
@@ -5328,6 +5404,7 @@
       showDeckVolumeSliders = !showDeckVolumeSliders;
       localStorage.setItem('dj_show_deck_vols', showDeckVolumeSliders ? '1' : '0');
       applyDeckVolumeSlidersVisibility();
+      applySliderHoldProtectionUI();
       showToast(showDeckVolumeSliders ? '🔊 Deck Volume Sliders: Εμφανή' : '🔒 Deck Volume Sliders κρυφά (Ένταση 100%)');
     }
 
@@ -5430,6 +5507,7 @@
       refreshPinUI();
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
+      applySliderHoldProtectionUI();
       applyScrollStripSideUI();
       applyTabletDecksSideUI();
       refreshYouTubeApiKeyUI();
@@ -5774,7 +5852,7 @@
         const el = document.getElementById(elId);
         const st = sliderGuardState[elId];
         if (!el || !st) return;
-        if (!isPlaying) {
+        if (!isPlaying || !sliderHoldProtectionEnabled) {
           clearTimeout(st.timer);
           st.timer = null;
           st.unlocked = false;
@@ -5845,7 +5923,7 @@
           };
 
           const beginHoldCheck = (clientX, clientY) => {
-            if (!decks[deckId].playing) {
+            if (!decks[deckId].playing || !sliderHoldProtectionEnabled) {
               st.unlocked = true;
               return;
             }
@@ -5877,7 +5955,7 @@
           }, { passive: true });
 
           el.addEventListener('touchmove', (e) => {
-            if (!decks[deckId].playing) return;
+            if (!decks[deckId].playing || !sliderHoldProtectionEnabled) return;
             if (!e.touches || e.touches.length !== 1) return;
             const cx = e.touches[0].clientX;
             const cy = e.touches[0].clientY;
@@ -5907,7 +5985,7 @@
             if (e.button === 0) beginHoldCheck(e.clientX, e.clientY);
           });
           el.addEventListener('mousemove', (e) => {
-            if (!decks[deckId].playing) return;
+            if (!decks[deckId].playing || !sliderHoldProtectionEnabled) return;
             st.lastClientX = e.clientX;
             if (!st.unlocked) {
               if (st.timer && (Math.abs(e.clientX - st.startX) > 14 || Math.abs(e.clientY - st.startY) > 14)) {
@@ -5925,14 +6003,14 @@
 
           // Block browser native range jumps while active deck is locked or custom-dragged
           el.addEventListener('input', (e) => {
-            if (decks[deckId].playing) {
+            if (decks[deckId].playing && sliderHoldProtectionEnabled) {
               el.value = st.savedVal;
               e.stopImmediatePropagation();
             }
           }, true);
 
           el.addEventListener('change', (e) => {
-            if (decks[deckId].playing) {
+            if (decks[deckId].playing && sliderHoldProtectionEnabled) {
               el.value = st.savedVal;
               e.stopImmediatePropagation();
             }
@@ -7411,6 +7489,7 @@
         deckAutoStartA: deckAutoStart.A,
         deckAutoStartB: deckAutoStart.B,
         showDeckVolumeSliders,
+        sliderHoldProtectionEnabled,
         startupPin: savedPin,
         youtubeApiKey: customYoutubeApiKey,
         lastFmApiKey: customLastFmApiKey,
@@ -7452,6 +7531,10 @@
         showDeckVolumeSliders = s.showDeckVolumeSliders;
         localStorage.setItem('dj_show_deck_vols', showDeckVolumeSliders ? '1' : '0');
       }
+      if (typeof s.sliderHoldProtectionEnabled === 'boolean') {
+        sliderHoldProtectionEnabled = s.sliderHoldProtectionEnabled;
+        localStorage.setItem('dj_slider_hold_protection', sliderHoldProtectionEnabled ? '1' : '0');
+      }
       if (typeof s.startupPin === 'string') {
         savedPin = s.startupPin;
         if (savedPin) localStorage.setItem('dj_startup_pin', savedPin);
@@ -7480,6 +7563,7 @@
       }
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
+      applySliderHoldProtectionUI();
       refreshPinUI();
       refreshYouTubeApiKeyUI();
       return true;
@@ -7652,12 +7736,28 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.8.4';
+    const CURRENT_RELEASE_TAG = 'v2.8.6';
     const RELEASE_NOTES = [
       {
-        version: 'v2.8.4',
+        version: 'v2.8.6',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '⚙️ Νέα ρύθμιση στα Settings για ενεργοποίηση/απενεργοποίηση της καθυστέρησης 2s στις μπάρες (Seek & Volume) όταν παίζει ένα Deck, ώστε στο PC να σύρεται άμεσα η ένταση και η κύλιση.'
+        ]
+      },
+      {
+        version: 'v2.8.5',
+        date: 'Προηγούμενη',
+        latest: false,
+        items: [
+          '❓ Πλήρως εμπλουτισμένος Οδηγός Χρήσης (Help) με αναλυτικές οδηγίες με απλά λόγια για όλες τις λειτουργίες.'
+        ]
+      },
+      {
+        version: 'v2.8.4',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '⌨️ Νέο παραθυράκι συντομεύσεων με το πλήκτρο K + καρτέλα «⌨️ Συντομεύσεις» μέσα στα Settings.',
           '🔀 Κουμπί Shuffle στη λίστα (ανακατεύει μόνο τα άπαιχτα) & επιλογή «⏭️ Επόμενο στη σειρά» στο παρατεταμένο πάτημα.',
@@ -7972,6 +8072,7 @@
     refreshPinUI();
     refreshDeckAutoStartUI();
     applyDeckVolumeSlidersVisibility();
+    applySliderHoldProtectionUI();
     applyScrollStripSideUI();
     applyTabletDecksSideUI();
     refreshYouTubeApiKeyUI();
