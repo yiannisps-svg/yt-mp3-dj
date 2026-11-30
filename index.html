@@ -1860,8 +1860,15 @@
       max-width: 90%;
     }
 
+    .pc-header-ver-group {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-right: 4px;
+    }
+
     /* =========================================================================
-       TABLET / PC RESPONSIVE MODE (3 Columns on PC: Decks | Playlists/Tracks | Search)
+       TABLET / PC RESPONSIVE MODE (Edge-to-Edge 3 Columns on PC)
        ========================================================================= */
     @media (min-width: 820px) {
       html, body {
@@ -1870,29 +1877,35 @@
       }
 
       body, body.scroll-strip-left {
-        max-width: 1680px;
-        padding: 12px 18px 10px 18px;
+        max-width: 100%;
+        width: 100%;
+        padding: 8px 6px 4px 6px;
         display: flex;
         flex-direction: column;
       }
 
-      /* Hide mobile touch scroll rail & sticky scroll bar on desktop/wide tablet */
+      /* Hide mobile touch scroll rail, sticky bar & bottom footer on desktop/wide tablet */
       .touch-scroll-rail,
-      .sticky-playing-bar {
+      .sticky-playing-bar,
+      footer {
         display: none !important;
+      }
+
+      .pc-header-ver-group {
+        display: inline-flex;
       }
 
       header {
         flex-shrink: 0;
-        margin-bottom: 10px;
-        padding-bottom: 10px;
+        margin-bottom: 8px;
+        padding: 0 4px 8px 4px;
       }
 
       /* Tablet (820px - 1179px): 2 columns (Decks + Middle/Right stacked) */
       .workspace-grid {
         display: grid;
         grid-template-columns: 420px minmax(0, 1fr);
-        gap: 16px;
+        gap: 12px;
         flex: 1;
         min-height: 0;
         overflow: hidden;
@@ -1920,8 +1933,8 @@
         min-width: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
-        padding-right: 4px;
-        padding-bottom: 14px;
+        padding-right: 3px;
+        padding-bottom: 10px;
       }
 
       .left-console-col::-webkit-scrollbar,
@@ -1937,30 +1950,23 @@
         border-radius: 999px;
       }
 
-      footer {
-        flex-shrink: 0;
-        margin-top: 8px;
-        padding-top: 8px;
-      }
-
       .search-res-list {
-        max-height: calc(100dvh - 300px);
+        max-height: calc(100dvh - 265px);
       }
     }
 
-    /* PC Wide Mode (>= 1180px): 3 Columns
-       Col 1 (Left): Fixed 430px Decks & Mixer
-       Col 2 (Middle): Fixed-cap container (minmax(380px, 540px)) with full-width stretching track cards
-       Col 3 (Right): Fixed 410px Search & Tools */
+    /* PC Wide Mode (>= 1180px): 3 Columns pinned Left & Right, Middle stretches freely
+       Col 1 (Left): Fixed 430px Decks & Mixer pinned to left edge
+       Col 2 (Middle): Flexible minmax(0, 1fr) filling all remaining center space
+       Col 3 (Right): Fixed 410px Search & Tools pinned to right edge */
     @media (min-width: 1180px) {
       .workspace-grid {
-        grid-template-columns: 430px minmax(380px, 540px) 410px;
-        justify-content: center;
-        gap: 18px;
+        grid-template-columns: 430px minmax(0, 1fr) 410px;
+        gap: 12px;
       }
 
       body.tablet-decks-right .workspace-grid {
-        grid-template-columns: 410px minmax(380px, 540px) 430px;
+        grid-template-columns: 410px minmax(0, 1fr) 430px;
       }
 
       body.tablet-decks-right .left-console-col {
@@ -2180,7 +2186,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.1)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.2)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2374,10 +2380,10 @@
         <div id="ai-settings-subpanel">
           <div class="pin-status-row">
             <span>Πάροχος AI:</span>
-            <select id="ai-provider-select" onchange="saveAiProviderSetting()" style="max-width:215px; min-height:36px; padding:4px 8px; font-size:0.85em;">
-              <option value="gemini" selected>✨ Google Gemini (Default)</option>
-              <option value="gpt">💬 OpenAI GPT</option>
-              <option value="local">📊 Μόνο Τοπικό Προφίλ (Χωρίς API)</option>
+            <select id="ai-provider-select" onchange="saveAiProviderSetting()" style="max-width:230px; min-height:36px; padding:4px 8px; font-size:0.85em;">
+              <option id="opt-ai-gemini" value="gemini">✨ Google Gemini</option>
+              <option id="opt-ai-gpt" value="gpt">💬 OpenAI GPT</option>
+              <option id="opt-ai-none" value="none" disabled>🔒 Απαιτείται AI API Key</option>
             </select>
           </div>
           <div class="pin-status-row">
@@ -2507,6 +2513,10 @@
       <span class="drive-pill" id="header-drive-pill" onclick="openSettings()" title="Κατάσταση Google Drive">☁️ Offline</span>
     </div>
     <div class="header-controls">
+      <div class="pc-header-ver-group">
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v2.9.2</span>
+        <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
+      </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
       <button onclick="changeFontScale(-0.15)" aria-label="Μικρότερα γράμματα">A-</button>
       <button onclick="changeFontScale(0.15)" aria-label="Μεγαλύτερα γράμματα">A+</button>
@@ -2746,8 +2756,9 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.1';
+    const APP_VERSION = 'v2.9.2';
     document.getElementById('app-version').textContent = APP_VERSION;
+    const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
     const RADIO_PLAYLIST_ID = 'pl_radio_stations_system';
@@ -6530,19 +6541,34 @@
     // =========================================================================
     let aiFeatureMasterEnabled = localStorage.getItem('dj_ai_master_enabled') !== '0';
     let aiDjActive = false;
-    let aiProvider = localStorage.getItem('dj_ai_provider') || 'gemini'; // 'gemini' | 'gpt' | 'local'
+    let aiProvider = localStorage.getItem('dj_ai_provider') || 'gemini'; // 'gemini' | 'gpt'
     let customAiApiKey = localStorage.getItem('dj_ai_api_key') || '';
     let aiMoodPrompt = localStorage.getItem('dj_ai_mood') || '';
 
-    function getEffectiveAiApiKey() {
-      if (customAiApiKey && customAiApiKey.trim().length > 8) return customAiApiKey.trim();
-      if (aiProvider === 'gemini' && typeof window.DJ_DEFAULT_GEMINI_KEY === 'string' && window.DJ_DEFAULT_GEMINI_KEY.trim().length > 8 && !window.DJ_DEFAULT_GEMINI_KEY.includes('PUT_')) {
-        return window.DJ_DEFAULT_GEMINI_KEY.trim();
-      }
-      if (aiProvider === 'gpt' && typeof window.DJ_DEFAULT_GPT_KEY === 'string' && window.DJ_DEFAULT_GPT_KEY.trim().length > 8 && !window.DJ_DEFAULT_GPT_KEY.includes('PUT_')) {
-        return window.DJ_DEFAULT_GPT_KEY.trim();
+    function getAiProviderKey(prov) {
+      const custom = (customAiApiKey || '').trim();
+      if (prov === 'gemini') {
+        if (custom.startsWith('AIza') && custom.length > 15) return custom;
+        if (typeof window.DJ_DEFAULT_GEMINI_KEY === 'string' && window.DJ_DEFAULT_GEMINI_KEY.trim().length > 8 && !window.DJ_DEFAULT_GEMINI_KEY.includes('PUT_')) {
+          return window.DJ_DEFAULT_GEMINI_KEY.trim();
+        }
+        if (custom.length > 10 && !custom.startsWith('sk-')) return custom;
+      } else if (prov === 'gpt') {
+        if (custom.startsWith('sk-') && custom.length > 15) return custom;
+        if (typeof window.DJ_DEFAULT_GPT_KEY === 'string' && window.DJ_DEFAULT_GPT_KEY.trim().length > 8 && !window.DJ_DEFAULT_GPT_KEY.includes('PUT_')) {
+          return window.DJ_DEFAULT_GPT_KEY.trim();
+        }
+        if (custom.length > 10 && !custom.startsWith('AIza')) return custom;
       }
       return '';
+    }
+
+    function hasAnyValidAiKey() {
+      return Boolean(getAiProviderKey('gemini') || getAiProviderKey('gpt'));
+    }
+
+    function getEffectiveAiApiKey() {
+      return getAiProviderKey(aiProvider);
     }
 
     function getAiTasteProfile() {
@@ -6612,14 +6638,44 @@
       if (subPanel) {
         subPanel.style.display = aiFeatureMasterEnabled ? 'block' : 'none';
       }
-      if (mixerAiBtn) {
-        mixerAiBtn.style.display = aiFeatureMasterEnabled ? 'inline-flex' : 'none';
-        mixerAiBtn.textContent = aiDjActive ? '🧠 AI DJ: ON' : '🧠 AI DJ: OFF';
-        mixerAiBtn.classList.toggle('active', aiDjActive && aiFeatureMasterEnabled);
+      const gemKey = getAiProviderKey('gemini');
+      const gptKey = getAiProviderKey('gpt');
+      const anyKey = Boolean(gemKey || gptKey);
+
+      if (!anyKey) {
+        aiDjActive = false;
+      } else if (aiProvider === 'gemini' && !gemKey && gptKey) {
+        aiProvider = 'gpt';
+        localStorage.setItem('dj_ai_provider', aiProvider);
+      } else if (aiProvider === 'gpt' && !gptKey && gemKey) {
+        aiProvider = 'gemini';
+        localStorage.setItem('dj_ai_provider', aiProvider);
       }
 
+      const optGem = document.getElementById('opt-ai-gemini');
+      const optGpt = document.getElementById('opt-ai-gpt');
+      const optNone = document.getElementById('opt-ai-none');
       const provSel = document.getElementById('ai-provider-select');
-      if (provSel) provSel.value = aiProvider;
+      if (optGem && optGpt && optNone && provSel) {
+        optGem.disabled = !gemKey;
+        optGem.textContent = gemKey ? '✨ Google Gemini (Ενεργό)' : '✨ Google Gemini (Χωρίς Key)';
+        optGpt.disabled = !gptKey;
+        optGpt.textContent = gptKey ? '💬 OpenAI GPT (Ενεργό)' : '💬 OpenAI GPT (Χωρίς Key)';
+        optNone.style.display = anyKey ? 'none' : 'block';
+        provSel.value = anyKey ? aiProvider : 'none';
+      }
+
+      if (mixerAiBtn) {
+        mixerAiBtn.style.display = aiFeatureMasterEnabled ? 'inline-flex' : 'none';
+        mixerAiBtn.disabled = !anyKey;
+        mixerAiBtn.title = anyKey
+          ? `Έξυπνος AI DJ (${aiProvider.toUpperCase()}) βάσει των προτιμήσεών σου`
+          : 'Όρισε Gemini ή GPT API Key στα ⚙️ Settings για ενεργοποίηση του AI DJ';
+        mixerAiBtn.textContent = !anyKey
+          ? '🧠 AI DJ (No Key)'
+          : (aiDjActive ? '🧠 AI DJ: ON' : '🧠 AI DJ: OFF');
+        mixerAiBtn.classList.toggle('active', aiDjActive && aiFeatureMasterEnabled && anyKey);
+      }
 
       const keyLabel = document.getElementById('ai-api-status-label');
       const keyInp = document.getElementById('ai-api-key-input');
@@ -6634,7 +6690,7 @@
           keyLabel.className = 'pin-badge-on';
           keyInp.value = '';
         } else {
-          keyLabel.textContent = aiProvider === 'local' ? 'Δεν απαιτείται' : 'Μη ορισμένο';
+          keyLabel.textContent = 'Μη ορισμένο (AI κλειδωμένο)';
           keyLabel.className = 'pin-badge-off';
           keyInp.value = '';
         }
@@ -6702,6 +6758,11 @@
 
     async function toggleAiDjMode() {
       if (!aiFeatureMasterEnabled) return;
+      if (!hasAnyValidAiKey()) {
+        showToast('🔑 Βάλε πρώτα Gemini ή GPT API Key στα ⚙️ Settings');
+        openSettings();
+        return;
+      }
       aiDjActive = !aiDjActive;
       if (aiDjActive && radioMode) {
         radioMode = false;
@@ -6835,6 +6896,10 @@
     async function runAiGenerateQueue(count = 5) {
       if (!aiFeatureMasterEnabled) {
         showToast('🚫 Το AI Mode είναι απενεργοποιημένο στα Settings');
+        return;
+      }
+      if (!hasAnyValidAiKey()) {
+        showToast('🔑 Απαιτείται Gemini ή GPT API Key για προτάσεις AI');
         return;
       }
       if (!ensureYouTubeApiKey()) return;
@@ -8200,12 +8265,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.1';
+    const CURRENT_RELEASE_TAG = 'v2.9.2';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.1',
+        version: 'v2.9.2',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🖥️ Edge-to-Edge 3 στήλες σε PC Mode: Αριστερή και δεξιά στήλη κολλάνε τέρμα στις άκρες της οθόνης και η μεσαία στήλη απλώνει σε όλο τον διαθέσιμο ενδιάμεσο χώρο.',
+          '⬆️ Μεταφορά έκδοσης & κουμπιού 🔄 Update στην πάνω μπάρα σε Tablet/PC Mode (απόκρυψη κάτω footer για περισσότερο κάθετο χώρο).',
+          '🔒 Αυτόματο κλείδωμα των επιλογών Gemini / GPT και του κουμπιού 🧠 AI DJ όταν δεν έχει οριστεί AI API Key.'
+        ]
+      },
+      {
+        version: 'v2.9.1',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛠️ Διόρθωση συντακτικού σφάλματος στη μηχανή AI DJ που εμπόδιζε το άνοιγμα των Settings και των κουμπιών της πάνω μπάρας.'
         ]
