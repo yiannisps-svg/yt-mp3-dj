@@ -1005,6 +1005,80 @@
       padding: 12px 14px;
     }
 
+    /* Changelog & Help Guide Styling */
+    .release-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .release-card.latest {
+      border-color: var(--accent-auto);
+      background: rgba(6, 78, 59, 0.28);
+    }
+
+    .release-ver-title {
+      font-weight: 900;
+      font-size: 0.95em;
+      color: var(--accent-auto);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .release-card ul,
+    .help-sec ul {
+      padding-left: 18px;
+      font-size: 0.86em;
+      line-height: 1.5;
+      color: #e4e4e7;
+    }
+
+    .release-card li,
+    .help-sec li {
+      margin-bottom: 4px;
+    }
+
+    .help-sec {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .help-sec-title {
+      font-weight: 800;
+      font-size: 0.92em;
+      color: var(--accent-drive);
+      margin-bottom: 6px;
+    }
+
+    .kbd-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 6px 12px;
+      align-items: center;
+      font-size: 0.85em;
+    }
+
+    kbd {
+      background: #09090b;
+      border: 1px solid #52525b;
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85em;
+      font-weight: 800;
+      color: #facc15;
+      text-align: center;
+      white-space: nowrap;
+    }
+
     /* PIN Lock Screen Overlay */
     .lock-screen {
       position: fixed;
@@ -1992,6 +2066,89 @@
     </div>
   </div>
 
+  <!-- What's New / Changelog Modal -->
+  <div class="modal-backdrop" id="changelog-modal" onclick="if(event.target===this) closeChangelogModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>🆕 Τι νέο υπάρχει στο 1Hand DJ</span>
+        <button onclick="closeChangelogModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div id="changelog-body"></div>
+      <button class="btn-save-active" onclick="closeChangelogModal()" style="width:100%; margin-top:6px;">✅ Το είδα</button>
+    </div>
+  </div>
+
+  <!-- Built-in Simple Help Guide & PC Shortcuts Modal -->
+  <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="modal-header">
+        <span>❓ Οδηγός Χρήσης & Συντομεύσεις (v2.8.3)</span>
+        <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div id="help-modal-body">
+        <div class="help-sec">
+          <div class="help-sec-title">1. Decks & Crossfader (Μίξη 2 κομματιών)</div>
+          <ul>
+            <li>Φόρτωσε τραγούδια στα <strong>Deck A</strong> και <strong>Deck B</strong> από την αναζήτηση ή τη λίστα (<strong>→ Deck A</strong> / <strong>→ Deck B</strong>).</li>
+            <li>Με τον <strong>Crossfader</strong> περνάς ομαλά τον ήχο από το A στο B. Πατώντας <strong>⏭️ Mix</strong> η αλλαγή γίνεται αυτόματα.</li>
+            <li><strong>Προστασία 2 δευτερολέπτων:</strong> Όσο ένα Deck παίζει, οι μπάρες προόδου και έντασης είναι κλειδωμένες για να μην πατιούνται κατά λάθος. Κράτα πατημένη την μπάρα για <strong>2 δευτερόλεπτα</strong> (μέχρι να μεγαλώσει και να πρασινίσει ο κύκλος) για να τη σύρεις.</li>
+          </ul>
+        </div>
+
+        <div class="help-sec">
+          <div class="help-sec-title">2. Auto-DJ, Auto-Similar & Αποφυγή Επανάληψης</div>
+          <ul>
+            <li><strong>🤖 Auto-DJ:</strong> Αλλάζει αυτόματα από το ένα τραγούδι της λίστας στο επόμενο πριν τελειώσει (ρυθμίζεις διάρκεια mix και δευτερόλεπτα στα ⚙️ Settings).</li>
+            <li><strong>✨ Auto-Similar:</strong> Όταν το Auto-DJ είναι ON, βρίσκει και παίζει συνεχώς παρόμοια δημοφιλή τραγούδια (μέσω Last.fm + YouTube) χωρίς να τελειώνει ποτέ η μουσική.</li>
+            <li><strong>⏱️ Μνήμη 6 ωρών:</strong> Κάθε τραγούδι που παίζει θυμάται για <strong>6 ώρες</strong> (ακόμα και αν κάνεις refresh ή κλείσεις τον browser) ώστε να μην ξαναπροτείνεται στα <em>✨ Παρόμοια</em>.</li>
+          </ul>
+        </div>
+
+        <div class="help-sec">
+          <div class="help-sec-title">3. Λίστες, History & Ραδιόφωνο</div>
+          <ul>
+            <li><strong>Κάρτες Λίστας:</strong> Κράτα πατημένο (ή δεξί κλικ) πάνω στον τίτλο ενός τραγουδιού για <strong>Μετακίνηση</strong> ή <strong>Αντιγραφή</strong> σε άλλη λίστα.</li>
+            <li><strong>📜 History:</strong> Κρατάει αυτόματα ό,τι έχει παίξει (YouTube, MP3, Drive, Ραδιόφωνο) για να το ξαναβρείς εύκολα.</li>
+            <li><strong>📻 Ραδιόφωνο:</strong> Επίλεξε την καρτέλα <em>«Ραδιοφωνικοί Σταθμοί»</em> στην αναζήτηση για ελληνικούς και ξένους live σταθμούς.</li>
+          </ul>
+        </div>
+
+        <div class="help-sec">
+          <div class="help-sec-title">4. Google Drive Sync & Party QR</div>
+          <ul>
+            <li><strong>☁️ Google Drive:</strong> Συνδέσου από τα ⚙️ Settings για αυτόματο συγχρονισμό των λιστών σου σε κινητό, tablet και PC, αλλά και αναπαραγωγή MP3 από το Drive σου.</li>
+            <li><strong>🎉 Party QR:</strong> Εμφανίζει QR Code στην οθόνη. Οι καλεσμένοι το σκανάρουν με το κινητό τους και στέλνουν παραγγελίες κατευθείαν στη λίστα <em>«🎉 Αιτήματα Πάρτι»</em>.</li>
+          </ul>
+        </div>
+
+        <div class="help-sec">
+          <div class="help-sec-title">5. Tablet / Κινητό & Συντομεύσεις PC</div>
+          <ul>
+            <li><strong>Tablet / PC Layout:</strong> Στα ⚙️ Settings επιλέγεις αν η κολόνα με τα Decks θα είναι <strong>Αριστερά ή Δεξιά</strong>, με ανεξάρτητο scroll σε κάθε κολόνα.</li>
+            <li><strong>Κινητό:</strong> Στο πλάι υπάρχει φαρδιά μπάρα κύλισης για άνετο scroll με ένα χέρι, ενώ όταν μεγαλώνεις τα γράμματα πάνω από 110% (<code>A+</code>) η πάνω μπάρα αναπαραγωγής γίνεται 2 γραμμές.</li>
+          </ul>
+          <div class="kbd-grid" style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--border);">
+            <kbd>Space</kbd><span>Play / Pause στο ενεργό Deck</span>
+            <kbd>Q</kbd><span>Play / Pause στο Deck A</span>
+            <kbd>P</kbd><span>Play / Pause στο Deck B</span>
+            <kbd>M</kbd><span>⏭️ Mix (Αυτόματη μετάβαση)</span>
+            <kbd>←</kbd> / <kbd>→</kbd><span>Crossfader προς A ή B (με <code>Shift</code>: τέρμα)</span>
+            <kbd>A</kbd><span>Auto-DJ ON / OFF</span>
+            <kbd>R</kbd><span>Auto-Similar ON / OFF</span>
+            <kbd>I</kbd> / <kbd>O</kbd><span>Ορισμός Cue In / Cue Out στο ενεργό Deck</span>
+            <kbd>[</kbd> / <kbd>]</kbd><span>Άλμα -10s / +10s στο ενεργό Deck</span>
+            <kbd>/</kbd><span>Εστίαση στην Αναζήτηση</span>
+            <kbd>F</kbd><span>Φίλτρο αναζήτησης μέσα στη λίστα</span>
+            <kbd>H</kbd><span>Εναλλαγή 📜 History</span>
+            <kbd>?</kbd><span>Άνοιγμα / Κλείσιμο αυτού του οδηγού</span>
+            <kbd>Esc</kbd><span>Κλείσιμο ανοιχτού παραθύρου</span>
+          </div>
+        </div>
+      </div>
+      <button onclick="closeHelpModal()" style="width:100%; margin-top:6px;">Κλείσιμο Οδηγού</button>
+    </div>
+  </div>
+
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettings()">
     <div class="modal-card">
@@ -2135,6 +2292,10 @@
         </div>
       </div>
 
+      <div class="drive-actions-grid" style="margin-bottom:8px;">
+        <button class="btn-drive" onclick="closeSettings(); openHelpModal();">❓ Οδηγός & Συντομεύσεις</button>
+        <button onclick="closeSettings(); openChangelogModal();">🆕 Τι νέο υπάρχει</button>
+      </div>
       <button onclick="closeSettings()" style="width:100%;">Κλείσιμο Settings</button>
     </div>
   </div>
@@ -2149,6 +2310,7 @@
       <button onclick="changeFontScale(-0.15)" aria-label="Μικρότερα γράμματα">A-</button>
       <button onclick="changeFontScale(0.15)" aria-label="Μεγαλύτερα γράμματα">A+</button>
       <button onclick="toggleFullScreen()" aria-label="Πλήρης οθόνη" title="Πλήρης οθόνη">⛶</button>
+      <button onclick="openHelpModal()" aria-label="Οδηγός Χρήσης" title="Οδηγός & Συντομεύσεις (?)">❓</button>
       <button onclick="openSettings()" aria-label="Ρυθμίσεις">⚙️</button>
     </div>
   </header>
@@ -2360,7 +2522,7 @@
 
   <!-- FOOTER VERSIONING -->
   <footer>
-    <span class="version-badge" id="app-version"></span>
+    <span class="version-badge" id="app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης"></span>
     <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Έλεγχος Update</button>
   </footer>
 
@@ -2372,7 +2534,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.8.2 • 2-Line Sticky Bar (>110% Font), 46px Sliders & 2-Line Queue Cards';
+    const APP_VERSION = 'v2.8.3 • What\'s New Changelog, PC Shortcuts & Built-in Help Guide';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -5144,6 +5306,7 @@
         document.getElementById('pin-lock-screen').classList.remove('locked');
         unlockInput.value = '';
         showToast('🔓 Καλώς ήρθες στο 1Hand DJ');
+        checkAndShowWhatsNewChangelog();
       } else {
         unlockInput.value = '';
         showToast('❌ Λάθος PIN');
@@ -7289,6 +7452,244 @@
         : 'ℹ️ Δεν βρέθηκαν νέα δεδομένα για εισαγωγή');
     }
 
+    // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
+    const CURRENT_RELEASE_TAG = 'v2.8.3';
+    const RELEASE_NOTES = [
+      {
+        version: 'v2.8.3',
+        date: 'Τρέχουσα Έκδοση',
+        latest: true,
+        items: [
+          '🆕 Αυτόματο παράθυρο «Τι νέο υπάρχει» μετά από κάθε αναβάθμιση (και με πάτημα στην έκδοση κάτω αριστερά).',
+          '⌨️ Συντομεύσεις πληκτρολογίου σε PC Mode (Space, Q/P για Decks, M για Mix, βελάκια για Crossfader, A/R για Auto-DJ/Similar, I/O για Cue, / για αναζήτηση, ? για βοήθεια).',
+          '❓ Ενσωματωμένος Οδηγός Χρήσης (Help) με απλά λόγια από το κουμπί ❓ πάνω δεξιά και στα Settings.'
+        ]
+      },
+      {
+        version: 'v2.8.2',
+        date: 'Προηγούμενη',
+        latest: false,
+        items: [
+          '🔠 Αυτόματη διάταξη 2 γραμμών στη σταθερή πάνω μπάρα όταν το μέγεθος γραμμάτων είναι πάνω από 110%.',
+          '🔒 Προστασία 2 δευτερολέπτων στις μπάρες Seek & Volume ενεργού Deck με μεγάλο δείκτη 46px.',
+          '📋 Κάρτες 2 γραμμών στη λίστα (τίτλος σε όλο το πλάτος πάνω, μεγάλα κουμπιά από κάτω).'
+        ]
+      },
+      {
+        version: 'v2.7.8 – v2.7.9',
+        date: 'Προηγούμενες',
+        latest: false,
+        items: [
+          '🖥️ Επιλογή στα Settings για τοποθέτηση των Decks Αριστερά ή Δεξιά σε Tablet/PC με ανεξάρτητο scroll ανά κολόνα.',
+          '⏱️ Μνήμη 6 ωρών στο localStorage (ανθεκτική σε refresh/κλείσιμο) για να μην επαναλαμβάνονται τραγούδια στα Similar.',
+          '📱 Φαρδιά μπάρα κύλισης 44px στο κινητό με προστασία από κατά λάθος tap.'
+        ]
+      }
+    ];
+
+    function renderChangelogModalContent() {
+      const bodyEl = document.getElementById('changelog-body');
+      if (!bodyEl) return;
+      bodyEl.innerHTML = RELEASE_NOTES.map(rel => `
+        <div class="release-card ${rel.latest ? 'latest' : ''}">
+          <div class="release-ver-title">
+            <span>🚀 Έκδοση ${rel.version}</span>
+            <span style="font-size:0.78em; color:var(--text-muted);">${rel.date}</span>
+          </div>
+          <ul>
+            ${rel.items.map(it => `<li>${it}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    function openChangelogModal() {
+      renderChangelogModalContent();
+      document.getElementById('changelog-modal').classList.add('open');
+    }
+
+    function closeChangelogModal() {
+      document.getElementById('changelog-modal').classList.remove('open');
+      localStorage.setItem('dj_last_seen_version', CURRENT_RELEASE_TAG);
+    }
+
+    function checkAndShowWhatsNewChangelog() {
+      const lastSeen = localStorage.getItem('dj_last_seen_version');
+      if (lastSeen !== CURRENT_RELEASE_TAG) {
+        openChangelogModal();
+      }
+    }
+
+    function openHelpModal() {
+      document.getElementById('help-modal').classList.add('open');
+    }
+
+    function closeHelpModal() {
+      document.getElementById('help-modal').classList.remove('open');
+    }
+
+    // --- PC MODE KEYBOARD SHORTCUTS ---
+    function getPrimaryActiveDeckId() {
+      if (decks.A.playing && !decks.B.playing) return 'A';
+      if (decks.B.playing && !decks.A.playing) return 'B';
+      return crossfadeValue < 50 ? 'A' : 'B';
+    }
+
+    function nudgeActiveDeckTime(deltaSec) {
+      const id = getPrimaryActiveDeckId();
+      const d = decks[id];
+      if (!d.track || d.source === 'radio') return;
+      const target = Math.max(0, Math.min(d.duration || 99999, (d.currentTime || 0) + deltaSec));
+      d.appliedCueIn = true;
+      if (d.source === 'youtube' && d.ytReady && d.ytPlayer.seekTo) {
+        d.ytPlayer.seekTo(target, true);
+      } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
+        d.audioEl.currentTime = target;
+      }
+      showToast(`⏩ Deck ${id}: ${deltaSec > 0 ? '+' : ''}${deltaSec}s (${formatTime(target)})`);
+    }
+
+    function initPcKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (document.getElementById('pin-lock-screen')?.classList.contains('locked')) return;
+
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable;
+
+        if (e.key === 'Escape') {
+          if (isTyping && e.target.blur) e.target.blur();
+          closeChangelogModal();
+          closeHelpModal();
+          closeSettings();
+          closePartyQrModal();
+          closeFriendsCatalogModal();
+          closeDriveBrowser();
+          closeTrackActionModal();
+          closeListPicker();
+          closeImportChoiceModal();
+          closeSearchResults();
+          return;
+        }
+
+        if (isTyping) return;
+
+        const openBackdrop = document.querySelector('.modal-backdrop.open');
+        if (openBackdrop) {
+          if (e.key === '?' || e.key === 'h' || e.key === 'H') {
+            if (openBackdrop.id === 'help-modal') {
+              e.preventDefault();
+              closeHelpModal();
+            }
+          }
+          return;
+        }
+
+        switch (e.key) {
+          case ' ':
+            e.preventDefault();
+            togglePlay(getPrimaryActiveDeckId());
+            break;
+          case 'q':
+          case 'Q':
+          case 'ς':
+            e.preventDefault();
+            togglePlay('A');
+            break;
+          case 'p':
+          case 'P':
+          case 'π':
+          case 'Π':
+            e.preventDefault();
+            togglePlay('B');
+            break;
+          case 'm':
+          case 'M':
+          case 'μ':
+          case 'Μ':
+            e.preventDefault();
+            triggerAutoTransition();
+            break;
+          case 'ArrowLeft': {
+            e.preventDefault();
+            const nextVal = e.shiftKey ? 0 : Math.max(0, crossfadeValue - 10);
+            document.getElementById('crossfader').value = nextVal;
+            onCrossfade(nextVal);
+            break;
+          }
+          case 'ArrowRight': {
+            e.preventDefault();
+            const nextVal = e.shiftKey ? 100 : Math.min(100, crossfadeValue + 10);
+            document.getElementById('crossfader').value = nextVal;
+            onCrossfade(nextVal);
+            break;
+          }
+          case 'a':
+          case 'A':
+          case 'α':
+          case 'Α':
+            e.preventDefault();
+            toggleAutoDJ();
+            break;
+          case 'r':
+          case 'R':
+          case 'ρ':
+          case 'Ρ':
+            e.preventDefault();
+            toggleRadioMode();
+            break;
+          case 'i':
+          case 'I':
+          case 'ι':
+          case 'Ι':
+            e.preventDefault();
+            setDeckCueIn(getPrimaryActiveDeckId());
+            break;
+          case 'o':
+          case 'O':
+          case 'ο':
+          case 'Ο':
+            e.preventDefault();
+            setDeckCueOut(getPrimaryActiveDeckId());
+            break;
+          case '[':
+            e.preventDefault();
+            nudgeActiveDeckTime(-10);
+            break;
+          case ']':
+            e.preventDefault();
+            nudgeActiveDeckTime(10);
+            break;
+          case '/': {
+            e.preventDefault();
+            const sInp = document.getElementById('yt-search-input');
+            if (sInp) { sInp.focus(); sInp.select(); }
+            break;
+          }
+          case 'f':
+          case 'F':
+          case 'φ':
+          case 'Φ': {
+            e.preventDefault();
+            const fInp = document.getElementById('list-filter-input');
+            if (fInp) { fInp.focus(); fInp.select(); }
+            break;
+          }
+          case 'h':
+          case 'H':
+          case 'η':
+          case 'Η':
+            e.preventDefault();
+            toggleHistoryView();
+            break;
+          case '?':
+            e.preventDefault();
+            openHelpModal();
+            break;
+        }
+      });
+    }
+
     // Init
     syncStickyBarFontLayout();
     const isGuestPortal = initGuestPartyPortalIfNeeded();
@@ -7302,9 +7703,12 @@
     if (!isGuestPortal) {
       initDeckSliderHoldProtection();
       initExternalListDropZone();
+      initPcKeyboardShortcuts();
       if (savedPin) {
         document.getElementById('pin-lock-screen').classList.add('locked');
         setTimeout(() => document.getElementById('pin-unlock-input').focus(), 100);
+      } else {
+        setTimeout(checkAndShowWhatsNewChangelog, 250);
       }
       renderQueue();
       refreshPlaylistUI();
