@@ -2180,7 +2180,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.0)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.1)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2746,7 +2746,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.0';
+    const APP_VERSION = 'v2.9.1';
     document.getElementById('app-version').textContent = APP_VERSION;
 
     // --- DEDICATED SYSTEM PLAYLIST CONSTANTS ---
@@ -5467,7 +5467,6 @@
       sliderHoldProtectionEnabled = !sliderHoldProtectionEnabled;
       localStorage.setItem('dj_slider_hold_protection', sliderHoldProtectionEnabled ? '1' : '0');
       applySliderHoldProtectionUI();
-    refreshAiSettingsUI();
       refreshAiSettingsUI();
       showToast(sliderHoldProtectionEnabled
         ? '🔒 Ενεργή η καθυστέρηση 2s στις μπάρες όταν παίζει Deck'
@@ -5504,7 +5503,6 @@
       localStorage.setItem('dj_show_deck_vols', showDeckVolumeSliders ? '1' : '0');
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
-    refreshAiSettingsUI();
       refreshAiSettingsUI();
       showToast(showDeckVolumeSliders ? '🔊 Deck Volume Sliders: Εμφανή' : '🔒 Deck Volume Sliders κρυφά (Ένταση 100%)');
     }
@@ -5609,7 +5607,6 @@
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
-    refreshAiSettingsUI();
       refreshAiSettingsUI();
       applyScrollStripSideUI();
       applyTabletDecksSideUI();
@@ -6751,8 +6748,7 @@
         prof.skippedTitles.length ? `Avoid style of skipped tracks: ${prof.skippedTitles.slice(0, 5).join(' | ')}.` : '',
         recentNames.length ? `Do NOT repeat any of these recently played tracks: ${recentNames.join(', ')}.` : '',
         `Return ONLY a raw JSON array of strings like ["Artist - Song 1", "Artist - Song 2"] with no markdown or extra text.`
-      ].filter(Boolean).join('
-');
+      ].filter(Boolean).join('\n');
 
       const apiKey = getEffectiveAiApiKey();
       if (aiProvider === 'gemini' && apiKey) {
@@ -8031,7 +8027,6 @@
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
-    refreshAiSettingsUI();
       refreshAiSettingsUI();
       refreshPinUI();
       refreshYouTubeApiKeyUI();
@@ -8205,12 +8200,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.0';
+    const CURRENT_RELEASE_TAG = 'v2.9.1';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.0',
+        version: 'v2.9.1',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🛠️ Διόρθωση συντακτικού σφάλματος στη μηχανή AI DJ που εμπόδιζε το άνοιγμα των Settings και των κουμπιών της πάνω μπάρας.'
+        ]
+      },
+      {
+        version: 'v2.9.0',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎧 Νέο όνομα & λογότυπο: Single Hand DJ (S Hand DJ).',
           '🖥️ Νέα διάταξη 3 στηλών σε PC Mode: Αριστερά τα Decks & Mixer (σταθερό πλάτος), στη μέση οι Playlists & τα τραγούδια (σταθερό πλαίσιο, ελαστικό άπλωμα καρτών), δεξιά η Αναζήτηση & τα εργαλεία (σταθερό πλάτος).',
