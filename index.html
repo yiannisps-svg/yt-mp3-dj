@@ -62,7 +62,6 @@
       font-size: calc(16px * var(--font-scale));
       line-height: 1.4;
       padding: 12px;
-      padding-right: 50px; /* Wide safe clearance for 44px Touch Scroll Strip on mobile */
       max-width: 560px;
       margin: 0 auto;
       padding-bottom: 42px;
@@ -70,42 +69,46 @@
 
     body.scroll-strip-left {
       padding-right: 12px;
-      padding-left: 50px;
+      padding-left: 12px;
     }
 
-    /* Wide Fixed Touch Scroll Strip (44px hit zone, Right / Left configurable) */
+    /* Edge Touch Scroll Overlay (28px hit zone, zero width loss, Right / Left configurable) */
     .touch-scroll-rail {
       position: fixed;
       top: 64px;
       right: 0;
       bottom: 10px;
-      width: 44px;
+      width: 28px;
       z-index: 140;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
+      padding-right: 2px;
       touch-action: none;
       user-select: none;
       cursor: ns-resize;
-      background: rgba(255, 255, 255, 0.02);
+      background: transparent;
     }
 
     .touch-scroll-rail.left-side {
       right: auto;
       left: 0;
+      justify-content: flex-start;
+      padding-right: 0;
+      padding-left: 2px;
     }
 
     .touch-scroll-line {
-      width: 8px;
+      width: 4px;
       height: 100%;
-      background: rgba(161, 161, 170, 0.36);
+      background: rgba(161, 161, 170, 0.28);
       border-radius: 999px;
       transition: background 0.12s ease, width 0.12s ease;
     }
 
     .touch-scroll-rail.dragging .touch-scroll-line {
       background: var(--accent-drive);
-      width: 11px;
+      width: 7px;
     }
 
     /* Sticky Playing Bar on Scroll (#1 Live Radio support + Stop) */
@@ -1955,6 +1958,67 @@
       }
     }
 
+      /* Compact track cards & action buttons in PC mode to gain vertical density */
+      .queue-list {
+        gap: 5px;
+      }
+
+      .queue-item {
+        padding: 6px 8px;
+        gap: 4px;
+        border-radius: 8px;
+      }
+
+      .q-top-row {
+        align-items: center;
+        gap: 6px;
+      }
+
+      .drag-handle {
+        padding: 2px 3px;
+        font-size: 0.95em;
+      }
+
+      .q-info {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+
+      .q-badges {
+        flex-shrink: 0;
+        gap: 3px;
+      }
+
+      .q-title {
+        margin-top: 0;
+        font-size: 0.88em;
+        line-height: 1.2;
+        -webkit-line-clamp: 1;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .q-actions {
+        gap: 6px;
+        padding-top: 0;
+      }
+
+      .q-actions button {
+        min-height: 30px;
+        padding: 4px 6px;
+        font-size: 0.78em;
+      }
+
+      .q-actions button.btn-sim-item,
+      .q-actions button.btn-del,
+      .q-actions button.btn-hist-add {
+        flex: 0 0 38px;
+        min-width: 38px;
+      }
+    }
+
     /* PC Wide Mode (>= 1180px): 3 Columns pinned Left & Right, Middle stretches freely
        Col 1 (Left): Fixed 430px Decks & Mixer pinned to left edge
        Col 2 (Middle): Flexible minmax(0, 1fr) filling all remaining center space
@@ -2186,7 +2250,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.2)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.3)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2756,7 +2820,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.2';
+    const APP_VERSION = 'v2.9.3';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -3005,6 +3069,8 @@
 
       let dragStartY = 0;
       let dragStartScrollY = 0;
+      let anyTouchStartX = 0;
+      let anyTouchStartY = 0;
 
       rail.addEventListener('touchstart', (e) => {
         if (!e.touches || !e.touches.length) return;
@@ -3016,6 +3082,22 @@
         dragStartScrollY = window.scrollY;
         rail.classList.add('dragging');
       }, { passive: false });
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) {
+          anyTouchStartX = e.touches[0].clientX;
+          anyTouchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        const dx = Math.abs(e.touches[0].clientX - anyTouchStartX);
+        const dy = Math.abs(e.touches[0].clientY - anyTouchStartY);
+        if (dx > 7 || dy > 7) {
+          lastScrollActivityTime = Date.now();
+        }
+      }, { passive: true });
 
       document.addEventListener('click', (e) => {
         if (wasRecentlyScrolling() && !e.target.closest('#touch-scroll-rail')) {
@@ -3031,10 +3113,10 @@
         const deltaY = e.touches[0].clientY - dragStartY;
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
         const railHeight = Math.max(1, rail.clientHeight);
-        // Smooth amplified drag so full page is reachable comfortably with one thumb
         const multiplier = Math.max(1.5, maxScroll / railHeight);
+        // Natural pull: pulling finger down (deltaY > 0) pulls page up (decreases scrollY)
         window.scrollTo({
-          top: Math.min(maxScroll, Math.max(0, dragStartScrollY + deltaY * multiplier)),
+          top: Math.min(maxScroll, Math.max(0, dragStartScrollY - deltaY * multiplier)),
           behavior: 'auto'
         });
       }, { passive: false });
@@ -8265,12 +8347,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.2';
+    const CURRENT_RELEASE_TAG = 'v2.9.3';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.2',
+        version: 'v2.9.3',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📱 Φυσικό «τράβηγμα» στην πλαϊνή μπάρα του κινητού (σύρσιμο προς τα κάτω ανεβάζει τη σελίδα), overlay 28px χωρίς απώλεια πλάτους και προστασία από κατά λάθος tap κατά την κύλιση.',
+          '🖥️ Πιο χαμηλές και συμπαγείς κάρτες κομματιών & κουμπιών σε PC Mode ώστε να χωράνε περισσότερα τραγούδια ταυτόχρονα.'
+        ]
+      },
+      {
+        version: 'v2.9.2',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🖥️ Edge-to-Edge 3 στήλες σε PC Mode: Αριστερή και δεξιά στήλη κολλάνε τέρμα στις άκρες της οθόνης και η μεσαία στήλη απλώνει σε όλο τον διαθέσιμο ενδιάμεσο χώρο.',
           '⬆️ Μεταφορά έκδοσης & κουμπιού 🔄 Update στην πάνω μπάρα σε Tablet/PC Mode (απόκρυψη κάτω footer για περισσότερο κάθετο χώρο).',
