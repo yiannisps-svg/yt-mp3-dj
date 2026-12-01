@@ -1632,6 +1632,10 @@
       margin: 4px 0 2px 0;
     }
 
+    .tab-import-mobile {
+      display: none;
+    }
+
     @media (max-width: 819px) {
       .right-search-col .add-box {
         position: sticky;
@@ -1646,6 +1650,122 @@
 
       body.sticky-bar-active.large-font-sticky .right-search-col .add-box {
         top: 86px;
+      }
+
+      /* 3-tab bar on mobile: YouTube | Ραδιοφωνικοί Σταθμοί | Import */
+      .search-mode-tabs {
+        grid-template-columns: 1fr 1fr auto;
+        gap: 5px;
+      }
+
+      .search-mode-tabs button {
+        padding: 6px 6px;
+        font-size: 0.78em;
+      }
+
+      .tab-import-mobile {
+        display: inline-flex;
+        padding: 6px 9px !important;
+      }
+
+      .tab-import-mobile.tab-active-import {
+        background: #064e3b;
+        border-color: var(--accent-auto);
+        color: #a7f3d0;
+      }
+
+      /* Hide URL / Paste / Bulk / MP3 / Drive MP3 block on mobile unless Import tab is toggled */
+      .add-box:not(.mobile-import-open) .import-controls-area {
+        display: none !important;
+      }
+
+      .add-box.mobile-import-open .search-bar-row {
+        display: none !important;
+      }
+
+      /* Fix section-header wrapping so "Καθαρισμός" stays inside mobile viewport */
+      .section-header {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      #list-section-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 0.88em;
+        word-break: break-word;
+      }
+
+      .header-mini-btns {
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-left: auto;
+      }
+
+      .header-mini-btns button {
+        padding: 5px 8px;
+        font-size: 0.76em;
+        min-height: 32px;
+      }
+
+      /* Compact mobile track cards: description inline next to YT + green check badge */
+      .queue-list {
+        gap: 6px;
+      }
+
+      .queue-item {
+        padding: 7px 8px;
+        gap: 5px;
+        border-radius: 8px;
+      }
+
+      .q-top-row {
+        align-items: center;
+        gap: 6px;
+      }
+
+      .drag-handle {
+        padding: 4px 2px;
+        font-size: 1em;
+      }
+
+      .q-info {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .q-badges {
+        flex-shrink: 0;
+        gap: 3px;
+      }
+
+      .q-title {
+        margin-top: 0;
+        font-size: 0.88em;
+        line-height: 1.22;
+        -webkit-line-clamp: 2;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .q-actions {
+        gap: 6px;
+        padding-top: 0;
+      }
+
+      .q-actions button {
+        min-height: 35px;
+        padding: 5px 6px;
+        font-size: 0.8em;
+      }
+
+      .q-actions button.btn-sim-item,
+      .q-actions button.btn-del,
+      .q-actions button.btn-hist-add {
+        flex: 0 0 40px;
+        min-width: 40px;
       }
     }
 
@@ -2327,7 +2447,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.5)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.6)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2831,14 +2951,15 @@
     <div class="right-search-col">
       <!-- SEARCH & ADD TRACKS / RADIO STATIONS -->
       <div class="add-box">
-        <!-- Mode Tabs: YouTube vs Radio Stations -->
+        <!-- Mode Tabs: YouTube vs Radio Stations (+ Import tab on mobile) -->
         <div class="search-mode-tabs">
-          <button id="tab-search-yt" class="tab-active-yt" onclick="setSearchMode('youtube')">🎬 YouTube Τραγούδια</button>
-          <button id="tab-search-radio" onclick="setSearchMode('radio')">📻 Ραδιοφωνικοί Σταθμοί</button>
+          <button id="tab-search-yt" class="tab-active-yt" onclick="setSearchMode('youtube')">🎬 YouTube</button>
+          <button id="tab-search-radio" onclick="setSearchMode('radio')">📻 Σταθμοί</button>
+          <button id="tab-search-import" class="tab-import-mobile" onclick="toggleMobileImportTab()">📥 Import</button>
         </div>
 
         <!-- Unified In-App Search Bar (Live Local/Lists filter + YouTube / Radio Search on button/Enter) -->
-        <div class="input-row">
+        <div class="input-row search-bar-row">
           <input type="text" id="yt-search-input" placeholder="🔍 Αναζήτηση σε λίστες & YouTube..."
             oninput="onMainSearchInput()"
             onkeydown="if(event.key==='Enter') executeInAppSearch()" />
@@ -2855,26 +2976,28 @@
           <div class="search-res-list" id="search-res-list"></div>
         </div>
 
-        <!-- URL / Paste / MP3 -->
-        <div class="input-row" style="margin-top:8px;">
-          <input type="text" id="yt-url-input" placeholder="YouTube link ή Radio Stream URL (mp3/aac)..."
-            onkeydown="if(event.key==='Enter') addYouTubeFromInput()" />
-          <button onclick="addYouTubeFromInput()">+ Add</button>
-        </div>
-        <div class="quick-btns">
-          <button onclick="smartPaste()">📋 Paste</button>
-          <button onclick="toggleBulkBox()">📥 Μαζικά</button>
-          <button onclick="document.getElementById('mp3-picker').click()">📁 + MP3</button>
-          <button class="btn-drive" onclick="openDriveBrowser()">☁️ Drive MP3</button>
-          <input type="file" id="mp3-picker" accept="audio/*" multiple style="display:none" onchange="handleMP3Files(this.files)" />
-        </div>
+        <!-- Import Controls (Always visible on PC; toggled via Import tab on Mobile) -->
+        <div class="import-controls-area">
+          <div class="input-row" style="margin-top:8px;">
+            <input type="text" id="yt-url-input" placeholder="YouTube link ή Radio Stream URL (mp3/aac)..."
+              onkeydown="if(event.key==='Enter') addYouTubeFromInput()" />
+            <button onclick="addYouTubeFromInput()">+ Add</button>
+          </div>
+          <div class="quick-btns">
+            <button onclick="smartPaste()">📋 Paste</button>
+            <button onclick="toggleBulkBox()">📥 Μαζικά</button>
+            <button onclick="document.getElementById('mp3-picker').click()">📁 + MP3</button>
+            <button class="btn-drive" onclick="openDriveBrowser()">☁️ Drive MP3</button>
+            <input type="file" id="mp3-picker" accept="audio/*" multiple style="display:none" onchange="handleMP3Files(this.files)" />
+          </div>
 
-        <!-- Bulk Import Area -->
-        <div class="bulk-box" id="bulk-box">
-          <textarea id="bulk-textarea" placeholder="Κάνε επικόλληση πολλά YouTube links (ένα ανά γραμμή) ή κείμενο με links..."></textarea>
-          <div class="bulk-actions">
-            <button class="btn-save-active" onclick="processBulkLinks()">✅ Εισαγωγή Όλων</button>
-            <button onclick="toggleBulkBox()">Κλείσιμο</button>
+          <!-- Bulk Import Area -->
+          <div class="bulk-box" id="bulk-box">
+            <textarea id="bulk-textarea" placeholder="Κάνε επικόλληση πολλά YouTube links (ένα ανά γραμμή) ή κείμενο με links..."></textarea>
+            <div class="bulk-actions">
+              <button class="btn-save-active" onclick="processBulkLinks()">✅ Εισαγωγή Όλων</button>
+              <button onclick="toggleBulkBox()">Κλείσιμο</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2895,7 +3018,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.5';
+    const APP_VERSION = 'v2.9.6';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4169,7 +4292,9 @@
         }
 
         const newId = generatePlaylistId();
-        const plName = sharedObj.name || 'Shared Playlist';
+        const baseName = (sharedObj.name || 'Shared Playlist').trim();
+        const nameExists = Object.values(savedPlaylists).some(p => p.name.toLowerCase() === baseName.toLowerCase());
+        const plName = nameExists ? `${baseName} (Shared)` : baseName;
         savedPlaylists[newId] = {
           id: newId,
           name: plName,
@@ -4485,8 +4610,34 @@
     }
 
     // --- SEARCH MODE TABS (UNIFIED SONG SEARCH VS ISOLATED RADIO STATIONS SEARCH) ---
+    function toggleMobileImportTab(forceState = null) {
+      const addBox = document.querySelector('.right-search-col .add-box');
+      const tabImp = document.getElementById('tab-search-import');
+      const tabYt = document.getElementById('tab-search-yt');
+      const tabRadio = document.getElementById('tab-search-radio');
+      if (!addBox || !tabImp) return;
+
+      const willOpen = forceState !== null ? forceState : !addBox.classList.contains('mobile-import-open');
+      addBox.classList.toggle('mobile-import-open', willOpen);
+      tabImp.classList.toggle('tab-active-import', willOpen);
+
+      if (willOpen) {
+        tabYt.className = '';
+        tabRadio.className = '';
+        closeSearchResults();
+      } else {
+        tabYt.className = currentSearchMode === 'youtube' ? 'tab-active-yt' : '';
+        tabRadio.className = currentSearchMode === 'radio' ? 'tab-active-radio' : '';
+      }
+    }
+
     function setSearchMode(mode) {
       currentSearchMode = mode;
+      const addBox = document.querySelector('.right-search-col .add-box');
+      const tabImp = document.getElementById('tab-search-import');
+      if (addBox) addBox.classList.remove('mobile-import-open');
+      if (tabImp) tabImp.classList.remove('tab-active-import');
+
       const tabYt = document.getElementById('tab-search-yt');
       const tabRadio = document.getElementById('tab-search-radio');
       const inp = document.getElementById('yt-search-input');
@@ -7662,6 +7813,12 @@
 
     function removeFromQueue(index) {
       if (wasRecentlyScrolling()) return;
+      const targetList = viewingHistory ? ytHistory : queue;
+      const item = targetList[index];
+      if (!item) return;
+      const label = viewingHistory ? 'από το Ιστορικό (History)' : 'από τη λίστα';
+      if (!confirm(`Να διαγραφεί το «${item.title}» ${label};`)) return;
+
       if (viewingHistory) {
         ytHistory.splice(index, 1);
         localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
@@ -8601,12 +8758,23 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.5';
+    const CURRENT_RELEASE_TAG = 'v2.9.6';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.5',
+        version: 'v2.9.6',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📱 Νέα καρτέλα «📥 Import» δίπλα στα YouTube & Σταθμοί στο κινητό: κρύβει το μπλοκ URL / Paste / Μαζικά / + MP3 / Drive MP3 από προεπιλογή για περισσότερο χώρο και το ανοίγει μόνο όταν το πατήσεις.',
+          '📱 Κινητό: Οι τίτλοι των κομματιών μπήκαν δίπλα στο πράσινο ✅ (μαζί με πιο χαμηλές κάρτες & κουμπιά) ώστε να φαίνονται περισσότερα τραγούδια ταυτόχρονα.',
+          '📱 Διόρθωση στην επικεφαλίδα τοπικών αποτελεσμάτων του κινητού ώστε το κουμπί «Καθαρισμός» να μένει πάντα μέσα στο πλαίσιο.',
+          '🛡️ Επιβεβαίωση πριν τη διαγραφή τραγουδιού με το ✕ & ασφαλής εισαγωγή κοινόχρηστων λιστών φίλων ως νέο αντίγραφο (Shared) χωρίς να αλλοιώνονται οι δικές σου λίστες.'
+        ]
+      },
+      {
+        version: 'v2.9.5',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔎 Ενιαία μπάρα αναζήτησης: Καθώς πληκτρολογείς φιλτράρει τοπικά (0 API calls) με σειρά Τρέχουσα λίστα → Τοπικά/History → Άλλες λίστες (με το όνομα της λίστας), ενώ με Search / Enter ψάχνει στο YouTube κάτω από την αναζήτηση.',
           '📌 Σταθερή (sticky) μπάρα αναζήτησης κατά το scroll τόσο στο PC όσο και στο κινητό.',
