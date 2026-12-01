@@ -1562,23 +1562,91 @@
       min-height: 36px;
     }
 
+    /* Masked API Key inputs (prevents browser Password Manager "Save password?" popups) */
+    .masked-secret-input {
+      -webkit-text-security: disc;
+      text-security: disc;
+      font-family: text-security-disc, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
     .list-filter-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .list-filter-row input {
-      min-height: 40px;
-      padding: 8px 12px;
-      font-size: 0.9em;
-    }
-
-    .list-filter-row button {
-      min-height: 40px;
-      padding: 6px 12px;
-      font-size: 0.85em;
       display: none;
+    }
+
+    .global-search-group-header {
+      font-size: 0.78em;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      margin-top: 6px;
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .global-search-group-header.current-grp {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid var(--accent-auto);
+      color: #a7f3d0;
+    }
+
+    .global-search-group-header.local-grp {
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid var(--accent-hist);
+      color: #e9d5ff;
+    }
+
+    .global-search-group-header.other-grp {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid var(--accent-drive);
+      color: #bae6fd;
+    }
+
+    .q-tag.other-pl-tag {
+      background: #0c4a6e;
+      border: 1px solid var(--accent-drive);
+      color: #bae6fd;
+    }
+
+    .q-tag.hist-src-tag {
+      background: #3b0764;
+      border: 1px solid var(--accent-hist);
+      color: #f3e8ff;
+    }
+
+    .queue-item.current-match-item {
+      border-color: var(--accent-auto);
+      background: rgba(6, 78, 59, 0.22);
+    }
+
+    .radio-res-subhdr {
+      font-size: 0.76em;
+      font-weight: 900;
+      color: #fbcfe8;
+      background: rgba(236, 72, 153, 0.16);
+      border: 1px solid var(--accent-radio);
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin: 4px 0 2px 0;
+    }
+
+    @media (max-width: 819px) {
+      .right-search-col .add-box {
+        position: sticky;
+        top: 0;
+        z-index: 120;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+      }
+
+      body.sticky-bar-active .right-search-col .add-box {
+        top: 52px;
+      }
+
+      body.sticky-bar-active.large-font-sticky .right-search-col .add-box {
+        top: 86px;
+      }
     }
 
     .queue-list {
@@ -1953,8 +2021,14 @@
         border-radius: 999px;
       }
 
+      .right-search-col .add-box {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+
       .search-res-list {
-        max-height: calc(100dvh - 265px);
+        max-height: calc(100dvh - 255px);
       }
 
       /* Compact track cards & action buttons in PC mode to gain vertical density */
@@ -2253,7 +2327,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.4)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.5)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2458,7 +2532,7 @@
             <span id="ai-api-status-label" class="pin-badge-off">Μη ορισμένο</span>
           </div>
           <div class="pin-controls-row">
-            <input type="password" id="ai-api-key-input" placeholder="Gemini ή GPT API Key..." autocomplete="off" />
+            <input type="text" class="masked-secret-input" id="ai-api-key-input" placeholder="Gemini ή GPT API Key..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />
             <button class="btn-save-active" onclick="saveAiApiKeySetting()">💾 Save</button>
           </div>
           <div class="pin-controls-row" style="margin-top:6px;">
@@ -2490,7 +2564,7 @@
           <span id="lastfm-api-status-label" class="pin-badge-off">Μη ορισμένο</span>
         </div>
         <div class="pin-controls-row">
-          <input type="password" id="lastfm-api-key-input" placeholder="Last.fm API Key (Προαιρετικό override)" autocomplete="off" />
+          <input type="text" class="masked-secret-input" id="lastfm-api-key-input" placeholder="Last.fm API Key (Προαιρετικό override)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />
           <button class="btn-save-active" onclick="saveLastFmApiKeySetting()">💾 Save</button>
         </div>
         <div class="pin-status-row" style="margin-top:8px;">
@@ -2502,7 +2576,7 @@
           <span id="yt-api-status-label" class="pin-badge-off">Κανένα</span>
         </div>
         <div class="pin-controls-row">
-          <input type="password" id="yt-api-key-input" placeholder="AIzaSy... (Προαιρετικό προσωπικό YT key)" autocomplete="off" />
+          <input type="text" class="masked-secret-input" id="yt-api-key-input" placeholder="AIzaSy... (Προαιρετικό προσωπικό YT key)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />
           <button class="btn-save-active" onclick="saveYouTubeApiKeySetting()">💾 Save</button>
         </div>
         <div style="font-size:0.76em; color:var(--text-muted);">
@@ -2748,11 +2822,7 @@
         </div>
       </div>
 
-      <!-- In-List Search Filter -->
-      <div class="list-filter-row">
-        <input type="text" id="list-filter-input" placeholder="🔎 Αναζήτηση στη λίστα..." oninput="onListFilterInput()" />
-        <button id="btn-clear-filter" onclick="clearListFilter()" title="Καθαρισμός φίλτρου">✕</button>
-      </div>
+
 
       <ul class="queue-list" id="queue-list"></ul>
     </div>
@@ -2767,10 +2837,12 @@
           <button id="tab-search-radio" onclick="setSearchMode('radio')">📻 Ραδιοφωνικοί Σταθμοί</button>
         </div>
 
-        <!-- In-App Search Bar -->
+        <!-- Unified In-App Search Bar (Live Local/Lists filter + YouTube / Radio Search on button/Enter) -->
         <div class="input-row">
-          <input type="text" id="yt-search-input" placeholder="🔍 Αναζήτηση τραγουδιού στο YouTube..."
+          <input type="text" id="yt-search-input" placeholder="🔍 Αναζήτηση σε λίστες & YouTube..."
+            oninput="onMainSearchInput()"
             onkeydown="if(event.key==='Enter') executeInAppSearch()" />
+          <button id="btn-clear-main-search" onclick="clearMainSearch()" title="Καθαρισμός αναζήτησης" style="display:none; padding:8px 10px;">✕</button>
           <button id="btn-inapp-search" class="btn-drive" onclick="executeInAppSearch()">🔍 Search</button>
         </div>
 
@@ -2823,7 +2895,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.4';
+    const APP_VERSION = 'v2.9.5';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4412,7 +4484,7 @@
       showToast(`⏱️ Αποφυγή επανάληψης στα Similar: ${noRepeatHours} ώρες`);
     }
 
-    // --- SEARCH MODE TABS (YOUTUBE VS RADIO STATIONS) ---
+    // --- SEARCH MODE TABS (UNIFIED SONG SEARCH VS ISOLATED RADIO STATIONS SEARCH) ---
     function setSearchMode(mode) {
       currentSearchMode = mode;
       const tabYt = document.getElementById('tab-search-yt');
@@ -4423,15 +4495,21 @@
       if (mode === 'radio') {
         tabYt.className = '';
         tabRadio.className = 'tab-active-radio';
-        inp.placeholder = '📻 Αναζήτηση σταθμού (π.χ. Greece, Athens, Rock, Ελληνικά)...';
+        inp.placeholder = '📻 Αναζήτηση σταθμού (πρώτα στους αποθηκευμένους, μετά ίντερνετ)...';
         btn.className = 'btn-radio-search';
         btn.textContent = '📻 Search';
+        // Radio search is completely isolated from song lists
+        if (listFilterQuery) {
+          listFilterQuery = '';
+          renderQueue();
+        }
       } else {
         tabYt.className = 'tab-active-yt';
         tabRadio.className = '';
-        inp.placeholder = '🔍 Αναζήτηση τραγουδιού στο YouTube...';
+        inp.placeholder = '🔍 Αναζήτηση σε λίστες & YouTube...';
         btn.className = 'btn-drive';
         btn.textContent = '🔍 Search';
+        onMainSearchInput();
       }
       closeSearchResults();
     }
@@ -4444,10 +4522,11 @@
       }
     }
 
-    // --- RADIO BROWSER API IN-APP SEARCH ---
+    // --- RADIO STATIONS SEARCH (1. Saved Radio Stations -> 2. Internet Radio Browser API) ---
     async function searchRadioStationsInApp() {
       const qInput = document.getElementById('yt-search-input');
       const query = qInput.value.trim();
+      const qLower = query.toLowerCase();
 
       const panel = document.getElementById('yt-search-results');
       const listEl = document.getElementById('search-res-list');
@@ -4456,6 +4535,23 @@
       panel.style.display = 'block';
       labelEl.textContent = '⏳ ΑΝΑΖΗΤΗΣΗ ΡΑΔΙΟΦΩΝΙΚΩΝ ΣΤΑΘΜΩΝ...';
       listEl.innerHTML = '';
+
+      // Step 1: Search in saved Radio Stations list first
+      const savedRadioItems = (savedPlaylists[RADIO_PLAYLIST_ID]?.items || []).filter(st =>
+        !qLower || (st.title && st.title.toLowerCase().includes(qLower))
+      );
+
+      const savedResults = savedRadioItems.map(st => ({
+        resultType: 'radio',
+        isSavedRadio: true,
+        uri: st.uri,
+        title: (st.title || 'Saved Radio').trim(),
+        country: 'Αποθηκευμένος',
+        bitrate: 'SAVED',
+        codec: 'LIVE',
+        favicon: '',
+        tags: '⭐ Στη λίστα Ραδιοφωνικών Σταθμών'
+      }));
 
       try {
         let apiUrl = '';
@@ -4466,8 +4562,7 @@
         }
 
         const res = await fetch(apiUrl);
-        if (!res.ok) throw new Error('Σφάλμα σύνδεσης με κατάλογο σταθμών');
-        let stations = await res.json();
+        let stations = res.ok ? await res.json() : [];
 
         if ((!stations || stations.length === 0) && query) {
           const tagUrl = `https://de1.api.radio-browser.info/json/stations/bytag/${encodeURIComponent(query.toLowerCase())}?limit=18&order=clickcount&reverse=true&hidebroken=true`;
@@ -4475,33 +4570,43 @@
           if (tagRes.ok) stations = await tagRes.json();
         }
 
-        const validStations = (stations || []).filter(st => {
-          const u = (st.url_resolved || st.url || '').toLowerCase();
-          return u && !u.includes('.m3u8');
-        });
+        const savedUris = new Set(savedResults.map(s => s.uri));
+        const internetResults = (stations || [])
+          .filter(st => {
+            const u = (st.url_resolved || st.url || '').toLowerCase();
+            return u && !u.includes('.m3u8') && !savedUris.has(st.url_resolved || st.url);
+          })
+          .slice(0, 14)
+          .map(st => ({
+            resultType: 'radio',
+            isSavedRadio: false,
+            uri: st.url_resolved || st.url,
+            title: (st.name || 'Live Radio').trim(),
+            country: st.countrycode || st.country || '',
+            bitrate: st.bitrate ? `${st.bitrate} kbps` : 'LIVE',
+            codec: (st.codec || 'MP3').toUpperCase(),
+            favicon: st.favicon || '',
+            tags: st.tags ? st.tags.split(',').slice(0, 3).join(', ') : ''
+          }));
 
-        if (validStations.length === 0) {
+        lastSearchResults = [...savedResults, ...internetResults];
+
+        if (lastSearchResults.length === 0) {
           labelEl.textContent = 'ΔΕΝ ΒΡΕΘΗΚΑΝ ΣΤΑΘΜΟΙ';
           return;
         }
 
-        lastSearchResults = validStations.slice(0, 14).map(st => ({
-          resultType: 'radio',
-          uri: st.url_resolved || st.url,
-          title: (st.name || 'Live Radio').trim(),
-          country: st.countrycode || st.country || '',
-          bitrate: st.bitrate ? `${st.bitrate} kbps` : 'LIVE',
-          codec: (st.codec || 'MP3').toUpperCase(),
-          favicon: st.favicon || '',
-          tags: st.tags ? st.tags.split(',').slice(0, 3).join(', ') : ''
-        }));
-
-        labelEl.textContent = `📻 ΣΤΑΘΜΟΙ (${lastSearchResults.length})`;
+        labelEl.textContent = `📻 ΣΤΑΘΜΟΙ (${savedResults.length} δικοί σου • ${internetResults.length} ίντερνετ)`;
         renderSearchResults();
       } catch (err) {
-        console.error(err);
-        labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ ΣΤΑΘΜΩΝ';
-        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
+        if (savedResults.length > 0) {
+          lastSearchResults = savedResults;
+          labelEl.textContent = `📻 ΑΠΟΘΗΚΕΥΜΕΝΟΙ ΣΤΑΘΜΟΙ (${savedResults.length})`;
+          renderSearchResults();
+        } else {
+          labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ ΣΤΑΘΜΩΝ';
+          listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
+        }
       }
     }
 
@@ -4564,21 +4669,61 @@
       renderQueue();
     }
 
-    // --- IN-LIST SEARCH FILTER ---
-    function onListFilterInput() {
-      const inp = document.getElementById('list-filter-input');
-      const clearBtn = document.getElementById('btn-clear-filter');
-      listFilterQuery = inp.value.trim().toLowerCase();
-      clearBtn.style.display = listFilterQuery ? 'inline-flex' : 'none';
+    // --- UNIFIED LIVE LOCAL SEARCH (1. Current List -> 2. Local/History -> 3. Other Lists; excludes Radio) ---
+    let globalSearchExternalResults = [];
+
+    function onMainSearchInput() {
+      const inp = document.getElementById('yt-search-input');
+      const clearBtn = document.getElementById('btn-clear-main-search');
+      const val = inp ? inp.value.trim() : '';
+      if (clearBtn) clearBtn.style.display = val ? 'inline-flex' : 'none';
+
+      if (currentSearchMode === 'radio') {
+        if (listFilterQuery) {
+          listFilterQuery = '';
+          renderQueue();
+        }
+        return;
+      }
+
+      listFilterQuery = val.toLowerCase();
+      renderQueue();
+    }
+
+    function clearMainSearch() {
+      const inp = document.getElementById('yt-search-input');
+      if (inp) inp.value = '';
+      const clearBtn = document.getElementById('btn-clear-main-search');
+      if (clearBtn) clearBtn.style.display = 'none';
+      listFilterQuery = '';
+      globalSearchExternalResults = [];
+      closeSearchResults();
       renderQueue();
     }
 
     function clearListFilter() {
-      const inp = document.getElementById('list-filter-input');
-      inp.value = '';
-      listFilterQuery = '';
-      document.getElementById('btn-clear-filter').style.display = 'none';
+      clearMainSearch();
+    }
+
+    function playGlobalExternalResultOnDeck(extIdx, deckId) {
+      if (wasRecentlyScrolling()) return;
+      const entry = globalSearchExternalResults[extIdx];
+      if (!entry || !entry.track) return;
+      const shouldStart = getDeckDefaultAutoStart(deckId);
+      loadTrackToDeck(deckId, { ...entry.track, played: false }, shouldStart);
+      showToast(shouldStart ? `▶️ Deck ${deckId}: ${entry.track.title}` : `⏸️ Φορτώθηκε στο Deck ${deckId} (Πάτα Play)`);
+    }
+
+    function addGlobalExternalResultToCurrentList(extIdx) {
+      if (wasRecentlyScrolling()) return;
+      const entry = globalSearchExternalResults[extIdx];
+      if (!entry || !entry.track) return;
+      if (viewingHistory) toggleHistoryView(false);
+      const copyTrack = { ...entry.track, played: false };
+      queue.push(copyTrack);
+      saveQueueAndSyncPlaylist();
       renderQueue();
+      showToast(`✅ Προστέθηκε στην τρέχουσα λίστα: ${copyTrack.title}`);
     }
 
     // --- (#2) STRICT SIMILAR FILTER (EXCLUDE SAME ARTIST & SAME SONG TITLE) ---
@@ -5228,6 +5373,7 @@
           const iconHtml = res.favicon
             ? `<img src="${res.favicon}" alt="" onerror="this.parentElement.textContent='📻'" />`
             : '📻';
+          const savedTag = res.isSavedRadio ? '<span class="sr-badge ok">⭐ Αποθηκευμένος</span>' : '';
           card.innerHTML = `
             <div class="sr-top">
               <div class="sr-radio-icon">${iconHtml}</div>
@@ -5235,9 +5381,10 @@
                 <div class="sr-title">${res.title}</div>
                 <div class="sr-channel">${res.tags || 'Live Radio Stream'}</div>
                 <div class="sr-badges">
+                  ${savedTag}
                   <span class="sr-badge radio">🔴 LIVE</span>
-                  ${res.country ? `<span class="sr-badge">🌍 ${res.country}</span>` : ''}
-                  <span class="sr-badge">${res.codec} • ${res.bitrate}</span>
+                  ${res.country && !res.isSavedRadio ? `<span class="sr-badge">🌍 ${res.country}</span>` : ''}
+                  ${!res.isSavedRadio ? `<span class="sr-badge">${res.codec} • ${res.bitrate}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -5834,10 +5981,12 @@
 
       if (!decksOutOfView || (!aPlaying && !bPlaying)) {
         bar.classList.remove('visible');
+        document.body.classList.remove('sticky-bar-active');
         return;
       }
 
       bar.classList.add('visible');
+      document.body.classList.add('sticky-bar-active');
       bar.classList.remove('deck-a-mode', 'deck-b-mode', 'mixing-mode', 'radio-mode');
 
       const anyRadio = (aPlaying && decks.A.track.source === 'radio') || (bPlaying && decks.B.track.source === 'radio');
@@ -7814,7 +7963,11 @@
 
       const filteredEntries = activeData
         .map((item, idx) => ({ item, idx }))
-        .filter(({ item }) => !listFilterQuery || (item.title && item.title.toLowerCase().includes(listFilterQuery)));
+        .filter(({ item }) => {
+          if (!listFilterQuery) return true;
+          if (item.source === 'radio') return false; // Exclude radio stations from central song search
+          return item.title && item.title.toLowerCase().includes(listFilterQuery);
+        });
 
       const nonRadioCount = filteredEntries.filter(({ item }) => item.source !== 'radio').length;
       const unplayedMusicCount = filteredEntries.filter(({ item }) => item.source !== 'radio' && !item.played).length;
@@ -7830,10 +7983,12 @@
         : '';
 
       const countDisplay = listFilterQuery
-        ? `${filteredEntries.length} / ${activeData.length}${estDurationTag}`
+        ? `${filteredEntries.length} στην τρέχουσα`
         : `${activeData.length}${estDurationTag}`;
 
-      if (viewingHistory) {
+      if (listFilterQuery) {
+        titleEl.innerHTML = `🔎 ΤΟΠΙΚΑ ΑΠΟΤΕΛΕΣΜΑΤΑ (<span id="q-count">${countDisplay}</span>)`;
+      } else if (viewingHistory) {
         titleEl.innerHTML = `📜 HISTORY (<span id="q-count">${countDisplay}</span>)`;
       } else if (isRadioPlaylist) {
         titleEl.innerHTML = `📻 ΣΤΑΘΜΟΙ (<span id="q-count">${countDisplay}</span>)`;
@@ -7844,11 +7999,17 @@
       }
 
       list.innerHTML = '';
+      globalSearchExternalResults = [];
 
-      if (filteredEntries.length === 0 && listFilterQuery) {
-        list.innerHTML = `<li style="text-align:center; color:var(--text-muted); padding:16px; font-size:0.9em;">Δεν βρέθηκαν αποτελέσματα για "${listFilterQuery}"</li>`;
-        updateTouchScrollThumb();
-        return;
+      // If searching, show prominent header for Current List matches first
+      if (listFilterQuery && filteredEntries.length > 0) {
+        const activePlName = viewingHistory
+          ? '📜 History'
+          : (activePlaylistId && savedPlaylists[activePlaylistId] ? savedPlaylists[activePlaylistId].name : 'Πρόχειρη Λίστα');
+        const hdrCur = document.createElement('li');
+        hdrCur.className = 'global-search-group-header current-grp';
+        hdrCur.innerHTML = `<span>📂 ΤΡΕΧΟΥΣΑ ΛΙΣΤΑ: ${activePlName}</span><span>(${filteredEntries.length})</span>`;
+        list.appendChild(hdrCur);
       }
 
       const canDrag = !viewingHistory && !listFilterQuery;
@@ -7914,10 +8075,100 @@
             <button class="btn-del" onclick="removeFromQueue(${idx})">✕</button>
           </div>
         `;
+        if (listFilterQuery) li.classList.add('current-match-item');
         attachItemDragHandlers(li, idx);
         attachLongPressHandlers(li, idx);
         list.appendChild(li);
       });
+
+      // When central song search is active, append Section 2 (Local/History) & Section 3 (Other Playlists)
+      if (listFilterQuery) {
+        const currentUris = new Set(activeData.map(i => `${i.source || 'youtube'}:${i.uri}`));
+        const seenGlobalKeys = new Set(currentUris);
+
+        // 2. Local / History matches (excluding Radio Stations and items already in Current List)
+        const localHistoryMatches = [];
+        if (!viewingHistory) {
+          ytHistory.forEach(hItem => {
+            if (!hItem || hItem.source === 'radio') return;
+            const key = `${hItem.source || 'youtube'}:${hItem.uri}`;
+            if (seenGlobalKeys.has(key)) return;
+            if (hItem.title && hItem.title.toLowerCase().includes(listFilterQuery)) {
+              seenGlobalKeys.add(key);
+              localHistoryMatches.push({
+                track: hItem,
+                originLabel: hItem.source === 'mp3' ? '📁 Τοπικό MP3' : (hItem.source === 'drive_mp3' ? '☁️ Drive MP3' : '📜 History'),
+                isHistoryOrLocal: true
+              });
+            }
+          });
+        }
+
+        // 3. Other Playlists matches (strictly excluding Radio Stations list & active playlist)
+        const otherPlaylistsMatches = [];
+        Object.values(savedPlaylists).forEach(pl => {
+          if (!pl || pl.id === RADIO_PLAYLIST_ID) return;
+          if (!viewingHistory && pl.id === activePlaylistId) return;
+          (pl.items || []).forEach(pItem => {
+            if (!pItem || pItem.source === 'radio') return;
+            const key = `${pItem.source || 'youtube'}:${pItem.uri}`;
+            if (seenGlobalKeys.has(key)) return;
+            if (pItem.title && pItem.title.toLowerCase().includes(listFilterQuery)) {
+              seenGlobalKeys.add(key);
+              otherPlaylistsMatches.push({
+                track: pItem,
+                originLabel: `📁 ${pl.name}`,
+                isHistoryOrLocal: false
+              });
+            }
+          });
+        });
+
+        const renderExternalMatchGroup = (matches, headerTitle, headerCssClass, badgeCssClass) => {
+          if (matches.length === 0) return;
+          const grpHdr = document.createElement('li');
+          grpHdr.className = `global-search-group-header ${headerCssClass}`;
+          grpHdr.innerHTML = `<span>${headerTitle}</span><span>(${matches.length})</span>`;
+          list.appendChild(grpHdr);
+
+          matches.forEach(m => {
+            const extIdx = globalSearchExternalResults.length;
+            globalSearchExternalResults.push(m);
+            const t = m.track;
+            const li = document.createElement('li');
+            li.className = 'queue-item';
+            const srcBadge = t.source === 'mp3' ? 'MP3' : (t.source === 'drive_mp3' ? '☁️' : 'YT');
+            li.innerHTML = `
+              <div class="q-top-row">
+                <div class="q-info">
+                  <div class="q-badges">
+                    <span class="q-tag ${badgeCssClass}">${m.originLabel}</span>
+                    <span class="q-tag">${srcBadge}</span>
+                  </div>
+                  <span class="q-title">${t.title}</span>
+                </div>
+              </div>
+              <div class="q-actions">
+                <button class="btn-hist-add" onclick="addGlobalExternalResultToCurrentList(${extIdx})" title="Προσθήκη στην τρέχουσα λίστα">+</button>
+                <button class="btn-deck-a" onclick="playGlobalExternalResultOnDeck(${extIdx}, 'A')">→ Deck A</button>
+                <button class="btn-deck-b" onclick="playGlobalExternalResultOnDeck(${extIdx}, 'B')">→ Deck B</button>
+              </div>
+            `;
+            list.appendChild(li);
+          });
+        };
+
+        renderExternalMatchGroup(localHistoryMatches, '📜 ΤΟΠΙΚΑ & HISTORY', 'local-grp', 'hist-src-tag');
+        renderExternalMatchGroup(otherPlaylistsMatches, '🌐 ΑΠΟ ΑΛΛΕΣ ΛΙΣΤΕΣ', 'other-grp', 'other-pl-tag');
+
+        if (filteredEntries.length === 0 && localHistoryMatches.length === 0 && otherPlaylistsMatches.length === 0) {
+          list.innerHTML = `
+            <li style="text-align:center; color:var(--text-muted); padding:16px; font-size:0.9em;">
+              Δεν βρέθηκε το «${listFilterQuery}» στις λίστες σου.<br/>
+              <span style="font-size:0.85em; color:var(--accent-drive);">Πάτα <strong>🔍 Search</strong> (ή Enter) για αναζήτηση στο YouTube.</span>
+            </li>`;
+        }
+      }
 
       setTimeout(updateTouchScrollThumb, 50);
     }
@@ -8350,12 +8601,23 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.4';
+    const CURRENT_RELEASE_TAG = 'v2.9.5';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.4',
+        version: 'v2.9.5',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔎 Ενιαία μπάρα αναζήτησης: Καθώς πληκτρολογείς φιλτράρει τοπικά (0 API calls) με σειρά Τρέχουσα λίστα → Τοπικά/History → Άλλες λίστες (με το όνομα της λίστας), ενώ με Search / Enter ψάχνει στο YouTube κάτω από την αναζήτηση.',
+          '📌 Σταθερή (sticky) μπάρα αναζήτησης κατά το scroll τόσο στο PC όσο και στο κινητό.',
+          '📻 Ανεξάρτητη αναζήτηση Ραδιοφωνικών Σταθμών (πρώτα στους αποθηκευμένους σταθμούς σου και μετά στο ίντερνετ, χωρίς να μπλέκει με τα τραγούδια).',
+          '🔐 Απόλυτη προστασία API Keys από τον Password Manager του browser (Brave/Chrome) ώστε να μην προτείνει ποτέ αποθήκευση κωδικού.'
+        ]
+      },
+      {
+        version: 'v2.9.4',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛠️ Διόρθωση αγκύλης `}` στο `@media (min-width: 820px)` που έσπασε το 3-column layout του PC mode και έριξε την αναζήτηση κάτω από τα Decks.'
         ]
@@ -8699,7 +8961,7 @@
           case 'φ':
           case 'Φ': {
             e.preventDefault();
-            const fInp = document.getElementById('list-filter-input');
+            const fInp = document.getElementById('yt-search-input');
             if (fInp) { fInp.focus(); fInp.select(); }
             break;
           }
