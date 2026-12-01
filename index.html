@@ -1637,19 +1637,59 @@
     }
 
     @media (max-width: 819px) {
-      .right-search-col .add-box {
-        position: sticky;
+      /* Compact 1-line pinned search bar activated only when scrolling reaches the first track */
+      body.mobile-list-search-pinned .right-search-col .add-box {
+        position: fixed;
         top: 0;
-        z-index: 120;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75);
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 560px;
+        z-index: 150;
+        padding: 6px 12px;
+        margin-bottom: 0;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+        background: rgba(24, 24, 27, 0.97);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.82);
       }
 
-      body.sticky-bar-active .right-search-col .add-box {
-        top: 52px;
+      body.mobile-list-search-pinned.sticky-bar-active .right-search-col .add-box {
+        top: var(--sticky-playing-h, 52px);
       }
 
-      body.sticky-bar-active.large-font-sticky .right-search-col .add-box {
-        top: 86px;
+      /* Hide tabs & import tools when pinned in 1-line mode so only [input + Search] takes 1 single row */
+      body.mobile-list-search-pinned .right-search-col .add-box .search-mode-tabs,
+      body.mobile-list-search-pinned .right-search-col .add-box .import-controls-area {
+        display: none !important;
+      }
+
+      body.mobile-list-search-pinned .right-search-col .add-box .search-bar-row {
+        display: flex !important;
+        margin-bottom: 0;
+        gap: 6px;
+      }
+
+      body.mobile-list-search-pinned .right-search-col .add-box .search-bar-row input {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 0.9em;
+      }
+
+      body.mobile-list-search-pinned .right-search-col .add-box .search-bar-row button {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 0.84em;
+      }
+
+      body.mobile-list-search-pinned .right-search-col .add-box .yt-search-results {
+        margin-top: 6px;
+        padding-top: 6px;
+        max-height: 55vh;
+        overflow-y: auto;
       }
 
       /* 3-tab bar on mobile: YouTube | Ραδιοφωνικοί Σταθμοί | Import */
@@ -2447,7 +2487,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.6)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.7)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -3018,7 +3058,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.6';
+    const APP_VERSION = 'v2.9.7';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6133,6 +6173,8 @@
       if (!decksOutOfView || (!aPlaying && !bPlaying)) {
         bar.classList.remove('visible');
         document.body.classList.remove('sticky-bar-active');
+        document.documentElement.style.setProperty('--sticky-playing-h', '0px');
+        updateMobilePinnedSearchState();
         return;
       }
 
@@ -6168,7 +6210,48 @@
           : '▶ ΠΑΙΖΕΙ: DECK B';
         nameEl.textContent = decks.B.track.title;
       }
+      requestAnimationFrame(() => {
+        const h = bar.offsetHeight || 52;
+        document.documentElement.style.setProperty('--sticky-playing-h', `${h}px`);
+        updateMobilePinnedSearchState();
+      });
     }
+
+    function updateMobilePinnedSearchState() {
+      const rightCol = document.querySelector('.right-search-col');
+      const addBox = rightCol ? rightCol.querySelector('.add-box') : null;
+      const queueList = document.getElementById('queue-list');
+      if (!rightCol || !addBox || !queueList) return;
+
+      if (window.innerWidth >= 820) {
+        document.body.classList.remove('mobile-list-search-pinned');
+        rightCol.style.minHeight = '';
+        return;
+      }
+
+      const playingBar = document.getElementById('sticky-playing-bar');
+      const topOffset = (playingBar && playingBar.classList.contains('visible'))
+        ? (playingBar.offsetHeight || 52)
+        : 0;
+
+      // Pin 1-row search bar once scrolling reaches the first track of the list
+      const firstTrack = queueList.querySelector('.queue-item');
+      const anchorEl = firstTrack || queueList;
+      const anchorTop = anchorEl.getBoundingClientRect().top;
+      const shouldPin = anchorTop <= (topOffset + 56);
+
+      const wasPinned = document.body.classList.contains('mobile-list-search-pinned');
+      if (shouldPin && !wasPinned) {
+        rightCol.style.minHeight = `${addBox.offsetHeight}px`;
+        document.body.classList.add('mobile-list-search-pinned');
+      } else if (!shouldPin && wasPinned) {
+        document.body.classList.remove('mobile-list-search-pinned');
+        rightCol.style.minHeight = '';
+      }
+    }
+
+    window.addEventListener('scroll', updateMobilePinnedSearchState, { passive: true });
+    window.addEventListener('resize', updateMobilePinnedSearchState, { passive: true });
 
     (function initDecksVisibilityObserver() {
       const target = document.getElementById('decks-anchor-region');
@@ -8758,12 +8841,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.6';
+    const CURRENT_RELEASE_TAG = 'v2.9.7';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.6',
+        version: 'v2.9.7',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📱 Έξυπνη μονόγραμμη sticky αναζήτηση στο κινητό: Όσο είσαι στα Decks / Playlists μένει στη φυσική της θέση, και μόλις σκρολάρεις στο πρώτο τραγούδι καρφιτσώνεται σε 1 λεπτή γραμμή (μόνο πεδίο + Search) ακριβώς κάτω από το τραγούδι που παίζει.'
+        ]
+      },
+      {
+        version: 'v2.9.6',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📱 Νέα καρτέλα «📥 Import» δίπλα στα YouTube & Σταθμοί στο κινητό: κρύβει το μπλοκ URL / Paste / Μαζικά / + MP3 / Drive MP3 από προεπιλογή για περισσότερο χώρο και το ανοίγει μόνο όταν το πατήσεις.',
           '📱 Κινητό: Οι τίτλοι των κομματιών μπήκαν δίπλα στο πράσινο ✅ (μαζί με πιο χαμηλές κάρτες & κουμπιά) ώστε να φαίνονται περισσότερα τραγούδια ταυτόχρονα.',
