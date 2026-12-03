@@ -723,15 +723,15 @@
       box-shadow: 0 0 10px rgba(236, 72, 153, 0.45);
     }
 
-    /* Modals */
+    /* Modals (iPhone / Brave safe-area & sticky header protection) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.82);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: max(12px, env(safe-area-inset-top)) 12px max(22px, env(safe-area-inset-bottom)) 12px;
       z-index: 200;
     }
 
@@ -742,20 +742,25 @@
     .modal-card {
       width: 100%;
       max-width: 490px;
-      max-height: 90vh;
+      max-height: calc(100dvh - max(36px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 24px));
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background: var(--bg-card);
       border: 2px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 0 16px calc(18px + env(safe-area-inset-bottom)) 16px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85);
     }
 
     .modal-header {
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      z-index: 15;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-bottom: 10px;
+      padding: 14px 0 10px 0;
       margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
       font-weight: 800;
@@ -1228,6 +1233,14 @@
     .active-pl-badge {
       color: var(--accent-auto);
       font-weight: 800;
+    }
+
+    .active-pl-badge.locked-pl {
+      color: #fbbf24;
+    }
+
+    .playlist-panel.pl-locked-state {
+      border-color: rgba(251, 191, 36, 0.55);
     }
 
     .playlist-row {
@@ -2487,7 +2500,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.7)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.8)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div id="help-modal-body">
@@ -2950,12 +2963,12 @@
     <!-- MIDDLE COLUMN (PC Col 2): PLAYLISTS & TRACKS -->
     <div class="middle-playlists-col">
       <!-- PLAYLIST MANAGER -->
-      <div class="playlist-panel">
+      <div class="playlist-panel" id="playlist-panel">
         <div class="playlist-title-bar">
           <span>PLAYLISTS</span>
-          <span class="active-pl-badge" id="active-pl-label">Πρόχειρη Λίστα</span>
+          <span class="active-pl-badge" id="active-pl-label" title="Κράτα πατημένο ή δεξί κλικ για Κλείδωμα/Ξεκλείδωμα λίστας">Πρόχειρη Λίστα</span>
         </div>
-        <div class="playlist-row">
+        <div class="playlist-row" id="playlist-select-wrap" title="Κράτα πατημένο ή δεξί κλικ για Κλείδωμα/Ξεκλείδωμα λίστας">
           <select id="saved-playlists" onchange="loadSavedPlaylist(this.value)">
             <option value="">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</option>
           </select>
@@ -3019,7 +3032,7 @@
         <!-- Import Controls (Always visible on PC; toggled via Import tab on Mobile) -->
         <div class="import-controls-area">
           <div class="input-row" style="margin-top:8px;">
-            <input type="text" id="yt-url-input" placeholder="YouTube link ή Radio Stream URL (mp3/aac)..."
+            <input type="text" id="yt-url-input" placeholder="YouTube link, Public Spotify Playlist ή Radio URL..."
               onkeydown="if(event.key==='Enter') addYouTubeFromInput()" />
             <button onclick="addYouTubeFromInput()">+ Add</button>
           </div>
@@ -3033,7 +3046,7 @@
 
           <!-- Bulk Import Area -->
           <div class="bulk-box" id="bulk-box">
-            <textarea id="bulk-textarea" placeholder="Κάνε επικόλληση πολλά YouTube links (ένα ανά γραμμή) ή κείμενο με links..."></textarea>
+            <textarea id="bulk-textarea" placeholder="Επικόλληση YouTube links ή απλών γραμμών «Καλλιτέχνης - Τραγούδι» (ένα ανά γραμμή)..."></textarea>
             <div class="bulk-actions">
               <button class="btn-save-active" onclick="processBulkLinks()">✅ Εισαγωγή Όλων</button>
               <button onclick="toggleBulkBox()">Κλείσιμο</button>
@@ -3058,7 +3071,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.7';
+    const APP_VERSION = 'v2.9.8';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -3466,6 +3479,7 @@
             name: entry.name || 'Playlist',
             isSystemRadio: Boolean(entry.isSystemRadio || id === RADIO_PLAYLIST_ID),
             isSystemParty: Boolean(entry.isSystemParty || id === PARTY_PLAYLIST_ID),
+            locked: Boolean(entry.locked),
             updatedAt: entry.updatedAt || new Date().toISOString(),
             items: entry.items
           };
@@ -5666,13 +5680,15 @@
       if (qList) qList.classList.add('hide-item-actions');
       document.getElementById('track-action-title').textContent = item.title;
       const isRadioList = !viewingHistory && activePlaylistId === RADIO_PLAYLIST_ID;
-      document.getElementById('btn-track-play-next').style.display = (!viewingHistory && !isRadioList) ? 'flex' : 'none';
-      document.getElementById('btn-track-move-to-list').style.display = viewingHistory ? 'none' : 'flex';
+      const lockedNow = isPlaylistLocked();
+      document.getElementById('btn-track-play-next').style.display = (!viewingHistory && !isRadioList && !lockedNow) ? 'flex' : 'none';
+      document.getElementById('btn-track-move-to-list').style.display = (viewingHistory || lockedNow) ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
     }
 
     function moveTrackToPlayNext() {
       if (longPressTargetIndex === null || viewingHistory) return;
+      if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται αλλαγή σειράς'); return; }
       const fromIdx = longPressTargetIndex;
       closeTrackActionModal();
       if (fromIdx < 0 || fromIdx >= queue.length) return;
@@ -5752,7 +5768,7 @@
         const isCurrent = pl.id === activePlaylistId;
         const btn = document.createElement('button');
         btn.className = (!isRadioBundle && isCurrent) ? 'list-picker-item btn-save-active' : 'list-picker-item';
-        const prefix = (pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID) ? '' : '📁 ';
+        const prefix = (pl.locked ? '🔒 ' : '') + ((pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID) ? '' : '📁 ');
         btn.innerHTML = `<span>${prefix}${pl.name}${isCurrent ? ' (Ανοιχτή)' : ''}</span><span>(${pl.items.length})</span>`;
         btn.onclick = () => addPendingTracksToTargetList(pl.id);
         optionsBox.appendChild(btn);
@@ -7677,6 +7693,182 @@
       };
     }
 
+    // Batch-check embeddability of YouTube video IDs via API
+    async function checkYouTubeEmbeddableMap(videoIds) {
+      const map = {};
+      const unique = [...new Set(videoIds.filter(Boolean))];
+      for (let i = 0; i < unique.length; i += 50) {
+        const chunk = unique.slice(i, i + 50);
+        const dData = await fetchYouTubeApiWithFailover(
+          key => `https://www.googleapis.com/youtube/v3/videos?part=status&id=${chunk.join(',')}&key=${encodeURIComponent(key)}`
+        );
+        (dData.items || []).forEach(v => {
+          map[v.id] = (v.status && v.status.embeddable !== false);
+        });
+      }
+      return map;
+    }
+
+    // Search YouTube for a query and return the FIRST verified embeddable (playable) track ("Βρες άλλο" engine)
+    async function findFirstPlayableYouTubeTrackForQuery(query, excludeVideoId = null) {
+      const cleanQ = cleanTrackTitleForQuery(query) || query.trim();
+      if (!cleanQ) return null;
+      const sData = await fetchYouTubeApiWithFailover(
+        key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=6&q=${encodeURIComponent(cleanQ)}&key=${encodeURIComponent(key)}`
+      );
+      const candidates = (sData.items || []).filter(i => i.id && i.id.videoId && i.id.videoId !== excludeVideoId);
+      if (candidates.length === 0) return null;
+
+      const statusMap = await checkYouTubeEmbeddableMap(candidates.map(c => c.id.videoId));
+      const valid = candidates.find(c => statusMap[c.id.videoId] === true);
+      if (!valid) return null;
+
+      return {
+        source: 'youtube',
+        uri: valid.id.videoId,
+        title: valid.snippet?.title || cleanQ,
+        cueIn: 0,
+        cueOut: 0,
+        embedStatus: 'ok',
+        played: false
+      };
+    }
+
+    // Filter a list of candidate YouTube tracks so ONLY playable ones enter the list;
+    // any locked/blocked track automatically runs "Βρες άλλο" to find a playable replacement
+    async function ensurePlayableTracksWithAutoReplace(rawTracks, progressPrefix = '⏳ Έλεγχος διαθεσιμότητας') {
+      if (!rawTracks || rawTracks.length === 0) return { playable: [], replacedCount: 0, droppedCount: 0 };
+      if (getAvailableYouTubeApiKeys().length === 0) {
+        return { playable: rawTracks, replacedCount: 0, droppedCount: 0 };
+      }
+
+      const statusMap = await checkYouTubeEmbeddableMap(rawTracks.map(t => t.uri));
+      const playable = [];
+      let replacedCount = 0;
+      let droppedCount = 0;
+
+      for (let i = 0; i < rawTracks.length; i++) {
+        const t = rawTracks[i];
+        if (statusMap[t.uri] === true) {
+          playable.push({ ...t, embedStatus: 'ok' });
+        } else {
+          showToast(`${progressPrefix} (${i + 1}/${rawTracks.length}): 🔎 Εύρεση διαθέσιμης έκδοσης...`);
+          try {
+            const altTrack = await findFirstPlayableYouTubeTrackForQuery(t.title, t.uri);
+            if (altTrack) {
+              playable.push(altTrack);
+              replacedCount++;
+            } else {
+              droppedCount++;
+            }
+          } catch (e) {
+            droppedCount++;
+          }
+        }
+      }
+      return { playable, replacedCount, droppedCount };
+    }
+
+    function extractSpotifyPlaylistId(url) {
+      const m = url.match(/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?playlist\/([a-zA-Z0-9]+)/i)
+        || url.match(/spotify:playlist:([a-zA-Z0-9]+)/i);
+      return m ? m[1] : null;
+    }
+
+    // Fetch public Spotify playlist tracks via public embed page (no Spotify OAuth required)
+    async function fetchPublicSpotifyPlaylistQueries(spotifyPlaylistId) {
+      const embedUrl = `https://open.spotify.com/embed/playlist/${encodeURIComponent(spotifyPlaylistId)}`;
+      const proxyUrls = [
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(embedUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(embedUrl)}`
+      ];
+
+      let htmlText = '';
+      for (const pUrl of proxyUrls) {
+        try {
+          const res = await fetch(pUrl);
+          if (res.ok) {
+            const txt = await res.text();
+            if (txt && txt.includes('__NEXT_DATA__')) {
+              htmlText = txt;
+              break;
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (!htmlText) {
+        throw new Error('Δεν ήταν δυνατή η ανάγνωση της Spotify playlist (βεβαιώσου ότι είναι Public)');
+      }
+
+      const nextDataMatch = htmlText.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+      if (!nextDataMatch) {
+        throw new Error('Δεν βρέθηκαν δεδομένα κομματιών στη σελίδα Spotify');
+      }
+
+      const nextJson = JSON.parse(nextDataMatch[1]);
+      const entity = nextJson?.props?.pageProps?.state?.data?.entity || {};
+      const playlistTitle = entity.name || 'Spotify Playlist';
+      const trackList = Array.isArray(entity.trackList) ? entity.trackList : [];
+
+      const queries = trackList
+        .map(item => {
+          const title = (item.title || '').trim();
+          const subtitle = (item.subtitle || '').replace(/\u00a0/g, ' ').trim();
+          if (!title) return '';
+          return subtitle ? `${subtitle} - ${title}` : title;
+        })
+        .filter(Boolean);
+
+      return { playlistTitle, queries };
+    }
+
+    async function matchQueriesToPlayableYouTubeTracks(queries, labelPrefix = '🎵 Αντιστοίχιση') {
+      const playable = [];
+      let droppedCount = 0;
+
+      for (let i = 0; i < queries.length; i++) {
+        const q = queries[i];
+        showToast(`${labelPrefix} (${i + 1}/${queries.length}): ${q.slice(0, 32)}...`);
+        try {
+          const track = await findFirstPlayableYouTubeTrackForQuery(q, null);
+          if (track) playable.push(track);
+          else droppedCount++;
+        } catch (e) {
+          droppedCount++;
+        }
+      }
+      return { playable, droppedCount };
+    }
+
+    async function importPublicSpotifyPlaylistById(spId) {
+      if (!ensureYouTubeApiKey()) return false;
+      showToast('⏳ Ανάγνωση Public Spotify Playlist...');
+      try {
+        const { playlistTitle, queries } = await fetchPublicSpotifyPlaylistQueries(spId);
+        if (!queries || queries.length === 0) {
+          showToast('⚠️ Η Spotify playlist είναι άδεια ή ιδιωτική (Private)');
+          return false;
+        }
+
+        const { playable, droppedCount } = await matchQueriesToPlayableYouTubeTracks(queries, '🟢 Spotify → YT');
+        if (playable.length === 0) {
+          showToast('⚠️ Δεν βρέθηκαν playable YouTube εκδόσεις για τα κομμάτια');
+          return false;
+        }
+
+        const summaryNote = droppedCount > 0 ? ` • κόπηκαν ${droppedCount} μη διαθέσιμα` : '';
+        showToast(`✅ Έτοιμα ${playable.length} playable κομμάτια${summaryNote}`);
+        openListPickerForTracks(playable, `🟢 ${playlistTitle} (${playable.length} playable)`, 'add');
+        return true;
+      } catch (err) {
+        console.error(err);
+        showToast(`⚠️ ${err.message} — δοκίμασε αντιγραφή τίτλων στο "📥 Μαζικά"`);
+        toggleBulkBox(true);
+        return false;
+      }
+    }
+
     async function importYouTubePlaylistById(listId) {
       if (!ensureYouTubeApiKey()) return false;
       showToast('⏳ Ανάγνωση YouTube Playlist μέσω API...');
@@ -7716,7 +7908,18 @@
           return false;
         }
 
-        openListPickerForTracks(collected, `📋 YouTube Playlist (${collected.length} τραγούδια)`, 'add');
+        showToast(`⏳ Έλεγχος διαθεσιμότητας ${collected.length} κομματιών...`);
+        const { playable, replacedCount, droppedCount } = await ensurePlayableTracksWithAutoReplace(collected, '🔎 Έλεγχος Playlist');
+        if (playable.length === 0) {
+          showToast('⚠️ Δεν βρέθηκαν playable κομμάτια στη λίστα');
+          return false;
+        }
+
+        const extraInfo = [];
+        if (replacedCount > 0) extraInfo.push(`${replacedCount} αντικαταστάθηκαν`);
+        if (droppedCount > 0) extraInfo.push(`${droppedCount} κόπηκαν`);
+        showToast(`✅ Έτοιμα ${playable.length} playable${extraInfo.length ? ` (${extraInfo.join(', ')})` : ''}`);
+        openListPickerForTracks(playable, `📋 YouTube Playlist (${playable.length} playable)`, 'add');
         return true;
       } catch (err) {
         console.error(err);
@@ -7734,6 +7937,13 @@
       if (url.includes('pl_drive=') || url.includes('pl_data=')) {
         if (directUrl === null) input.value = '';
         await processIncomingSharedPlaylistUrl(url);
+        return;
+      }
+
+      const spotifyPlId = extractSpotifyPlaylistId(url);
+      if (spotifyPlId) {
+        if (directUrl === null) input.value = '';
+        await importPublicSpotifyPlaylistById(spotifyPlId);
         return;
       }
 
@@ -7759,7 +7969,13 @@
         if (directUrl === null) input.value = '';
         showToast('Έλεγχος κομματιού...');
         const item = await buildSingleVideoTrack(videoId);
-        openListPickerForTracks([item], `🎵 ${item.title}`, 'add');
+        const { playable, replacedCount } = await ensurePlayableTracksWithAutoReplace([item], '🔎 Έλεγχος');
+        if (playable.length === 0) {
+          showToast('🔒 Το βίντεο είναι κλειδωμένο και δεν βρέθηκε διαθέσιμη έκδοση');
+          return;
+        }
+        if (replacedCount > 0) showToast(`🔄 Βρέθηκε διαθέσιμη έκδοση: ${playable[0].title}`);
+        openListPickerForTracks(playable, `🎵 ${playable[0].title}`, 'add');
         return;
       }
 
@@ -7786,7 +8002,7 @@
         return;
       }
 
-      showToast('❌ Μη έγκυρο YouTube link ή Radio Stream URL');
+      showToast('❌ Μη έγκυρο YouTube, Spotify Playlist ή Radio URL');
     }
 
     async function smartPaste() {
@@ -7807,12 +8023,37 @@
 
     async function processBulkLinks(rawOverride = null) {
       const raw = rawOverride !== null ? rawOverride : document.getElementById('bulk-textarea').value;
-      const regex = /(?:(?:music\.)?youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
-      const matches = [...raw.matchAll(regex)].map(m => m[1]);
-      const uniqueIds = [...new Set(matches)];
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
 
-      if (uniqueIds.length === 0) {
-        showToast('❌ Δεν βρέθηκαν έγκυρα YouTube links στο κείμενο');
+      if (lines.length === 0) {
+        showToast('❌ Επικόλλησε YouTube links ή γραμμές «Καλλιτέχνης - Τραγούδι»');
+        return;
+      }
+
+      const ytRegex = /(?:(?:music\.)?youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
+      const seenYtIds = new Set();
+      const entries = [];
+
+      lines.forEach(line => {
+        const ytMatches = [...line.matchAll(ytRegex)].map(m => m[1]);
+        if (ytMatches.length > 0) {
+          ytMatches.forEach(vid => {
+            if (!seenYtIds.has(vid)) {
+              seenYtIds.add(vid);
+              entries.push({ type: 'yt', id: vid });
+            }
+          });
+        } else if (!/^https?:\/\//i.test(line)) {
+          // Plain text line such as "Artist - Song" (e.g. copied from private Spotify playlist)
+          const cleanedLine = line.replace(/^\d+[.)\s-]+/, '').trim();
+          if (cleanedLine.length >= 3) {
+            entries.push({ type: 'query', query: cleanedLine });
+          }
+        }
+      });
+
+      if (entries.length === 0) {
+        showToast('❌ Δεν βρέθηκαν έγκυρα YouTube links ή τίτλοι τραγουδιών');
         return;
       }
 
@@ -7820,13 +8061,48 @@
         document.getElementById('bulk-textarea').value = '';
         toggleBulkBox(false);
       }
-      showToast(`⏳ Ανάγνωση ${uniqueIds.length} τραγουδιών...`);
 
-      const builtTracks = [];
-      for (const id of uniqueIds) {
-        builtTracks.push(await buildSingleVideoTrack(id));
+      if (entries.some(e => e.type === 'query') && !ensureYouTubeApiKey()) return;
+
+      showToast(`⏳ Επεξεργασία ${entries.length} εγγραφών...`);
+
+      const rawYtTracks = [];
+      const textQueries = [];
+      for (const ent of entries) {
+        if (ent.type === 'yt') {
+          rawYtTracks.push(await buildSingleVideoTrack(ent.id));
+        } else {
+          textQueries.push(ent.query);
+        }
       }
-      openListPickerForTracks(builtTracks, `📥 Μαζική Εισαγωγή (${builtTracks.length} τραγούδια)`, 'add');
+
+      let finalPlayable = [];
+      let totalReplaced = 0;
+      let totalDropped = 0;
+
+      if (rawYtTracks.length > 0) {
+        const resYt = await ensurePlayableTracksWithAutoReplace(rawYtTracks, '🔎 Έλεγχος Links');
+        finalPlayable.push(...resYt.playable);
+        totalReplaced += resYt.replacedCount;
+        totalDropped += resYt.droppedCount;
+      }
+
+      if (textQueries.length > 0) {
+        const resQ = await matchQueriesToPlayableYouTubeTracks(textQueries, '🎵 Αναζήτηση');
+        finalPlayable.push(...resQ.playable);
+        totalDropped += resQ.droppedCount;
+      }
+
+      if (finalPlayable.length === 0) {
+        showToast('⚠️ Δεν βρέθηκαν playable κομμάτια');
+        return;
+      }
+
+      const notes = [];
+      if (totalReplaced > 0) notes.push(`${totalReplaced} αντικαταστάθηκαν`);
+      if (totalDropped > 0) notes.push(`${totalDropped} κόπηκαν`);
+      showToast(`✅ Έτοιμα ${finalPlayable.length} playable${notes.length ? ` (${notes.join(', ')})` : ''}`);
+      openListPickerForTracks(finalPlayable, `📥 Μαζική Εισαγωγή (${finalPlayable.length} playable)`, 'add');
     }
 
     function handleMP3Files(files) {
@@ -7886,7 +8162,7 @@
     }
 
     function reorderQueue(fromIdx, toIdx) {
-      if (viewingHistory || listFilterQuery) return;
+      if (viewingHistory || listFilterQuery || isPlaylistLocked()) return;
       if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= queue.length || toIdx >= queue.length) return;
       const [moved] = queue.splice(fromIdx, 1);
       queue.splice(toIdx, 0, moved);
@@ -7896,6 +8172,10 @@
 
     function removeFromQueue(index) {
       if (wasRecentlyScrolling()) return;
+      if (!viewingHistory && isPlaylistLocked()) {
+        showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται διαγραφή τραγουδιού');
+        return;
+      }
       const targetList = viewingHistory ? ytHistory : queue;
       const item = targetList[index];
       if (!item) return;
@@ -7916,6 +8196,7 @@
 
     function shuffleUnplayedQueue() {
       if (viewingHistory) return;
+      if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται αλλαγή σειράς'); return; }
       const unplayedIndices = [];
       const unplayedItems = [];
       queue.forEach((item, idx) => {
@@ -7946,6 +8227,7 @@
 
     function removeDuplicateTracksFromQueue() {
       if (viewingHistory) return;
+      if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται διαγραφή'); return; }
       if (queue.length < 2) {
         showToast('✅ Δεν υπάρχουν διπλότυπα');
         return;
@@ -7996,6 +8278,7 @@
         renderQueue();
         return;
       }
+      if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται καθαρισμός'); return; }
       if (!confirm('Να αδειάσει η τρέχουσα λίστα;')) return;
       queue = [];
       saveQueueAndSyncPlaylist();
@@ -8200,6 +8483,8 @@
       const titleEl = document.getElementById('list-section-title');
       const isRadioPlaylist = !viewingHistory && activePlaylistId === RADIO_PLAYLIST_ID;
       const isPartyPlaylist = !viewingHistory && activePlaylistId === PARTY_PLAYLIST_ID;
+      const isLockedList = isPlaylistLocked();
+      const lockPrefix = isLockedList ? '🔒 ' : '';
 
       const filteredEntries = activeData
         .map((item, idx) => ({ item, idx }))
@@ -8233,9 +8518,9 @@
       } else if (isRadioPlaylist) {
         titleEl.innerHTML = `📻 ΣΤΑΘΜΟΙ (<span id="q-count">${countDisplay}</span>)`;
       } else if (isPartyPlaylist) {
-        titleEl.innerHTML = `🎉 ΑΙΤΗΜΑΤΑ ΠΑΡΤΙ (<span id="q-count">${countDisplay}</span>)`;
+        titleEl.innerHTML = `${lockPrefix}🎉 ΑΙΤΗΜΑΤΑ ΠΑΡΤΙ (<span id="q-count">${countDisplay}</span>)`;
       } else {
-        titleEl.innerHTML = `ΚΟΜΜΑΤΙΑ (<span id="q-count">${countDisplay}</span>)`;
+        titleEl.innerHTML = `${lockPrefix}ΚΟΜΜΑΤΙΑ (<span id="q-count">${countDisplay}</span>)`;
       }
 
       list.innerHTML = '';
@@ -8252,7 +8537,7 @@
         list.appendChild(hdrCur);
       }
 
-      const canDrag = !viewingHistory && !listFilterQuery;
+      const canDrag = !viewingHistory && !listFilterQuery && !isLockedList;
 
       filteredEntries.forEach(({ item, idx }) => {
         const li = document.createElement('li');
@@ -8312,7 +8597,7 @@
               : `<button class="btn-deck-a" onclick="loadSpecificToDeck(${idx}, 'A')">→ Deck A</button>
                  <button class="btn-deck-b" onclick="loadSpecificToDeck(${idx}, 'B')">→ Deck B</button>`
             }
-            <button class="btn-del" onclick="removeFromQueue(${idx})">✕</button>
+            ${isLockedList ? '' : `<button class="btn-del" onclick="removeFromQueue(${idx})">✕</button>`}
           </div>
         `;
         if (listFilterQuery) li.classList.add('current-match-item');
@@ -8437,24 +8722,35 @@
         const opt = document.createElement('option');
         opt.value = pl.id;
         const isSys = pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID;
+        const lk = pl.locked ? '🔒 ' : '';
         opt.textContent = isSys
-          ? `${pl.name} (${pl.items.length})`
-          : `📁 ${pl.name} (${pl.items.length} κομμάτια)`;
+          ? `${lk}${pl.name} (${pl.items.length})`
+          : `${lk}📁 ${pl.name} (${pl.items.length} κομμάτια)`;
         if (pl.id === activePlaylistId) opt.selected = true;
         sel.appendChild(opt);
       });
 
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
       const isSystemPl = activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID;
+      const plPanel = document.getElementById('playlist-panel');
 
       if (activePl) {
-        if (!viewingHistory) label.textContent = `Ενεργή: ${activePl.name} (Auto-Save)`;
+        const isLocked = Boolean(activePl.locked);
+        if (plPanel) plPanel.classList.toggle('pl-locked-state', isLocked);
+        if (!viewingHistory) {
+          label.textContent = isLocked
+            ? `🔒 Κλειδωμένη: ${activePl.name}`
+            : `Ενεργή: ${activePl.name} (Auto-Save)`;
+          label.classList.toggle('locked-pl', isLocked);
+        }
         btnUpdate.style.display = 'inline-flex';
         btnShare.style.display = 'inline-flex';
-        btnRename.style.display = isSystemPl ? 'none' : 'inline-flex';
-        btnDel.style.display = isSystemPl ? 'none' : 'inline-flex';
+        btnRename.style.display = (isSystemPl || isLocked) ? 'none' : 'inline-flex';
+        btnDel.style.display = (isSystemPl || isLocked) ? 'none' : 'inline-flex';
         if (!viewingHistory) btnReset.style.display = (activePlaylistId === RADIO_PLAYLIST_ID) ? 'none' : 'inline-flex';
       } else {
+        if (plPanel) plPanel.classList.remove('pl-locked-state');
+        label.classList.remove('locked-pl');
         activePlaylistId = '';
         localStorage.setItem('dj_active_pl_id', '');
         if (!viewingHistory) label.textContent = 'Πρόχειρη Λίστα';
@@ -8464,6 +8760,73 @@
         btnDel.style.display = 'none';
         if (!viewingHistory) btnReset.style.display = 'inline-flex';
       }
+    }
+
+    function isPlaylistLocked(plId = activePlaylistId) {
+      if (viewingHistory) return false;
+      if (!plId || !savedPlaylists[plId]) return false;
+      return Boolean(savedPlaylists[plId].locked);
+    }
+
+    function togglePlaylistLock(plId = activePlaylistId) {
+      if (!plId || !savedPlaylists[plId]) {
+        showToast('ℹ️ Επίλεξε πρώτα μια αποθηκευμένη λίστα για να την κλειδώσεις');
+        return;
+      }
+      const pl = savedPlaylists[plId];
+      const nextState = !pl.locked;
+      const actionMsg = nextState
+        ? `🔒 Να κλειδωθεί η λίστα «${pl.name}»;\n(Απαγορεύεται διαγραφή λίστας, διαγραφή τραγουδιών & αλλαγή σειράς. Επιτρέπεται μόνο προσθήκη νέων τραγουδιών στο τέλος.)`
+        : `🔓 Να ξεκλειδωθεί η λίστα «${pl.name}»;`;
+      if (!confirm(actionMsg)) return;
+
+      pl.locked = nextState;
+      pl.updatedAt = new Date().toISOString();
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      refreshPlaylistUI();
+      if (!viewingHistory) renderQueue();
+      scheduleDrivePush();
+      showToast(nextState ? `🔒 Η λίστα «${pl.name}» κλειδώθηκε` : `🔓 Η λίστα «${pl.name}» ξεκλειδώθηκε`);
+    }
+
+    function initPlaylistLockGestures() {
+      const targets = [
+        document.getElementById('playlist-select-wrap'),
+        document.getElementById('active-pl-label')
+      ].filter(Boolean);
+
+      targets.forEach(el => {
+        let pressTimer = null;
+        let sx = 0, sy = 0;
+        const cancel = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+
+        el.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          cancel();
+          togglePlaylistLock(activePlaylistId);
+        });
+
+        el.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            sx = e.touches[0].clientX;
+            sy = e.touches[0].clientY;
+            cancel();
+            pressTimer = setTimeout(() => {
+              pressTimer = null;
+              if (navigator.vibrate) { try { navigator.vibrate(40); } catch (err) {} }
+              togglePlaylistLock(activePlaylistId);
+            }, 550);
+          }
+        }, { passive: true });
+
+        el.addEventListener('touchmove', (e) => {
+          if (!pressTimer || !e.touches || !e.touches.length) return;
+          if (Math.abs(e.touches[0].clientX - sx) > 8 || Math.abs(e.touches[0].clientY - sy) > 8) cancel();
+        }, { passive: true });
+
+        el.addEventListener('touchend', cancel);
+        el.addEventListener('touchcancel', cancel);
+      });
     }
 
     function createNewPlaylist() {
@@ -8546,6 +8909,10 @@
       }
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
       if (!activePl) return;
+      if (activePl.locked) {
+        showToast('🔒 Η λίστα είναι κλειδωμένη — ξεκλείδωσέ την πρώτα για διαγραφή');
+        return;
+      }
       if (!confirm(`Να διαγραφεί οριστικά η playlist "${activePl.name}";`)) return;
       const deletedName = activePl.name;
       delete savedPlaylists[activePlaylistId];
@@ -8841,12 +9208,24 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.7';
+    const CURRENT_RELEASE_TAG = 'v2.9.8';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.7',
+        version: 'v2.9.8',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🟢 Εισαγωγή Public Spotify Playlist (+ Add): Διαβάζει τα κομμάτια δημόσιας Spotify playlist και τα αντιστοιχίζει αυτόματα σε playable YouTube βίντεο.',
+          '📥 Ενισχυμένο «Μαζικά»: Υποστηρίζει πλέον και απλές γραμμές «Καλλιτέχνης - Τραγούδι» (π.χ. αντιγραφή από ιδιωτική λίστα) πέρα από YouTube links.',
+          '✅ Αυτόματος έλεγχος διαθεσιμότητας & «Βρες άλλο» κατά την εισαγωγή: Ελέγχει ποια βίντεο παίζουν και αντικαθιστά αυτόματα όσα είναι κλειδωμένα (🔒) με διαθέσιμη έκδοση πριν μπουν στη λίστα.',
+          '🔒 Κλείδωμα Λίστας (Playlist Lock): Με long-press στο κινητό ή δεξί κλικ στο PC στον επιλογέα λίστας, η λίστα κλειδώνει (με διακριτικό 🔒) — απαγορεύεται η διαγραφή λίστας/τραγουδιών και η αλλαγή σειράς, ενώ νέες προσθήκες μπαίνουν πάντα στο τέλος.',
+          '📱 Διόρθωση κλεισίματος Settings σε iPhone / Brave: Σταθερό header με ✕ στην κορυφή του modal και ασφαλές ύψος εντός safe-area.'
+        ]
+      },
+      {
+        version: 'v2.9.7',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📱 Έξυπνη μονόγραμμη sticky αναζήτηση στο κινητό: Όσο είσαι στα Decks / Playlists μένει στη φυσική της θέση, και μόλις σκρολάρεις στο πρώτο τραγούδι καρφιτσώνεται σε 1 λεπτή γραμμή (μόνο πεδίο + Search) ακριβώς κάτω από το τραγούδι που παίζει.'
         ]
@@ -9262,6 +9641,7 @@
     if (!isGuestPortal) {
       initDeckSliderHoldProtection();
       initExternalListDropZone();
+      initPlaylistLockGestures();
       initPcKeyboardShortcuts();
       if (savedPin) {
         document.getElementById('pin-lock-screen').classList.add('locked');
