@@ -2500,10 +2500,17 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.8)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.9)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
-      <div id="help-modal-body">
+            <div id="help-modal-body">
+        <div class="help-sec" style="border-color: #fb923c; background: rgba(234, 88, 12, 0.14);">
+          <div class="help-sec-title" style="color: #fdba74;">🦁 Σύσταση: Χρήση Brave Browser (Χωρίς Διαφημίσεις & Συνεχής Ήχος)</div>
+          <p style="font-size:0.86em; color:#e4e4e7; margin-bottom:8px;">
+            Για <strong>μηδενικές διαφημίσεις στο YouTube</strong> και <strong>αδιάλειπτη αναπαραγωγή στο παρασκήνιο</strong> (ακόμα και με κλειστή οθόνη σε Android & iPhone), προτείνεται το άνοιγμα της εφαρμογής μέσα από τον <strong>Brave Browser</strong>.
+          </p>
+          <div id="brave-device-actions" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
         <div class="help-sec">
           <div class="help-sec-title">1. Decks, Προστασία 2s & Σημεία Cue (In / Out)</div>
           <ul>
@@ -2660,6 +2667,28 @@
             <option value="12">12 ώρες</option>
             <option value="24">24 ώρες</option>
           </select>
+        </div>
+      </div>
+
+              <div class="pin-status-row" style="margin-top:10px;">
+          <span style="font-size:0.86em;">🎛️ DJ Εφέ Μετάβασης (Mix FX):</span>
+          <select id="transition-fx-select" onchange="saveTransitionFxSetting()" style="max-width:195px; min-height:36px; padding:4px 8px; font-size:0.85em;">
+            <option value="off">🔇 Ανενεργό (OFF)</option>
+            <option value="whoosh">💨 Whoosh / Air Sweep</option>
+            <option value="riser">🚀 Soft Riser</option>
+            <option value="filter">🌊 Filter Sweep</option>
+          </select>
+        </div>
+        <div class="pin-status-row" style="margin-top:6px;">
+          <span style="font-size:0.86em;">🔊 Ελάχιστο όριο έντασης αλλαγής:</span>
+          <select id="min-mix-floor-select" onchange="saveMinMixFloorSetting()" style="max-width:195px; min-height:36px; padding:4px 8px; font-size:0.85em;">
+            <option value="0">0% (Κανονικό σβήσιμο)</option>
+            <option value="15">15% (Χωρίς κενό σιωπής)</option>
+            <option value="20" selected>20% (iPhone/Brave Anti-Pause)</option>
+          </select>
+        </div>
+        <div style="margin-top:6px;">
+          <button class="btn-drive" onclick="previewTransitionFx()" style="width:100%; min-height:36px; font-size:0.84em;">🎧 Δοκιμή Εφέ Μετάβασης (Preview)</button>
         </div>
       </div>
 
@@ -2828,7 +2857,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v2.9.2</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v2.9.9</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3071,7 +3100,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.8';
+    const APP_VERSION = 'v2.9.9';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6061,6 +6090,7 @@
       applyScrollStripSideUI();
       applyTabletDecksSideUI();
       refreshYouTubeApiKeyUI();
+      refreshTransitionFxUI();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
       document.getElementById('pin-new-input').value = '';
@@ -6113,8 +6143,9 @@
       }
     };
 
-    // --- (#4) AUTO-RESUME AFTER PHONE CALL / AUDIO INTERRUPTION ---
-    function attemptAutoResumeAfterInterruption() {
+    // --- (#4) ENHANCED AUTO-RESUME AFTER PAUSE / BACKGROUND / PHONE CALL ---
+    let lastAutoResumeToastAt = 0;
+    function attemptAutoResumeAfterInterruption(silent = false) {
       ['A', 'B'].forEach(id => {
         const d = decks[id];
         if (!d.track || d.userPaused) return;
@@ -6123,21 +6154,30 @@
           if (d.audioEl.paused || d.audioEl.readyState < 2) {
             d.audioEl.src = d.track.uri;
             d.audioEl.play().then(() => {
-              showToast(`📻 Επανασύνδεση: ${d.track.title}`);
+              if (!silent && Date.now() - lastAutoResumeToastAt > 4000) {
+                lastAutoResumeToastAt = Date.now();
+                showToast(`📻 Επανασύνδεση: ${d.track.title}`);
+              }
             }).catch(() => {});
           }
         } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
-          if (d.audioEl.paused && d.currentTime > 0 && d.currentTime < (d.duration || 99999)) {
+          if (d.audioEl.paused && d.currentTime < (d.duration || 99999)) {
             d.audioEl.play().then(() => {
-              showToast(`▶️ Συνέχιση Deck ${id}`);
+              if (!silent && Date.now() - lastAutoResumeToastAt > 4000) {
+                lastAutoResumeToastAt = Date.now();
+                showToast(`▶️ Αυτόματη συνέχιση Deck ${id}`);
+              }
             }).catch(() => {});
           }
         } else if (d.source === 'youtube' && d.ytReady && d.ytPlayer.getPlayerState) {
           try {
             const st = d.ytPlayer.getPlayerState();
-            if (st === YT.PlayerState.PAUSED && !d.userPaused) {
+            if ((st === YT.PlayerState.PAUSED || st === YT.PlayerState.UNSTARTED || st === YT.PlayerState.CUED) && !d.userPaused) {
               d.ytPlayer.playVideo();
-              showToast(`▶️ Συνέχιση Deck ${id}`);
+              if (!silent && Date.now() - lastAutoResumeToastAt > 4000) {
+                lastAutoResumeToastAt = Date.now();
+                showToast(`▶️ Αυτόματη συνέχιση Deck ${id}`);
+              }
             }
           } catch (e) {}
         }
@@ -6146,12 +6186,21 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        setTimeout(attemptAutoResumeAfterInterruption, 450);
+        setTimeout(() => attemptAutoResumeAfterInterruption(false), 350);
+        setTimeout(() => attemptAutoResumeAfterInterruption(true), 1400);
       }
     });
     window.addEventListener('focus', () => {
-      setTimeout(attemptAutoResumeAfterInterruption, 450);
+      setTimeout(() => attemptAutoResumeAfterInterruption(false), 350);
     });
+    window.addEventListener('pageshow', () => {
+      setTimeout(() => attemptAutoResumeAfterInterruption(false), 350);
+    });
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        attemptAutoResumeAfterInterruption(true);
+      }
+    }, 3000);
 
     // --- (#1) STICKY PLAYING BAR LOGIC (WITH LIVE RADIO & STOP BUTTON) ---
     function stopActivePlayingDeck() {
@@ -6422,11 +6471,30 @@
       if (d.source === 'radio') return;
       if (d.duration > 0) {
         const targetSec = (Number(val) / 1000) * d.duration;
+        const wasPlaying = Boolean(d.playing);
         d.appliedCueIn = true;
+        d.currentTime = targetSec;
         if (d.source === 'youtube' && d.ytReady && d.ytPlayer.seekTo) {
+          if (!wasPlaying) {
+            d.userPaused = true;
+            d.suppressAutoPlayOnSeek = true;
+          }
           d.ytPlayer.seekTo(targetSec, true);
+          if (!wasPlaying) {
+            setTimeout(() => {
+              try {
+                if (d.ytPlayer && d.ytPlayer.pauseVideo && d.userPaused) {
+                  d.ytPlayer.pauseVideo();
+                }
+              } catch (e) {}
+              d.suppressAutoPlayOnSeek = false;
+            }, 140);
+          }
         } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
           d.audioEl.currentTime = targetSec;
+          if (!wasPlaying && !d.audioEl.paused) {
+            d.audioEl.pause();
+          }
         }
       }
       setTimeout(() => { d.isSeeking = false; }, 250);
@@ -6698,6 +6766,13 @@
         d.readyToPlay = true;
         updateDeckUI(id);
       } else if (event.data === YT.PlayerState.PLAYING) {
+        if (d.suppressAutoPlayOnSeek && d.userPaused) {
+          d.suppressAutoPlayOnSeek = false;
+          try { d.ytPlayer.pauseVideo(); } catch (e) {}
+          d.playing = false;
+          updateDeckUI(id);
+          return;
+        }
         d.playing = true;
         d.userPaused = false;
         d.readyToPlay = false;
@@ -7001,6 +7076,154 @@
       showToast(`🎚️ Crossfader: ${label}`);
     }
 
+    // --- DJ TRANSITION FX (WEB AUDIO SYNTH) & MINIMUM MIX VOLUME FLOOR ---
+    let transitionFxType = localStorage.getItem('dj_transition_fx') || 'off'; // 'off' | 'whoosh' | 'riser' | 'filter'
+    let minMixVolumeFloor = parseInt(localStorage.getItem('dj_min_mix_floor') ?? '20', 10);
+    if (isNaN(minMixVolumeFloor) || minMixVolumeFloor < 0 || minMixVolumeFloor > 30) minMixVolumeFloor = 20;
+    let sharedAudioCtx = null;
+
+    function getSharedAudioContext() {
+      if (!sharedAudioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) sharedAudioCtx = new Ctx();
+      }
+      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    function playDjTransitionEffect(fxType = transitionFxType, durSec = 2.4) {
+      if (!fxType || fxType === 'off') return;
+      const ctx = getSharedAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const d = Math.min(4.5, Math.max(1.4, durSec));
+
+      if (fxType === 'whoosh') {
+        // White-noise Bandpass Air Sweep
+        const bufferSize = Math.floor(ctx.sampleRate * d);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.Q.setValueAtTime(2.8, now);
+        filter.frequency.setValueAtTime(180, now);
+        filter.frequency.exponentialRampToValueAtTime(3400, now + d * 0.55);
+        filter.frequency.exponentialRampToValueAtTime(260, now + d);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + d * 0.45);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + d);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + d);
+      } else if (fxType === 'riser') {
+        // Harmonic Soft Riser
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(130, now);
+        osc1.frequency.exponentialRampToValueAtTime(780, now + d);
+        osc2.frequency.setValueAtTime(195, now);
+        osc2.frequency.exponentialRampToValueAtTime(1170, now + d);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(400, now);
+        filter.frequency.exponentialRampToValueAtTime(3200, now + d);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + d * 0.75);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + d);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + d);
+        osc2.stop(now + d);
+      } else if (fxType === 'filter') {
+        // Resonant Low-pass Filter Sweep
+        const bufferSize = Math.floor(ctx.sampleRate * d);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.7;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.Q.setValueAtTime(8.5, now);
+        filter.frequency.setValueAtTime(4200, now);
+        filter.frequency.exponentialRampToValueAtTime(160, now + d * 0.5);
+        filter.frequency.exponentialRampToValueAtTime(3800, now + d);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + d * 0.3);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + d);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + d);
+      }
+    }
+
+    function saveTransitionFxSetting() {
+      const sel = document.getElementById('transition-fx-select');
+      if (!sel) return;
+      transitionFxType = sel.value;
+      localStorage.setItem('dj_transition_fx', transitionFxType);
+      if (transitionFxType !== 'off') playDjTransitionEffect(transitionFxType, 2.0);
+    }
+
+    function saveMinMixFloorSetting() {
+      const sel = document.getElementById('min-mix-floor-select');
+      if (!sel) return;
+      minMixVolumeFloor = parseInt(sel.value, 10) || 0;
+      localStorage.setItem('dj_min_mix_floor', String(minMixVolumeFloor));
+      updateAudioVolumes();
+      showToast(minMixVolumeFloor > 0
+        ? `🔊 Ελάχιστο όριο έντασης αλλαγής: ${minMixVolumeFloor}%`
+        : '🔊 Κανονικό σβήσιμο έντασης στο 0%');
+    }
+
+    function previewTransitionFx() {
+      const sel = document.getElementById('transition-fx-select');
+      const fx = sel ? sel.value : transitionFxType;
+      if (!fx || fx === 'off') {
+        showToast('ℹ️ Επίλεξε πρώτα ένα εφέ (Whoosh, Soft Riser ή Filter Sweep)');
+        return;
+      }
+      playDjTransitionEffect(fx, 2.2);
+      showToast(`🎧 Preview: ${sel.options[sel.selectedIndex].text}`);
+    }
+
+    function refreshTransitionFxUI() {
+      const fxSel = document.getElementById('transition-fx-select');
+      if (fxSel) fxSel.value = transitionFxType;
+      const flSel = document.getElementById('min-mix-floor-select');
+      if (flSel) flSel.value = String(minMixVolumeFloor);
+    }
+
     function updateAudioVolumes() {
       const x = crossfadeValue / 100;
       const gainA = Math.cos(x * 0.5 * Math.PI);
@@ -7009,8 +7232,13 @@
       const volA = showDeckVolumeSliders ? decks.A.volume : 100;
       const volB = showDeckVolumeSliders ? decks.B.volume : 100;
 
-      const finalA = Math.round(volA * gainA);
-      const finalB = Math.round(volB * gainB);
+      // Apply minimum volume floor (15-20%) on active/transitioning decks so iOS/Brave never suspends audio due to 0% silence
+      const floorRatio = (isTransitioning || (decks.A.playing && decks.B.playing)) ? (minMixVolumeFloor / 100) : 0;
+      const effGainA = decks.A.playing ? Math.max(floorRatio, gainA) : gainA;
+      const effGainB = decks.B.playing ? Math.max(floorRatio, gainB) : gainB;
+
+      const finalA = Math.round(volA * effGainA);
+      const finalB = Math.round(volB * effGainB);
 
       if (decks.A.ytReady && decks.A.ytPlayer.setVolume) decks.A.ytPlayer.setVolume(finalA);
       decks.A.audioEl.volume = finalA / 100;
@@ -7568,6 +7796,7 @@
 
       isTransitioning = true;
       updateStickyPlayingBar();
+      playDjTransitionEffect(transitionFxType, Math.min(4.0, autoFadeSec * 0.55));
       if (!decks[toId].playing) togglePlay(toId);
 
       const targetXF = toId === 'B' ? 100 : 0;
@@ -9208,12 +9437,24 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.8';
+    const CURRENT_RELEASE_TAG = 'v2.9.9';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.8',
+        version: 'v2.9.9',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎛️ 3 ενσωματωμένα DJ εφέ μετάβασης (Whoosh / Air Sweep, Soft Riser, Filter Sweep) στα Settings με επιλογή ενεργοποίησης/απενεργοποίησης και κουμπί Preview.',
+          '🔊 Ελάχιστο κατώφλι έντασης (15% ή 20% default) κατά την αλλαγή κομματιού αντί για μηδενισμό, ώστε να αποφεύγονται κενά σιωπής και παύσεις σε iPhone / Brave.',
+          '⏯️ Seek χωρίς auto-play: όταν μετακινείς τη μπάρα χρόνου σε σταματημένο ή παυμένο Deck, παραμένει στη θέση του χωρίς να ξεκινά μόνο του.',
+          '🔄 Ενισχυμένο Auto-Resume: αυτόματη συνέχιση αναπαραγωγής μετά από παύση/παρασκήνιο όταν δεν προηγήθηκε χειροκίνητο Pause.',
+          '🦁 Σύσταση χρήσης Brave Browser στην κορυφή του Help με κουμπί άμεσου ανοίγματος ή εγκατάστασης ανά συσκευή (iOS, Android, PC).'
+        ]
+      },
+      {
+        version: 'v2.9.8',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🟢 Εισαγωγή Public Spotify Playlist (+ Add): Διαβάζει τα κομμάτια δημόσιας Spotify playlist και τα αντιστοιχίζει αυτόματα σε playable YouTube βίντεο.',
           '📥 Ενισχυμένο «Μαζικά»: Υποστηρίζει πλέον και απλές γραμμές «Καλλιτέχνης - Τραγούδι» (π.χ. αντιγραφή από ιδιωτική λίστα) πέρα από YouTube links.',
@@ -9447,7 +9688,50 @@
       }
     }
 
+    function renderBraveDeviceHelper() {
+      const box = document.getElementById('brave-device-actions');
+      if (!box) return;
+      const ua = navigator.userAgent || '';
+      const isBrave = Boolean(navigator.brave) || /Brave/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+      const currentUrl = window.location.href;
+
+      if (isBrave) {
+        box.innerHTML = `<span class="sr-badge ok" style="font-size:0.84em; padding:5px 10px;">✅ Χρησιμοποιείς ήδη Brave Browser — Ιδανικό περιβάλλον!</span>`;
+        return;
+      }
+
+      if (isIOS) {
+        const braveScheme = `brave://open-url?url=${encodeURIComponent(currentUrl)}`;
+        box.innerHTML = `
+          <a href="${braveScheme}" style="text-decoration:none; flex:1;">
+            <button class="btn-save-active" style="width:100%; min-height:38px; font-size:0.82em;">🦁 Άνοιγμα σε Brave (iPhone/iPad)</button>
+          </a>
+          <a href="https://apps.apple.com/app/brave-private-web-browser/id1052879175" target="_blank" rel="noopener" style="text-decoration:none; flex:1;">
+            <button class="btn-drive" style="width:100%; min-height:38px; font-size:0.82em;">📲 Εγκατάσταση από App Store</button>
+          </a>`;
+      } else if (isAndroid) {
+        const cleanHostPath = currentUrl.replace(/^https?:\/\//i, '');
+        const intentUrl = `intent://${cleanHostPath}#Intent;scheme=https;package=com.brave.browser;end`;
+        box.innerHTML = `
+          <a href="${intentUrl}" style="text-decoration:none; flex:1;">
+            <button class="btn-save-active" style="width:100%; min-height:38px; font-size:0.82em;">🦁 Άνοιγμα σε Brave (Android)</button>
+          </a>
+          <a href="https://play.google.com/store/apps/details?id=com.brave.browser" target="_blank" rel="noopener" style="text-decoration:none; flex:1;">
+            <button class="btn-drive" style="width:100%; min-height:38px; font-size:0.82em;">📲 Εγκατάσταση από Google Play</button>
+          </a>`;
+      } else {
+        box.innerHTML = `
+          <button class="btn-save-active" onclick="navigator.clipboard?.writeText(window.location.href); showToast('📋 Το link αντιγράφηκε — επικόλλησέ το στον Brave');" style="flex:1; min-height:38px; font-size:0.82em;">📋 Αντιγραφή Link για Brave</button>
+          <a href="https://brave.com/download/" target="_blank" rel="noopener" style="text-decoration:none; flex:1;">
+            <button class="btn-drive" style="width:100%; min-height:38px; font-size:0.82em;">💻 Λήψη Brave για PC / Mac</button>
+          </a>`;
+      }
+    }
+
     function openHelpModal() {
+      renderBraveDeviceHelper();
       document.getElementById('help-modal').classList.add('open');
     }
 
@@ -9637,6 +9921,7 @@
     applyScrollStripSideUI();
     applyTabletDecksSideUI();
     refreshYouTubeApiKeyUI();
+    refreshTransitionFxUI();
 
     if (!isGuestPortal) {
       initDeckSliderHoldProtection();
