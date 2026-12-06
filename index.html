@@ -2530,7 +2530,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.02)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.03)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2865,7 +2865,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.01</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.03</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3109,7 +3109,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.02';
+    const APP_VERSION = 'v3.01.03';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6107,40 +6107,6 @@
 
     function closeSettings() {
       document.getElementById('settings-modal').classList.remove('open');
-    }
-
-        // --- iOS / iPHONE DETECTION & MIX NOW SYNC ---
-    const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-    if (isIOSDevice) {
-      document.body.classList.add('is-ios-device');
-    }
-
-    function updateIosMixNowButton() {
-      const btn = document.getElementById('btn-ios-mix-now');
-      if (!btn) return;
-      const activeId = crossfadeValue < 50 ? 'A' : 'B';
-      const nextId = activeId === 'A' ? 'B' : 'A';
-      const nextTitle = decks[nextId]?.track?.title ? ` (${decks[nextId].track.title.slice(0, 18)})` : '';
-      btn.textContent = `⏭️ Mix Now: Deck ${activeId} → Deck ${nextId}${nextTitle}`;
-    }
-
-    function focusDeckForIOS(id) {
-      if (!isIOSDevice) return;
-      const otherId = id === 'A' ? 'B' : 'A';
-      const other = decks[otherId];
-      if (other && other.playing) {
-        if (other.track && other.track.source !== 'radio') {
-          other.savedResumeSec = other.currentTime || 0;
-        }
-        stopDeck(otherId, true);
-      }
-      crossfadeValue = id === 'A' ? 0 : 100;
-      const xf = document.getElementById('crossfader');
-      if (xf) xf.value = crossfadeValue;
-      updateAudioVolumes();
-      updateIosMixNowButton();
     }
 
         // --- iOS / iPHONE DETECTION, MIX NOW SYNC & DRIVE SILENT RENEWAL ---
@@ -9473,12 +9439,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.02';
+    const CURRENT_RELEASE_TAG = 'v3.01.03';
     const RELEASE_NOTES = [
-      {
-        version: 'v3.01.01',
+            {
+        version: 'v3.01.03',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🛠️ Διόρθωση κολλήματος εκκίνησης στην v3.01.02: αφαιρέθηκαν οι διπλές δηλώσεις των μεταβλητών και συναρτήσεων iOS / Drive ώστε να φορτώνει κανονικά παντού.',
+          '📱 Διατήρηση καθαρού iPhone Layout με «⏭️ Mix Now», απλής εναλλαγής χωρίς fade/εφέ, επιστροφής στο Deck A, οριστικού Pause/Stop, seek πριν το Play, Cue In/Out και σιωπηλής ανανέωσης Drive.'
+        ]
+      },
+      {
+        version: 'v3.01.01',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📱 Καθαρό iPhone Layout: κρύβονται το Crossfader slider και τα κουμπιά 100% A / 50-50 / 100% B και μπαίνει μεγάλο κουμπί «⏭️ Mix Now» με ένδειξη κατεύθυνσης Deck.',
           '⚡ Απλή εναλλαγή στο iPhone χωρίς fade έντασης και χωρίς DJ εφέ μετάβασης.',
