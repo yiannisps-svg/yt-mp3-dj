@@ -2301,7 +2301,7 @@
       }
     }
   
-    /* iOS / iPhone Clean Deck & Mix Now Layout */
+    /* iOS / iPhone Clean Mixer & Mix Now Button */
     body.is-ios-device .xfader-labels,
     body.is-ios-device .xfader-presets,
     body.is-ios-device #crossfader {
@@ -2696,14 +2696,6 @@
             <option value="6" selected>6 ώρες (Default)</option>
             <option value="12">12 ώρες</option>
             <option value="24">24 ώρες</option>
-          </select>
-        </div>
-        <div class="pin-status-row" style="margin-top:10px; margin-bottom:0;">
-          <span style="font-size:0.86em;">🔊 Ελάχιστο όριο έντασης αλλαγής:</span>
-          <select id="min-mix-floor-select" onchange="saveMinMixFloorSetting()" style="max-width:195px; min-height:36px; padding:4px 8px; font-size:0.85em;">
-            <option value="0">0% (Κανονικό σβήσιμο)</option>
-            <option value="15">15% (Χωρίς κενό σιωπής)</option>
-            <option value="20" selected>20% (iPhone/Brave Anti-Pause)</option>
           </select>
         </div>
       </div>
@@ -6107,7 +6099,6 @@
       applyScrollStripSideUI();
       applyTabletDecksSideUI();
       refreshYouTubeApiKeyUI();
-      refreshMinMixFloorUI();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
       document.getElementById('pin-new-input').value = '';
@@ -6118,31 +6109,12 @@
       document.getElementById('settings-modal').classList.remove('open');
     }
 
-        // --- iOS / iPHONE DETECTION & SEEK WITHOUT AUTO-PLAY ---
+        // --- iOS / iPHONE DETECTION & MIX NOW SYNC ---
     const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     if (isIOSDevice) {
       document.body.classList.add('is-ios-device');
-    }
-
-    let minMixVolumeFloor = parseInt(localStorage.getItem('dj_min_mix_floor') ?? '20', 10);
-    if (isNaN(minMixVolumeFloor) || minMixVolumeFloor < 0 || minMixVolumeFloor > 30) minMixVolumeFloor = 20;
-
-    function saveMinMixFloorSetting() {
-      const sel = document.getElementById('min-mix-floor-select');
-      if (!sel) return;
-      minMixVolumeFloor = parseInt(sel.value, 10) || 0;
-      localStorage.setItem('dj_min_mix_floor', String(minMixVolumeFloor));
-      updateAudioVolumes();
-      showToast(minMixVolumeFloor > 0
-        ? `🔊 Ελάχιστο όριο έντασης αλλαγής: ${minMixVolumeFloor}%`
-        : '🔊 Κανονικό σβήσιμο έντασης στο 0%');
-    }
-
-    function refreshMinMixFloorUI() {
-      const flSel = document.getElementById('min-mix-floor-select');
-      if (flSel) flSel.value = String(minMixVolumeFloor);
     }
 
     function updateIosMixNowButton() {
@@ -6152,6 +6124,23 @@
       const nextId = activeId === 'A' ? 'B' : 'A';
       const nextTitle = decks[nextId]?.track?.title ? ` (${decks[nextId].track.title.slice(0, 18)})` : '';
       btn.textContent = `⏭️ Mix Now: Deck ${activeId} → Deck ${nextId}${nextTitle}`;
+    }
+
+    function focusDeckForIOS(id) {
+      if (!isIOSDevice) return;
+      const otherId = id === 'A' ? 'B' : 'A';
+      const other = decks[otherId];
+      if (other && other.playing) {
+        if (other.track && other.track.source !== 'radio') {
+          other.savedResumeSec = other.currentTime || 0;
+        }
+        stopDeck(otherId, true);
+      }
+      crossfadeValue = id === 'A' ? 0 : 100;
+      const xf = document.getElementById('crossfader');
+      if (xf) xf.value = crossfadeValue;
+      updateAudioVolumes();
+      updateIosMixNowButton();
     }
 
     let autoDJ = false;
@@ -6196,7 +6185,7 @@
       }
     };
 
-    // --- (#4) CLEAN AUTO-RESUME AFTER BACKGROUND / INTERRUPTION (RESPECTS MANUAL PAUSE) ---
+    // --- (#4) AUTO-RESUME AFTER BACKGROUND / INTERRUPTION (RESPECTS MANUAL PAUSE) ---
     let lastAutoResumeAt = 0;
     function attemptAutoResumeAfterInterruption() {
       if (Date.now() - lastAutoResumeAt < 3500) return;
@@ -6456,23 +6445,61 @@
       renderQueue();
     }
 
+    function readLiveDeckTimeSec(d) {
+      try {
+        if (d.source === 'youtube' && d.ytReady && d.ytPlayer && d.ytPlayer.getCurrentTime) {
+          const t = d.ytPlayer.getCurrentTime();
+          if (typeof t === 'number' && !isNaN(t) && t > 0) return t;
+        } else if ((d.source === 'mp3' || d.source === 'drive_mp3') && d.audioEl) {
+          const t = d.audioEl.currentTime;
+          if (typeof t === 'number' && !isNaN(t) && t > 0) return t;
+        }
+      } catch (e) {}
+      if (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec > 0) return d.pendingSeekSec;
+      return d.currentTime || 0;
+    }
+
     function setDeckCueIn(id) {
       const d = decks[id];
       if (!d.track || d.source === 'radio') { showToast('Φόρτωσε πρώτα ένα τραγούδι στο Deck'); return; }
-      const sec = Math.floor(d.currentTime);
+      const liveSec = readLiveDeckTimeSec(d);
+      const sec = Math.max(0, Math.round(liveSec));
       d.track.cueIn = sec;
+      d.currentTime = sec;
       d.appliedCueIn = true;
+      if (sec > 0) {
+        if (d.source === 'youtube' && d.ytReady && d.ytPlayer.seekTo) {
+          if (!d.playing) {
+            d.userPaused = true;
+            d.pendingSeekSec = sec;
+            d.suppressAutoPlayOnSeek = true;
+          }
+          d.ytPlayer.seekTo(sec, true);
+          if (!d.playing) {
+            setTimeout(() => {
+              try { if (d.ytPlayer && d.ytPlayer.pauseVideo && d.userPaused) d.ytPlayer.pauseVideo(); } catch (e) {}
+              d.suppressAutoPlayOnSeek = false;
+            }, 140);
+          }
+        } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
+          d.audioEl.currentTime = sec;
+          if (!d.playing && !d.audioEl.paused) d.audioEl.pause();
+        }
+      }
       updateDeckCueButtons(id);
       syncTrackCuesToQueue(d.track);
-      showToast(`📍 Cue In ορίστηκε στο ${formatTime(sec)}`);
+      showToast(sec > 0
+        ? `📍 Cue In ορίστηκε στο ${formatTime(sec)}`
+        : '📍 Cue In στο 00:00 — σύρε τη μπάρα στο σημείο που θέλεις και πάτα ξανά In');
     }
 
     function setDeckCueOut(id) {
       const d = decks[id];
       if (!d.track || d.source === 'radio') { showToast('Φόρτωσε πρώτα ένα τραγούδι στο Deck'); return; }
-      const sec = Math.floor(d.currentTime);
-      if (sec <= (d.track.cueIn || 0) + 2) {
-        showToast('⚠️ Το Cue Out πρέπει να είναι μετά το Cue In');
+      const liveSec = readLiveDeckTimeSec(d);
+      const sec = Math.max(0, Math.round(liveSec));
+      if (sec <= (d.track.cueIn || 0) + 1) {
+        showToast('⚠️ Πήγαινε πιο μπροστά στο κομμάτι (μετά το Cue In) και πάτα Out');
         return;
       }
       d.track.cueOut = sec;
@@ -6492,32 +6519,33 @@
     }
 
     // --- SEEK BAR LOGIC ---
-    function getEstimatedTrackDurationSec(d) {
+    function getEffectiveDurationForSeek(d) {
       if (d.duration && d.duration > 0) return d.duration;
       if (d.track && d.track.cueOut && d.track.cueOut > 0) return d.track.cueOut;
-      return 210; // ~3.5m fallback when YouTube stream is not yet buffered on iOS
+      return 210;
     }
 
     function onSeekInput(id, val) {
       const d = decks[id];
       if (d.source === 'radio') return;
       d.isSeeking = true;
-      const estDur = d.duration > 0 ? d.duration : (d.track && d.track.cueOut > 0 ? d.track.cueOut : 0);
-      if (estDur > 0) {
-        const previewSec = (Number(val) / 1000) * estDur;
-        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(previewSec)} / ${formatTime(estDur)}`;
+      const dur = d.duration > 0 ? d.duration : (d.track && d.track.cueOut > 0 ? d.track.cueOut : 0);
+      if (dur > 0) {
+        const previewSec = (Number(val) / 1000) * dur;
+        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(previewSec)} / ${formatTime(dur)}`;
       }
     }
 
     function onSeekCommit(id, val) {
       const d = decks[id];
       if (d.source === 'radio') return;
-      const estDur = getEstimatedTrackDurationSec(d);
-      if (estDur > 0 && d.track) {
-        const targetSec = (Number(val) / 1000) * estDur;
+      const dur = getEffectiveDurationForSeek(d);
+      if (dur > 0 && d.track) {
+        const targetSec = (Number(val) / 1000) * dur;
         const wasPlaying = Boolean(d.playing);
         d.appliedCueIn = true;
         d.currentTime = targetSec;
+        d.savedResumeSec = targetSec;
 
         if (!wasPlaying) {
           d.userPaused = true;
@@ -6531,21 +6559,15 @@
           d.ytPlayer.seekTo(targetSec, true);
           if (!wasPlaying) {
             setTimeout(() => {
-              try {
-                if (d.ytPlayer && d.ytPlayer.pauseVideo && d.userPaused) {
-                  d.ytPlayer.pauseVideo();
-                }
-              } catch (e) {}
+              try { if (d.ytPlayer && d.ytPlayer.pauseVideo && d.userPaused) d.ytPlayer.pauseVideo(); } catch (e) {}
               d.suppressAutoPlayOnSeek = false;
             }, 140);
           }
         } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
           d.audioEl.currentTime = targetSec;
-          if (!wasPlaying && !d.audioEl.paused) {
-            d.audioEl.pause();
-          }
+          if (!wasPlaying && !d.audioEl.paused) d.audioEl.pause();
         }
-        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(targetSec)} / ${formatTime(d.duration || estDur)}`;
+        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(targetSec)} / ${formatTime(d.duration || dur)}`;
       }
       setTimeout(() => { d.isSeeking = false; }, 250);
     }
@@ -6826,11 +6848,6 @@
         d.playing = true;
         d.userPaused = false;
         d.readyToPlay = false;
-        if (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0) {
-          const seekTarget = d.pendingSeekSec;
-          d.pendingSeekSec = null;
-          try { d.ytPlayer.seekTo(seekTarget, true); } catch (e) {}
-        }
         document.getElementById(`alt-${id.toLowerCase()}`).style.display = 'none';
         if (d.track && d.track.embedStatus !== 'ok') {
           d.track.embedStatus = 'ok';
@@ -6844,9 +6861,15 @@
           saveQueueAndSyncPlaylist();
           renderQueue();
         }
-        if (!d.appliedCueIn && d.track && d.track.cueIn > 0) {
+        if (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0) {
+          const seekTarget = d.pendingSeekSec;
+          d.pendingSeekSec = null;
           d.appliedCueIn = true;
-          d.ytPlayer.seekTo(d.track.cueIn, true);
+          setTimeout(() => { try { d.ytPlayer.seekTo(seekTarget, true); } catch (e) {} }, 180);
+        } else if (!d.appliedCueIn && d.track && d.track.cueIn > 0) {
+          d.appliedCueIn = true;
+          const cueTarget = d.track.cueIn;
+          setTimeout(() => { try { d.ytPlayer.seekTo(cueTarget, true); } catch (e) {} }, 220);
         }
         updateDeckUI(id);
         requestWakeLock();
@@ -7021,23 +7044,35 @@
       updateDeckUI(id);
     }
 
-    function stopDeck(id) {
+    function stopDeck(id, preserveResumePos = false) {
       const d = decks[id];
       d.userPaused = true;
+      const reachedEnd = (d.duration > 0 && d.currentTime >= d.duration - 2.5) ||
+        (d.track && d.track.cueOut > 0 && d.currentTime >= d.track.cueOut - 1.5);
+
+      if (preserveResumePos && d.track && d.source !== 'radio' && !reachedEnd && d.currentTime > 1) {
+        d.savedResumeSec = d.currentTime;
+      } else if (!preserveResumePos || reachedEnd) {
+        d.savedResumeSec = null;
+      }
+
       if (d.ytReady && d.ytPlayer.stopVideo) {
-        try { d.ytPlayer.stopVideo(); } catch(e) {}
+        try {
+          if (isIOSDevice && preserveResumePos && d.ytPlayer.pauseVideo) d.ytPlayer.pauseVideo();
+          else d.ytPlayer.stopVideo();
+        } catch(e) {}
       }
       d.audioEl.pause();
       if (d.source === 'radio') {
         d.audioEl.removeAttribute('src');
         d.audioEl.load();
-      } else {
+      } else if (!preserveResumePos || reachedEnd) {
         d.audioEl.currentTime = 0;
+        document.getElementById(`seek-${id.toLowerCase()}`).value = 0;
       }
       d.playing = false;
       d.readyToPlay = false;
-      d.appliedCueIn = false;
-      document.getElementById(`seek-${id.toLowerCase()}`).value = 0;
+      if (!preserveResumePos || reachedEnd) d.appliedCueIn = false;
       updateDeckUI(id);
     }
 
@@ -7045,6 +7080,7 @@
       const d = decks[id];
       if (!d.track) {
         if (queue.length > 0 && activePlaylistId !== RADIO_PLAYLIST_ID) {
+          if (isIOSDevice) focusDeckForIOS(id);
           loadNextUnplayedToDeck(id, getDeckDefaultAutoStart(id));
         } else {
           showToast('Φόρτωσε πρώτα ένα κομμάτι ή σταθμό');
@@ -7056,10 +7092,25 @@
       if (d.source === 'youtube' && d.ytReady) {
         if (d.playing) {
           d.userPaused = true;
+          d.savedResumeSec = d.currentTime || 0;
           d.ytPlayer.pauseVideo();
         } else {
+          if (isIOSDevice) focusDeckForIOS(id);
           d.userPaused = false;
-          d.ytPlayer.playVideo();
+          const resumeSec = (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0)
+            ? d.pendingSeekSec
+            : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : (d.track.cueIn || 0));
+          d.pendingSeekSec = null;
+          if (isIOSDevice && resumeSec > 0) {
+            d.appliedCueIn = true;
+            d.ytPlayer.loadVideoById({ videoId: d.track.uri, startSeconds: resumeSec });
+          } else {
+            if (resumeSec > 0) {
+              d.appliedCueIn = true;
+              try { d.ytPlayer.seekTo(resumeSec, true); } catch (e) {}
+            }
+            d.ytPlayer.playVideo();
+          }
         }
       } else if (d.source === 'radio') {
         if (d.playing) {
@@ -7069,6 +7120,7 @@
           d.audioEl.load();
           d.playing = false;
         } else {
+          if (isIOSDevice) focusDeckForIOS(id);
           d.userPaused = false;
           d.audioEl.src = d.track.uri;
           d.audioEl.play().catch(() => showToast('❌ Αδυναμία σύνδεσης στον σταθμό'));
@@ -7076,9 +7128,18 @@
       } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
         if (d.playing) {
           d.userPaused = true;
+          d.savedResumeSec = d.currentTime || 0;
           d.audioEl.pause();
         } else {
+          if (isIOSDevice) focusDeckForIOS(id);
           d.userPaused = false;
+          const resumeSec = (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0)
+            ? d.pendingSeekSec
+            : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : (d.track.cueIn || 0));
+          d.pendingSeekSec = null;
+          if (resumeSec > 0) {
+            try { d.audioEl.currentTime = resumeSec; } catch (e) {}
+          }
           d.audioEl.play();
         }
       }
@@ -7139,19 +7200,14 @@
       const volA = showDeckVolumeSliders ? decks.A.volume : 100;
       const volB = showDeckVolumeSliders ? decks.B.volume : 100;
 
-      const floorRatio = isTransitioning ? (minMixVolumeFloor / 100) : 0;
-      const effGainA = decks.A.playing ? Math.max(floorRatio, gainA) : gainA;
-      const effGainB = decks.B.playing ? Math.max(floorRatio, gainB) : gainB;
-
-      const finalA = Math.round(volA * effGainA);
-      const finalB = Math.round(volB * effGainB);
+      const finalA = Math.round(volA * gainA);
+      const finalB = Math.round(volB * gainB);
 
       if (decks.A.ytReady && decks.A.ytPlayer.setVolume) decks.A.ytPlayer.setVolume(finalA);
       decks.A.audioEl.volume = finalA / 100;
 
       if (decks.B.ytReady && decks.B.ytPlayer.setVolume) decks.B.ytPlayer.setVolume(finalB);
       decks.B.audioEl.volume = finalB / 100;
-      updateIosMixNowButton();
     }
 
 
@@ -7688,6 +7744,17 @@
       }
     }
 
+    function clearDeckAfterTransition(deckId) {
+      decks[deckId].track = null;
+      decks[deckId].source = null;
+      decks[deckId].savedResumeSec = null;
+      document.getElementById(`card-${deckId.toLowerCase()}`).classList.remove('live-radio-mode');
+      document.getElementById(`title-${deckId.toLowerCase()}`).textContent = 'Empty Deck - Load Track';
+      document.getElementById(`sim-${deckId.toLowerCase()}`).style.display = 'none';
+      document.getElementById(`alt-${deckId.toLowerCase()}`).style.display = 'none';
+      updateDeckCueButtons(deckId);
+    }
+
     async function triggerAutoTransition() {
       if (isTransitioning) return;
       const fromId = crossfadeValue < 50 ? 'A' : 'B';
@@ -7701,54 +7768,52 @@
         if (!loaded) { showToast('Δεν υπάρχει άλλο διαθέσιμο τραγούδι'); return; }
       }
 
+      // Simple, clean switch on iOS (no FX, no audio fade, remembers position where outgoing deck stopped)
+      if (isIOSDevice) {
+        stopDeck(fromId, true);
+        crossfadeValue = toId === 'B' ? 100 : 0;
+        const xf = document.getElementById('crossfader');
+        if (xf) xf.value = crossfadeValue;
+        updateAudioVolumes();
+        updateIosMixNowButton();
+        if (!decks[toId].playing) togglePlay(toId);
+        updateStickyPlayingBar();
+        if (autoDJ) {
+          await prepareNextAutoDJTrackForDeck(fromId, false);
+        }
+        return;
+      }
+
       isTransitioning = true;
       updateStickyPlayingBar();
-      updateIosMixNowButton();
       if (!decks[toId].playing) togglePlay(toId);
 
       const targetXF = toId === 'B' ? 100 : 0;
       const startXF = crossfadeValue;
-      // On iOS, use a clean 2.2s fade-in/out window; on desktop/Android use configured autoFadeSec
-      const durationMs = isIOSDevice ? 2200 : Math.max(1500, autoFadeSec * 1000);
-      const steps = isIOSDevice ? 22 : Math.max(20, autoFadeSec * 10);
+      const durationMs = autoFadeSec * 1000;
+      const steps = Math.max(20, autoFadeSec * 10);
       let step = 0;
 
       const interval = setInterval(async () => {
         step++;
         const progress = step / steps;
-        // Smooth ease-in-out curve for gentle fade & fade-out
-        const smoothP = isIOSDevice ? (0.5 - 0.5 * Math.cos(Math.PI * progress)) : progress;
-        const currentXF = Math.round(startXF + (targetXF - startXF) * smoothP);
+        const currentXF = Math.round(startXF + (targetXF - startXF) * progress);
         crossfadeValue = currentXF;
         document.getElementById('crossfader').value = currentXF;
         updateAudioVolumes();
 
         if (step >= steps) {
           clearInterval(interval);
-          stopDeck(fromId);
+          stopDeck(fromId, false);
           isTransitioning = false;
           updateStickyPlayingBar();
-          updateAudioVolumes();
+          updateIosMixNowButton();
 
           if (autoDJ) {
             const loadedNext = await prepareNextAutoDJTrackForDeck(fromId, false);
-            if (!loadedNext) {
-              decks[fromId].track = null;
-              decks[fromId].source = null;
-              document.getElementById(`card-${fromId.toLowerCase()}`).classList.remove('live-radio-mode');
-              document.getElementById(`title-${fromId.toLowerCase()}`).textContent = 'Empty Deck - Load Track';
-              document.getElementById(`sim-${fromId.toLowerCase()}`).style.display = 'none';
-              document.getElementById(`alt-${fromId.toLowerCase()}`).style.display = 'none';
-              updateDeckCueButtons(fromId);
-            }
+            if (!loadedNext) clearDeckAfterTransition(fromId);
           } else {
-            decks[fromId].track = null;
-            decks[fromId].source = null;
-            document.getElementById(`card-${fromId.toLowerCase()}`).classList.remove('live-radio-mode');
-            document.getElementById(`title-${fromId.toLowerCase()}`).textContent = 'Empty Deck - Load Track';
-            document.getElementById(`sim-${fromId.toLowerCase()}`).style.display = 'none';
-            document.getElementById(`alt-${fromId.toLowerCase()}`).style.display = 'none';
-            updateDeckCueButtons(fromId);
+            clearDeckAfterTransition(fromId);
           }
         }
       }, durationMs / steps);
@@ -7785,6 +7850,19 @@
         const effectiveEnd = (d.track && d.track.cueOut > 0 && (dur === 0 || d.track.cueOut < dur))
           ? d.track.cueOut
           : dur;
+
+        if (!autoDJ && d.playing && d.track && d.track.cueOut > 0 && cur >= d.track.cueOut) {
+          const cueResetSec = d.track.cueIn || 0;
+          stopDeck(id, false);
+          d.currentTime = cueResetSec;
+          d.savedResumeSec = cueResetSec > 0 ? cueResetSec : null;
+          if (d.source === 'youtube' && d.ytReady && d.ytPlayer.seekTo) {
+            try { d.ytPlayer.seekTo(cueResetSec, true); d.ytPlayer.pauseVideo(); } catch (e) {}
+          } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
+            try { d.audioEl.currentTime = cueResetSec; } catch (e) {}
+          }
+          showToast(`🏁 Έφτασε στο Cue Out (${formatTime(d.track.cueOut)})`);
+        }
 
         if (autoDJ && d.playing && !isTransitioning && effectiveEnd > (autoLeadSec + 3) && (effectiveEnd - cur) <= autoLeadSec) {
           const isCurrentActive = (id === 'A' && crossfadeValue < 50) || (id === 'B' && crossfadeValue >= 50);
@@ -9356,10 +9434,10 @@
         latest: true,
         items: [
           '📱 Καθαρό iPhone Layout: κρύβονται το Crossfader slider και τα κουμπιά 100% A / 50-50 / 100% B και μπαίνει μεγάλο κουμπί «⏭️ Mix Now» με ένδειξη κατεύθυνσης Deck.',
-          '🔉 Ομαλό Fade & Fade-Out με ελάχιστο όριο έντασης (15% ή 20% default, ρυθμιζόμενο στα Settings) χωρίς DJ εφέ και χωρίς κενά σιωπής.',
-          '⏹️ Οριστικό Pause/Stop χωρίς επανεκκίνηση μόνο του: αφαιρέθηκε ο περιοδικός έλεγχος που ξαναξεκινούσε σταματημένα κομμάτια.',
-          '⏩ Χειροκίνητο Seek πριν το Play: αν σύρεις τη μπάρα χρόνου πριν ξεκινήσει το κομμάτι (και στο YouTube iPhone), πάει άμεσα εκεί μόλις πατήσεις Play.',
-          '🦁 Σύσταση χρήσης Brave Browser στην κορυφή του Help με κουμπιά άμεσου ανοίγματος ή εγκατάστασης ανά συσκευή.'
+          '⚡ Απλή εναλλαγή στο iPhone χωρίς fade έντασης και χωρίς DJ εφέ μετάβασης.',
+          '🔁 Επιστροφή από Deck B σε Deck A στο iPhone: θυμάται πού είχε μείνει (εκτός κι αν τελείωσε / έφτασε στο Cue Out) και ξεκινά κανονικά με Play.',
+          '⏹️ Οριστικό Pause/Stop χωρίς να ξαναξεκινάει μόνο του & χειροκίνητο Seek πριν το Play.',
+          '📍 Ακριβέστερα Cue In / Cue Out (το Cue Out ισχύει και εκτός Auto-DJ) + σύσταση Brave Browser στην κορυφή του Help.'
         ]
       },
       {
@@ -9832,7 +9910,6 @@
     applyScrollStripSideUI();
     applyTabletDecksSideUI();
     refreshYouTubeApiKeyUI();
-    refreshMinMixFloorUI();
     updateIosMixNowButton();
 
     if (!isGuestPortal) {
