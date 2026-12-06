@@ -2300,6 +2300,36 @@
         width: 100%;
       }
     }
+  
+    /* iOS / iPhone Clean Deck & Mix Now Layout */
+    body.is-ios-device .xfader-labels,
+    body.is-ios-device .xfader-presets,
+    body.is-ios-device #crossfader {
+      display: none !important;
+    }
+
+    .btn-ios-mix-now {
+      display: none;
+      width: 100%;
+      min-height: 54px;
+      font-size: 1.02em;
+      font-weight: 900;
+      background: linear-gradient(135deg, #065f46, #047857);
+      border: 2px solid var(--accent-auto);
+      color: #ecfdf5;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      letter-spacing: 0.2px;
+    }
+
+    body.is-ios-device .btn-ios-mix-now {
+      display: inline-flex;
+    }
+
+    body.is-ios-device .mixer-actions #btn-mixer-mix {
+      display: none !important;
+    }
+
   </style>
 </head>
 <body>
@@ -2500,7 +2530,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v2.9.9)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.01)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2668,16 +2698,7 @@
             <option value="24">24 ώρες</option>
           </select>
         </div>
-        <div class="pin-status-row" style="margin-top:10px;">
-          <span style="font-size:0.86em;">🎛️ DJ Εφέ Μετάβασης (Mix FX):</span>
-          <select id="transition-fx-select" onchange="saveTransitionFxSetting()" style="max-width:195px; min-height:36px; padding:4px 8px; font-size:0.85em;">
-            <option value="off">🔇 Ανενεργό (OFF)</option>
-            <option value="whoosh">💨 Whoosh / Air Sweep</option>
-            <option value="riser">🚀 Soft Riser</option>
-            <option value="filter">🌊 Filter Sweep</option>
-          </select>
-        </div>
-        <div class="pin-status-row" style="margin-top:6px;">
+        <div class="pin-status-row" style="margin-top:10px; margin-bottom:0;">
           <span style="font-size:0.86em;">🔊 Ελάχιστο όριο έντασης αλλαγής:</span>
           <select id="min-mix-floor-select" onchange="saveMinMixFloorSetting()" style="max-width:195px; min-height:36px; padding:4px 8px; font-size:0.85em;">
             <option value="0">0% (Κανονικό σβήσιμο)</option>
@@ -2685,12 +2706,7 @@
             <option value="20" selected>20% (iPhone/Brave Anti-Pause)</option>
           </select>
         </div>
-        <div style="margin-top:6px;">
-          <button class="btn-drive" onclick="previewTransitionFx()" style="width:100%; min-height:36px; font-size:0.84em;">🎧 Δοκιμή Εφέ Μετάβασης (Preview)</button>
-        </div>
       </div>
-
-
 
       <!-- 2. Deck Default Auto-Start & Volume Sliders Visibility (#3) -->
       <div class="modal-section">
@@ -2857,7 +2873,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v2.9.9</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.01</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -2979,12 +2995,13 @@
           <button onclick="setCrossfaderPreset(50)" title="50/50 Και τα δύο Decks">⚖️ 50 / 50</button>
           <button class="xf-preset-b" onclick="setCrossfaderPreset(100)" title="100% Deck B">100% B ▶</button>
         </div>
+        <button type="button" class="btn-ios-mix-now" id="btn-ios-mix-now" onclick="triggerAutoTransition()">⏭️ Mix Now</button>
         <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
         <div class="mixer-actions">
           <button class="btn-autodj" id="btn-autodj" onclick="toggleAutoDJ()">🤖 Auto-DJ: OFF</button>
           <button class="btn-aidj" id="btn-aidj-mode" onclick="toggleAiDjMode()" title="Έξυπνος AI DJ Agent βάσει των προτιμήσεών σου">🧠 AI DJ: OFF</button>
           <button class="btn-radio" id="btn-radio-mode" onclick="toggleRadioMode()" disabled title="Ενεργοποιείται όταν το Auto-DJ είναι ON">✨ Similar: OFF</button>
-          <button onclick="triggerAutoTransition()">⏭️ Mix</button>
+          <button id="btn-mixer-mix" onclick="triggerAutoTransition()">⏭️ Mix</button>
         </div>
       </div>
     </div>
@@ -3100,7 +3117,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v2.9.9';
+    const APP_VERSION = 'v3.01.01';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6090,7 +6107,7 @@
       applyScrollStripSideUI();
       applyTabletDecksSideUI();
       refreshYouTubeApiKeyUI();
-      refreshTransitionFxUI();
+      refreshMinMixFloorUI();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
       document.getElementById('pin-new-input').value = '';
@@ -6099,6 +6116,42 @@
 
     function closeSettings() {
       document.getElementById('settings-modal').classList.remove('open');
+    }
+
+        // --- iOS / iPHONE DETECTION & SEEK WITHOUT AUTO-PLAY ---
+    const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (isIOSDevice) {
+      document.body.classList.add('is-ios-device');
+    }
+
+    let minMixVolumeFloor = parseInt(localStorage.getItem('dj_min_mix_floor') ?? '20', 10);
+    if (isNaN(minMixVolumeFloor) || minMixVolumeFloor < 0 || minMixVolumeFloor > 30) minMixVolumeFloor = 20;
+
+    function saveMinMixFloorSetting() {
+      const sel = document.getElementById('min-mix-floor-select');
+      if (!sel) return;
+      minMixVolumeFloor = parseInt(sel.value, 10) || 0;
+      localStorage.setItem('dj_min_mix_floor', String(minMixVolumeFloor));
+      updateAudioVolumes();
+      showToast(minMixVolumeFloor > 0
+        ? `🔊 Ελάχιστο όριο έντασης αλλαγής: ${minMixVolumeFloor}%`
+        : '🔊 Κανονικό σβήσιμο έντασης στο 0%');
+    }
+
+    function refreshMinMixFloorUI() {
+      const flSel = document.getElementById('min-mix-floor-select');
+      if (flSel) flSel.value = String(minMixVolumeFloor);
+    }
+
+    function updateIosMixNowButton() {
+      const btn = document.getElementById('btn-ios-mix-now');
+      if (!btn) return;
+      const activeId = crossfadeValue < 50 ? 'A' : 'B';
+      const nextId = activeId === 'A' ? 'B' : 'A';
+      const nextTitle = decks[nextId]?.track?.title ? ` (${decks[nextId].track.title.slice(0, 18)})` : '';
+      btn.textContent = `⏭️ Mix Now: Deck ${activeId} → Deck ${nextId}${nextTitle}`;
     }
 
     let autoDJ = false;
@@ -6143,41 +6196,36 @@
       }
     };
 
-    // --- (#4) ENHANCED AUTO-RESUME AFTER PAUSE / BACKGROUND / PHONE CALL ---
-    let lastAutoResumeToastAt = 0;
-    function attemptAutoResumeAfterInterruption(silent = false) {
+    // --- (#4) CLEAN AUTO-RESUME AFTER BACKGROUND / INTERRUPTION (RESPECTS MANUAL PAUSE) ---
+    let lastAutoResumeAt = 0;
+    function attemptAutoResumeAfterInterruption() {
+      if (Date.now() - lastAutoResumeAt < 3500) return;
       ['A', 'B'].forEach(id => {
         const d = decks[id];
         if (!d.track || d.userPaused) return;
 
         if (d.source === 'radio') {
-          if (d.audioEl.paused || d.audioEl.readyState < 2) {
+          if (d.audioEl.paused) {
             d.audioEl.src = d.track.uri;
             d.audioEl.play().then(() => {
-              if (!silent && Date.now() - lastAutoResumeToastAt > 4000) {
-                lastAutoResumeToastAt = Date.now();
-                showToast(`📻 Επανασύνδεση: ${d.track.title}`);
-              }
+              lastAutoResumeAt = Date.now();
+              showToast(`📻 Επανασύνδεση: ${d.track.title}`);
             }).catch(() => {});
           }
         } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
-          if (d.audioEl.paused && d.currentTime < (d.duration || 99999)) {
+          if (d.audioEl.paused && d.currentTime > 0 && d.currentTime < (d.duration || 99999)) {
             d.audioEl.play().then(() => {
-              if (!silent && Date.now() - lastAutoResumeToastAt > 4000) {
-                lastAutoResumeToastAt = Date.now();
-                showToast(`▶️ Αυτόματη συνέχιση Deck ${id}`);
-              }
+              lastAutoResumeAt = Date.now();
+              showToast(`▶️ Αυτόματη συνέχιση Deck ${id}`);
             }).catch(() => {});
           }
         } else if (d.source === 'youtube' && d.ytReady && d.ytPlayer.getPlayerState) {
           try {
             const st = d.ytPlayer.getPlayerState();
-            if ((st === YT.PlayerState.PAUSED || st === YT.PlayerState.UNSTARTED || st === YT.PlayerState.CUED) && !d.userPaused) {
+            if (st === YT.PlayerState.PAUSED && !d.userPaused && d.currentTime > 1) {
               d.ytPlayer.playVideo();
-              if (!silent && Date.now() - lastAutoResumeToastAt > 4000) {
-                lastAutoResumeToastAt = Date.now();
-                showToast(`▶️ Αυτόματη συνέχιση Deck ${id}`);
-              }
+              lastAutoResumeAt = Date.now();
+              showToast(`▶️ Αυτόματη συνέχιση Deck ${id}`);
             }
           } catch (e) {}
         }
@@ -6186,21 +6234,9 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        setTimeout(() => attemptAutoResumeAfterInterruption(false), 350);
-        setTimeout(() => attemptAutoResumeAfterInterruption(true), 1400);
+        setTimeout(attemptAutoResumeAfterInterruption, 500);
       }
     });
-    window.addEventListener('focus', () => {
-      setTimeout(() => attemptAutoResumeAfterInterruption(false), 350);
-    });
-    window.addEventListener('pageshow', () => {
-      setTimeout(() => attemptAutoResumeAfterInterruption(false), 350);
-    });
-    setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        attemptAutoResumeAfterInterruption(true);
-      }
-    }, 3000);
 
     // --- (#1) STICKY PLAYING BAR LOGIC (WITH LIVE RADIO & STOP BUTTON) ---
     function stopActivePlayingDeck() {
@@ -6456,29 +6492,42 @@
     }
 
     // --- SEEK BAR LOGIC ---
+    function getEstimatedTrackDurationSec(d) {
+      if (d.duration && d.duration > 0) return d.duration;
+      if (d.track && d.track.cueOut && d.track.cueOut > 0) return d.track.cueOut;
+      return 210; // ~3.5m fallback when YouTube stream is not yet buffered on iOS
+    }
+
     function onSeekInput(id, val) {
       const d = decks[id];
       if (d.source === 'radio') return;
       d.isSeeking = true;
-      if (d.duration > 0) {
-        const previewSec = (Number(val) / 1000) * d.duration;
-        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(previewSec)} / ${formatTime(d.duration)}`;
+      const estDur = d.duration > 0 ? d.duration : (d.track && d.track.cueOut > 0 ? d.track.cueOut : 0);
+      if (estDur > 0) {
+        const previewSec = (Number(val) / 1000) * estDur;
+        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(previewSec)} / ${formatTime(estDur)}`;
       }
     }
 
     function onSeekCommit(id, val) {
       const d = decks[id];
       if (d.source === 'radio') return;
-      if (d.duration > 0) {
-        const targetSec = (Number(val) / 1000) * d.duration;
+      const estDur = getEstimatedTrackDurationSec(d);
+      if (estDur > 0 && d.track) {
+        const targetSec = (Number(val) / 1000) * estDur;
         const wasPlaying = Boolean(d.playing);
         d.appliedCueIn = true;
         d.currentTime = targetSec;
+
+        if (!wasPlaying) {
+          d.userPaused = true;
+          d.pendingSeekSec = targetSec;
+          d.suppressAutoPlayOnSeek = true;
+        } else {
+          d.pendingSeekSec = null;
+        }
+
         if (d.source === 'youtube' && d.ytReady && d.ytPlayer.seekTo) {
-          if (!wasPlaying) {
-            d.userPaused = true;
-            d.suppressAutoPlayOnSeek = true;
-          }
           d.ytPlayer.seekTo(targetSec, true);
           if (!wasPlaying) {
             setTimeout(() => {
@@ -6496,6 +6545,7 @@
             d.audioEl.pause();
           }
         }
+        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(targetSec)} / ${formatTime(d.duration || estDur)}`;
       }
       setTimeout(() => { d.isSeeking = false; }, 250);
     }
@@ -6776,6 +6826,11 @@
         d.playing = true;
         d.userPaused = false;
         d.readyToPlay = false;
+        if (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0) {
+          const seekTarget = d.pendingSeekSec;
+          d.pendingSeekSec = null;
+          try { d.ytPlayer.seekTo(seekTarget, true); } catch (e) {}
+        }
         document.getElementById(`alt-${id.toLowerCase()}`).style.display = 'none';
         if (d.track && d.track.embedStatus !== 'ok') {
           d.track.embedStatus = 'ok';
@@ -7076,169 +7131,6 @@
       showToast(`🎚️ Crossfader: ${label}`);
     }
 
-    // --- DJ TRANSITION FX (WEB AUDIO SYNTH) & MINIMUM MIX VOLUME FLOOR ---
-    let transitionFxType = localStorage.getItem('dj_transition_fx') || 'off'; // 'off' | 'whoosh' | 'riser' | 'filter'
-    let minMixVolumeFloor = parseInt(localStorage.getItem('dj_min_mix_floor') ?? '20', 10);
-    if (isNaN(minMixVolumeFloor) || minMixVolumeFloor < 0 || minMixVolumeFloor > 30) minMixVolumeFloor = 20;
-    let sharedAudioCtx = null;
-
-    function getSharedAudioContext() {
-      if (!sharedAudioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) sharedAudioCtx = new Ctx();
-      }
-      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
-        sharedAudioCtx.resume().catch(() => {});
-      }
-      return sharedAudioCtx;
-    }
-
-    function createWarmPinkBuffer(ctx, durSec) {
-      const bufferSize = Math.floor(ctx.sampleRate * durSec);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const out = buffer.getChannelData(0);
-      // Paul Kellet pink-noise approximation for warm, non-harsh air texture
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.035;
-        b6 = white * 0.115926;
-      }
-      return buffer;
-    }
-
-    function playDjTransitionEffect(fxType = transitionFxType, durSec = 5.0) {
-      if (!fxType || fxType === 'off') return;
-      const ctx = getSharedAudioContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      const d = Math.min(8.0, Math.max(4.0, durSec));
-
-      if (fxType === 'whoosh') {
-        // Long, smooth pink-noise air breath (low resonance, gentle sweep)
-        const src = ctx.createBufferSource();
-        src.buffer = createWarmPinkBuffer(ctx, d);
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.Q.setValueAtTime(1.1, now);
-        filter.frequency.setValueAtTime(220, now);
-        filter.frequency.exponentialRampToValueAtTime(1450, now + d * 0.5);
-        filter.frequency.exponentialRampToValueAtTime(240, now + d);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.0008, now);
-        gain.gain.linearRampToValueAtTime(0.16, now + d * 0.48);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        src.start(now);
-        src.stop(now + d + 0.05);
-      } else if (fxType === 'riser') {
-        // Long, warm fifth pad lift (smooth sine + soft triangle, gentle lowpass)
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        osc1.type = 'sine';
-        osc2.type = 'triangle';
-        osc1.frequency.setValueAtTime(110, now);
-        osc1.frequency.exponentialRampToValueAtTime(330, now + d * 0.92);
-        osc2.frequency.setValueAtTime(165, now);
-        osc2.frequency.exponentialRampToValueAtTime(495, now + d * 0.92);
-
-        const subGain2 = ctx.createGain();
-        subGain2.gain.setValueAtTime(0.35, now);
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.Q.setValueAtTime(0.7, now);
-        filter.frequency.setValueAtTime(280, now);
-        filter.frequency.exponentialRampToValueAtTime(1500, now + d * 0.85);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.0008, now);
-        gain.gain.linearRampToValueAtTime(0.12, now + d * 0.72);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
-
-        osc1.connect(filter);
-        osc2.connect(subGain2);
-        subGain2.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        osc1.start(now);
-        osc2.start(now);
-        osc1.stop(now + d + 0.05);
-        osc2.stop(now + d + 0.05);
-      } else if (fxType === 'filter') {
-        // Gentle, wide low-pass sweep without harsh resonance peak
-        const src = ctx.createBufferSource();
-        src.buffer = createWarmPinkBuffer(ctx, d);
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.Q.setValueAtTime(1.2, now);
-        filter.frequency.setValueAtTime(1800, now);
-        filter.frequency.exponentialRampToValueAtTime(240, now + d * 0.52);
-        filter.frequency.exponentialRampToValueAtTime(1600, now + d);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.0008, now);
-        gain.gain.linearRampToValueAtTime(0.15, now + d * 0.35);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        src.start(now);
-        src.stop(now + d + 0.05);
-      }
-    }
-
-    function saveTransitionFxSetting() {
-      const sel = document.getElementById('transition-fx-select');
-      if (!sel) return;
-      transitionFxType = sel.value;
-      localStorage.setItem('dj_transition_fx', transitionFxType);
-      if (transitionFxType !== 'off') playDjTransitionEffect(transitionFxType, 4.5);
-    }
-
-    function saveMinMixFloorSetting() {
-      const sel = document.getElementById('min-mix-floor-select');
-      if (!sel) return;
-      minMixVolumeFloor = parseInt(sel.value, 10) || 0;
-      localStorage.setItem('dj_min_mix_floor', String(minMixVolumeFloor));
-      updateAudioVolumes();
-      showToast(minMixVolumeFloor > 0
-        ? `🔊 Ελάχιστο όριο έντασης αλλαγής: ${minMixVolumeFloor}%`
-        : '🔊 Κανονικό σβήσιμο έντασης στο 0%');
-    }
-
-    function previewTransitionFx() {
-      const sel = document.getElementById('transition-fx-select');
-      const fx = sel ? sel.value : transitionFxType;
-      if (!fx || fx === 'off') {
-        showToast('ℹ️ Επίλεξε πρώτα ένα εφέ (Whoosh, Soft Riser ή Filter Sweep)');
-        return;
-      }
-      playDjTransitionEffect(fx, 4.5);
-      showToast(`🎧 Preview: ${sel.options[sel.selectedIndex].text}`);
-    }
-
-    function refreshTransitionFxUI() {
-      const fxSel = document.getElementById('transition-fx-select');
-      if (fxSel) fxSel.value = transitionFxType;
-      const flSel = document.getElementById('min-mix-floor-select');
-      if (flSel) flSel.value = String(minMixVolumeFloor);
-    }
-
     function updateAudioVolumes() {
       const x = crossfadeValue / 100;
       const gainA = Math.cos(x * 0.5 * Math.PI);
@@ -7247,8 +7139,7 @@
       const volA = showDeckVolumeSliders ? decks.A.volume : 100;
       const volB = showDeckVolumeSliders ? decks.B.volume : 100;
 
-      // Apply minimum volume floor (15-20%) on active/transitioning decks so iOS/Brave never suspends audio due to 0% silence
-      const floorRatio = (isTransitioning || (decks.A.playing && decks.B.playing)) ? (minMixVolumeFloor / 100) : 0;
+      const floorRatio = isTransitioning ? (minMixVolumeFloor / 100) : 0;
       const effGainA = decks.A.playing ? Math.max(floorRatio, gainA) : gainA;
       const effGainB = decks.B.playing ? Math.max(floorRatio, gainB) : gainB;
 
@@ -7260,6 +7151,7 @@
 
       if (decks.B.ytReady && decks.B.ytPlayer.setVolume) decks.B.ytPlayer.setVolume(finalB);
       decks.B.audioEl.volume = finalB / 100;
+      updateIosMixNowButton();
     }
 
 
@@ -7811,35 +7703,32 @@
 
       isTransitioning = true;
       updateStickyPlayingBar();
-      const fxDurSec = Math.min(7.5, Math.max(4.2, autoFadeSec * 0.72));
-      playDjTransitionEffect(transitionFxType, fxDurSec);
+      updateIosMixNowButton();
       if (!decks[toId].playing) togglePlay(toId);
 
       const targetXF = toId === 'B' ? 100 : 0;
       const startXF = crossfadeValue;
-      const durationMs = Math.max(3000, autoFadeSec * 1000);
-      const steps = Math.max(40, Math.round(durationMs / 60));
+      // On iOS, use a clean 2.2s fade-in/out window; on desktop/Android use configured autoFadeSec
+      const durationMs = isIOSDevice ? 2200 : Math.max(1500, autoFadeSec * 1000);
+      const steps = isIOSDevice ? 22 : Math.max(20, autoFadeSec * 10);
       let step = 0;
 
       const interval = setInterval(async () => {
         step++;
-        const lin = step / steps;
-        // Smooth cosine ease-in-out so crossfade feels organic rather than linear/abrupt
-        const eased = 0.5 - 0.5 * Math.cos(Math.PI * lin);
-        const currentXF = Math.round(startXF + (targetXF - startXF) * eased);
+        const progress = step / steps;
+        // Smooth ease-in-out curve for gentle fade & fade-out
+        const smoothP = isIOSDevice ? (0.5 - 0.5 * Math.cos(Math.PI * progress)) : progress;
+        const currentXF = Math.round(startXF + (targetXF - startXF) * smoothP);
         crossfadeValue = currentXF;
         document.getElementById('crossfader').value = currentXF;
         updateAudioVolumes();
 
         if (step >= steps) {
           clearInterval(interval);
-          // Smoothly settle outgoing deck down to floor before stopping so there is zero pop/click
-          setTimeout(() => {
-            stopDeck(fromId);
-            isTransitioning = false;
-            updateStickyPlayingBar();
-            updateAudioVolumes();
-          }, 260);
+          stopDeck(fromId);
+          isTransitioning = false;
+          updateStickyPlayingBar();
+          updateAudioVolumes();
 
           if (autoDJ) {
             const loadedNext = await prepareNextAutoDJTrackForDeck(fromId, false);
@@ -9459,18 +9348,18 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v2.9.9';
+    const CURRENT_RELEASE_TAG = 'v3.01.01';
     const RELEASE_NOTES = [
       {
-        version: 'v2.9.9',
+        version: 'v3.01.01',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
         items: [
-          '🎛️ 3 ενσωματωμένα DJ εφέ μετάβασης (Whoosh / Air Sweep, Soft Riser, Filter Sweep) στα Settings με επιλογή ενεργοποίησης/απενεργοποίησης και κουμπί Preview.',
-          '🔊 Ελάχιστο κατώφλι έντασης (15% ή 20% default) κατά την αλλαγή κομματιού αντί για μηδενισμό, ώστε να αποφεύγονται κενά σιωπής και παύσεις σε iPhone / Brave.',
-          '⏯️ Seek χωρίς auto-play: όταν μετακινείς τη μπάρα χρόνου σε σταματημένο ή παυμένο Deck, παραμένει στη θέση του χωρίς να ξεκινά μόνο του.',
-          '🔄 Ενισχυμένο Auto-Resume: αυτόματη συνέχιση αναπαραγωγής μετά από παύση/παρασκήνιο όταν δεν προηγήθηκε χειροκίνητο Pause.',
-          '🦁 Σύσταση χρήσης Brave Browser στην κορυφή του Help με κουμπί άμεσου ανοίγματος ή εγκατάστασης ανά συσκευή (iOS, Android, PC).'
+          '📱 Καθαρό iPhone Layout: κρύβονται το Crossfader slider και τα κουμπιά 100% A / 50-50 / 100% B και μπαίνει μεγάλο κουμπί «⏭️ Mix Now» με ένδειξη κατεύθυνσης Deck.',
+          '🔉 Ομαλό Fade & Fade-Out με ελάχιστο όριο έντασης (15% ή 20% default, ρυθμιζόμενο στα Settings) χωρίς DJ εφέ και χωρίς κενά σιωπής.',
+          '⏹️ Οριστικό Pause/Stop χωρίς επανεκκίνηση μόνο του: αφαιρέθηκε ο περιοδικός έλεγχος που ξαναξεκινούσε σταματημένα κομμάτια.',
+          '⏩ Χειροκίνητο Seek πριν το Play: αν σύρεις τη μπάρα χρόνου πριν ξεκινήσει το κομμάτι (και στο YouTube iPhone), πάει άμεσα εκεί μόλις πατήσεις Play.',
+          '🦁 Σύσταση χρήσης Brave Browser στην κορυφή του Help με κουμπιά άμεσου ανοίγματος ή εγκατάστασης ανά συσκευή.'
         ]
       },
       {
@@ -9943,7 +9832,8 @@
     applyScrollStripSideUI();
     applyTabletDecksSideUI();
     refreshYouTubeApiKeyUI();
-    refreshTransitionFxUI();
+    refreshMinMixFloorUI();
+    updateIosMixNowButton();
 
     if (!isGuestPortal) {
       initDeckSliderHoldProtection();
