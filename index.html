@@ -7093,97 +7093,112 @@
       return sharedAudioCtx;
     }
 
-    function playDjTransitionEffect(fxType = transitionFxType, durSec = 2.4) {
+    function createWarmPinkBuffer(ctx, durSec) {
+      const bufferSize = Math.floor(ctx.sampleRate * durSec);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const out = buffer.getChannelData(0);
+      // Paul Kellet pink-noise approximation for warm, non-harsh air texture
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.035;
+        b6 = white * 0.115926;
+      }
+      return buffer;
+    }
+
+    function playDjTransitionEffect(fxType = transitionFxType, durSec = 5.0) {
       if (!fxType || fxType === 'off') return;
       const ctx = getSharedAudioContext();
       if (!ctx) return;
 
       const now = ctx.currentTime;
-      const d = Math.min(4.5, Math.max(1.4, durSec));
+      const d = Math.min(8.0, Math.max(4.0, durSec));
 
       if (fxType === 'whoosh') {
-        // White-noise Bandpass Air Sweep
-        const bufferSize = Math.floor(ctx.sampleRate * d);
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
+        // Long, smooth pink-noise air breath (low resonance, gentle sweep)
+        const src = ctx.createBufferSource();
+        src.buffer = createWarmPinkBuffer(ctx, d);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.Q.setValueAtTime(2.8, now);
-        filter.frequency.setValueAtTime(180, now);
-        filter.frequency.exponentialRampToValueAtTime(3400, now + d * 0.55);
-        filter.frequency.exponentialRampToValueAtTime(260, now + d);
+        filter.Q.setValueAtTime(1.1, now);
+        filter.frequency.setValueAtTime(220, now);
+        filter.frequency.exponentialRampToValueAtTime(1450, now + d * 0.5);
+        filter.frequency.exponentialRampToValueAtTime(240, now + d);
 
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.22, now + d * 0.45);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + d);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + d * 0.48);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
 
-        noise.connect(filter);
+        src.connect(filter);
         filter.connect(gain);
         gain.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + d);
+        src.start(now);
+        src.stop(now + d + 0.05);
       } else if (fxType === 'riser') {
-        // Harmonic Soft Riser
+        // Long, warm fifth pad lift (smooth sine + soft triangle, gentle lowpass)
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
-        osc1.type = 'triangle';
-        osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(130, now);
-        osc1.frequency.exponentialRampToValueAtTime(780, now + d);
-        osc2.frequency.setValueAtTime(195, now);
-        osc2.frequency.exponentialRampToValueAtTime(1170, now + d);
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+        osc1.frequency.setValueAtTime(110, now);
+        osc1.frequency.exponentialRampToValueAtTime(330, now + d * 0.92);
+        osc2.frequency.setValueAtTime(165, now);
+        osc2.frequency.exponentialRampToValueAtTime(495, now + d * 0.92);
+
+        const subGain2 = ctx.createGain();
+        subGain2.gain.setValueAtTime(0.35, now);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(400, now);
-        filter.frequency.exponentialRampToValueAtTime(3200, now + d);
+        filter.Q.setValueAtTime(0.7, now);
+        filter.frequency.setValueAtTime(280, now);
+        filter.frequency.exponentialRampToValueAtTime(1500, now + d * 0.85);
 
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.16, now + d * 0.75);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + d);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.12, now + d * 0.72);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
 
         osc1.connect(filter);
-        osc2.connect(filter);
+        osc2.connect(subGain2);
+        subGain2.connect(filter);
         filter.connect(gain);
         gain.connect(ctx.destination);
         osc1.start(now);
         osc2.start(now);
-        osc1.stop(now + d);
-        osc2.stop(now + d);
+        osc1.stop(now + d + 0.05);
+        osc2.stop(now + d + 0.05);
       } else if (fxType === 'filter') {
-        // Resonant Low-pass Filter Sweep
-        const bufferSize = Math.floor(ctx.sampleRate * d);
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.7;
-
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
+        // Gentle, wide low-pass sweep without harsh resonance peak
+        const src = ctx.createBufferSource();
+        src.buffer = createWarmPinkBuffer(ctx, d);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.Q.setValueAtTime(8.5, now);
-        filter.frequency.setValueAtTime(4200, now);
-        filter.frequency.exponentialRampToValueAtTime(160, now + d * 0.5);
-        filter.frequency.exponentialRampToValueAtTime(3800, now + d);
+        filter.Q.setValueAtTime(1.2, now);
+        filter.frequency.setValueAtTime(1800, now);
+        filter.frequency.exponentialRampToValueAtTime(240, now + d * 0.52);
+        filter.frequency.exponentialRampToValueAtTime(1600, now + d);
 
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.18, now + d * 0.3);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + d);
+        gain.gain.setValueAtTime(0.0008, now);
+        gain.gain.linearRampToValueAtTime(0.15, now + d * 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + d);
 
-        noise.connect(filter);
+        src.connect(filter);
         filter.connect(gain);
         gain.connect(ctx.destination);
-        noise.start(now);
-        noise.stop(now + d);
+        src.start(now);
+        src.stop(now + d + 0.05);
       }
     }
 
@@ -7192,7 +7207,7 @@
       if (!sel) return;
       transitionFxType = sel.value;
       localStorage.setItem('dj_transition_fx', transitionFxType);
-      if (transitionFxType !== 'off') playDjTransitionEffect(transitionFxType, 2.0);
+      if (transitionFxType !== 'off') playDjTransitionEffect(transitionFxType, 4.5);
     }
 
     function saveMinMixFloorSetting() {
@@ -7213,7 +7228,7 @@
         showToast('ℹ️ Επίλεξε πρώτα ένα εφέ (Whoosh, Soft Riser ή Filter Sweep)');
         return;
       }
-      playDjTransitionEffect(fx, 2.2);
+      playDjTransitionEffect(fx, 4.5);
       showToast(`🎧 Preview: ${sel.options[sel.selectedIndex].text}`);
     }
 
@@ -7796,28 +7811,35 @@
 
       isTransitioning = true;
       updateStickyPlayingBar();
-      playDjTransitionEffect(transitionFxType, Math.min(4.0, autoFadeSec * 0.55));
+      const fxDurSec = Math.min(7.5, Math.max(4.2, autoFadeSec * 0.72));
+      playDjTransitionEffect(transitionFxType, fxDurSec);
       if (!decks[toId].playing) togglePlay(toId);
 
       const targetXF = toId === 'B' ? 100 : 0;
       const startXF = crossfadeValue;
-      const durationMs = autoFadeSec * 1000;
-      const steps = Math.max(20, autoFadeSec * 10);
+      const durationMs = Math.max(3000, autoFadeSec * 1000);
+      const steps = Math.max(40, Math.round(durationMs / 60));
       let step = 0;
 
       const interval = setInterval(async () => {
         step++;
-        const progress = step / steps;
-        const currentXF = Math.round(startXF + (targetXF - startXF) * progress);
+        const lin = step / steps;
+        // Smooth cosine ease-in-out so crossfade feels organic rather than linear/abrupt
+        const eased = 0.5 - 0.5 * Math.cos(Math.PI * lin);
+        const currentXF = Math.round(startXF + (targetXF - startXF) * eased);
         crossfadeValue = currentXF;
         document.getElementById('crossfader').value = currentXF;
         updateAudioVolumes();
 
         if (step >= steps) {
           clearInterval(interval);
-          stopDeck(fromId);
-          isTransitioning = false;
-          updateStickyPlayingBar();
+          // Smoothly settle outgoing deck down to floor before stopping so there is zero pop/click
+          setTimeout(() => {
+            stopDeck(fromId);
+            isTransitioning = false;
+            updateStickyPlayingBar();
+            updateAudioVolumes();
+          }, 260);
 
           if (autoDJ) {
             const loadedNext = await prepareNextAutoDJTrackForDeck(fromId, false);
