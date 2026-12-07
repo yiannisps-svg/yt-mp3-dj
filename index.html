@@ -2347,7 +2347,8 @@
       display: inline-flex;
     }
 
-    body.is-ios-device .mixer-actions #btn-mixer-mix {
+    body.is-ios-device .mixer-mix-box,
+    body.is-ios-device #btn-mixer-mix {
       display: none !important;
     }
 
@@ -2551,7 +2552,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.05)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.06)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2891,7 +2892,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.05</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.06</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3001,6 +3002,11 @@
         </div>
       </div>
 
+      <!-- MIX BUTTON -->
+      <div class="mixer mixer-mix-box" style="padding:10px 14px;">
+        <button type="button" id="btn-mixer-mix" onclick="triggerAutoTransition()" style="width:100%; min-height:42px; margin:0; border-color:var(--accent-auto); color:#a7f3d0;">⏭️ Mix</button>
+      </div>
+
       <!-- MIXER & CROSSFADER -->
       <div class="mixer">
         <div class="xfader-labels">
@@ -3013,7 +3019,6 @@
           <button onclick="setCrossfaderPreset(50)" title="50/50 Και τα δύο Decks">⚖️ 50 / 50</button>
           <button class="xf-preset-b" onclick="setCrossfaderPreset(100)" title="100% Deck B">100% B ▶</button>
         </div>
-        <button type="button" id="btn-mixer-mix" onclick="triggerAutoTransition()" style="width:100%; min-height:42px; margin:6px 0; border-color:var(--accent-auto); color:#a7f3d0;">⏭️ Mix</button>
         <button type="button" class="btn-ios-mix-now" id="btn-ios-mix-now" onclick="triggerAutoTransition()">⏭️ Mix Now</button>
         <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
         <div class="mixer-actions">
@@ -3055,7 +3060,7 @@
         <div class="header-mini-btns">
           <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
           <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
-          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων">🔄</button>
+          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων &amp; επανέλεγχος διαθεσιμότητας YouTube">🔄 Έλεγχος</button>
           <button onclick="clearCurrentList()">Καθαρισμός</button>
         </div>
       </div>
@@ -3136,7 +3141,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.05';
+    const APP_VERSION = 'v3.01.06';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6841,6 +6846,8 @@
     }
 
     let apiValidationTimer = null;
+    let isValidatingYouTube = false;
+    let revalidateYouTubePending = false;
 
     function enqueueValidation(item) {
       if (item.source !== 'youtube') return;
@@ -6853,7 +6860,12 @@
       apiValidationTimer = setTimeout(validatePendingYouTubeItems, 350);
     }
 
-async function validatePendingYouTubeItems() {
+    async function validatePendingYouTubeItems() {
+      if (isValidatingYouTube) {
+        revalidateYouTubePending = true;
+        return;
+      }
+
       const pending = [
         ...queue.filter(i => i.source === 'youtube' && (!i.embedStatus || i.embedStatus === 'checking')),
         ...ytHistory.filter(i => i.source === 'youtube' && (!i.embedStatus || i.embedStatus === 'checking'))
@@ -6862,34 +6874,46 @@ async function validatePendingYouTubeItems() {
 
       if (getAvailableYouTubeApiKeys().length === 0) {
         pending.forEach(item => { item.embedStatus = 'ok'; });
+        localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
+        saveQueueAndSyncPlaylist(false);
         renderQueue();
         return;
       }
 
-      const allUniqueIds = [...new Set(pending.map(i => i.uri))];
-      const statusMap = {};
-
+      isValidatingYouTube = true;
       try {
+        const allUniqueIds = [...new Set(pending.map(i => i.uri).filter(Boolean))];
+        const statusMap = {};
+
         for (let offset = 0; offset < allUniqueIds.length; offset += 50) {
           const chunk = allUniqueIds.slice(offset, offset + 50);
-          const data = await fetchYouTubeApiWithFailover(
-            key => `https://www.googleapis.com/youtube/v3/videos?part=status&id=${chunk.join(',')}&key=${encodeURIComponent(key)}`
-          );
-          (data.items || []).forEach(v => {
-            statusMap[v.id] = (v.status && v.status.embeddable === false) ? 'blocked' : 'ok';
-          });
+          if (chunk.length === 0) continue;
+          try {
+            const data = await fetchYouTubeApiWithFailover(
+              key => `https://www.googleapis.com/youtube/v3/videos?part=status&id=${chunk.join(',')}&key=${encodeURIComponent(key)}`
+            );
+            (data.items || []).forEach(v => {
+              statusMap[v.id] = (v.status && v.status.embeddable === false) ? 'blocked' : 'ok';
+            });
+          } catch (e) {
+            // Keep results from any successful batches; unreturned/failed items safely default to 'ok'
+          }
         }
 
         pending.forEach(item => {
           item.embedStatus = statusMap[item.uri] || 'ok';
         });
-      } catch (e) {
-        pending.forEach(item => { item.embedStatus = 'ok'; });
-      }
 
-      localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
-      saveQueueAndSyncPlaylist(false);
-      renderQueue();
+        localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
+        saveQueueAndSyncPlaylist(false);
+        renderQueue();
+      } finally {
+        isValidatingYouTube = false;
+        if (revalidateYouTubePending) {
+          revalidateYouTubePending = false;
+          scheduleBatchValidation();
+        }
+      }
     }
 
     function onYTStateChange(id, event) {
@@ -8542,16 +8566,21 @@ async function validatePendingYouTubeItems() {
       showToast(`🧹 Αφαιρέθηκαν ${removedCount} διπλότυπα κομμάτια!`);
     }
 
-   function resetPlayedMarks() {
+    function resetPlayedMarks() {
       queue.forEach(item => {
         item.played = false;
-        if (item.embedStatus === 'blocked') item.embedStatus = 'checking';
+        if (item.source === 'youtube') item.embedStatus = 'checking';
+      });
+      ytHistory.forEach(item => {
+        if (item.source === 'youtube' && item.embedStatus === 'blocked') {
+          item.embedStatus = 'checking';
+        }
       });
       clearRecentPlayedHistory();
       saveQueueAndSyncPlaylist(false);
       renderQueue();
       scheduleBatchValidation();
-      showToast('🔄 Μηδενίστηκαν τα παιγμένα & επανέλεγχος κομματιών');
+      showToast('🔄 Μηδενίστηκαν τα παιγμένα & επανέλεγχος όλων των YouTube κομματιών');
     }
 
     function clearCurrentList() {
@@ -9691,12 +9720,22 @@ async function validatePendingYouTubeItems() {
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.05';
+    const CURRENT_RELEASE_TAG = 'v3.01.06';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.05',
+        version: 'v3.01.06',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '⏭️ Ξεχωριστό πλαίσιο για το κουμπί «⏭️ Mix» ακριβώς πάνω από το πλαίσιο του Crossfader για πιο καθαρή και άμεση πρόσβαση.',
+          '✅ Βελτιωμένος έλεγχος διαθεσιμότητας YouTube σε παρτίδες των 50 χωρίς να κοκκινίζουν άδικα όσα βίντεο δεν επιστράφηκαν.',
+          '🔄 Κουμπί «🔄 Έλεγχος» στην επικεφαλίδα της λίστας που μηδενίζει τα παιγμένα & τα blocked και επανελέγχει όλα τα YouTube κομμάτια.'
+        ]
+      },
+      {
+        version: 'v3.01.05',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📝 Προστασία αποθηκευμένων λιστών → Πρόχειρη Λίστα: Όταν παίζει μια αποθηκευμένη λίστα (π.χ. «Λαϊκά Πάρτι») και προσθέσεις/αφαιρέσεις κομμάτι ή αλλάξεις σειρά, η αρχική λίστα μένει 100% ανέπαφη και η τρέχουσα ουρά ονομάζεται αυτόματα «Πρόχειρη λίστα Από [Όνομα]» (μία ενεργή πρόχειρη ανά λίστα).',
           '📌 Επιλογή «Μετατροπή σε Κανονική» (📌 Σε Κανονική): Αποθηκεύει την πρόχειρη λίστα ως μόνιμη κανονική λίστα και προσθέτει αρίθμηση 01, 02... μόνο αν υπάρχει ήδη κανονική λίστα με το ίδιο όνομα.',
