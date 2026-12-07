@@ -1841,6 +1841,12 @@
         flex: 0 0 40px;
         min-width: 40px;
       }
+
+      .q-actions button.btn-play-next-item {
+        flex: 0 0 auto;
+        padding: 5px 8px;
+        white-space: nowrap;
+      }
     }
 
     .queue-list {
@@ -2034,6 +2040,14 @@
     .q-actions button.btn-hist-add {
       flex: 0 0 46px;
       min-width: 46px;
+    }
+
+    .q-actions button.btn-play-next-item {
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      white-space: nowrap;
+      border-color: var(--accent-drive);
+      color: #bae6fd;
     }
 
     .queue-list.hide-item-actions .q-actions {
@@ -2552,7 +2566,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.06)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.07)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2892,7 +2906,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.06</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.07</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3141,7 +3155,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.06';
+    const APP_VERSION = 'v3.01.07';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5768,19 +5782,27 @@
       const qList = document.getElementById('queue-list');
       if (qList) qList.classList.add('hide-item-actions');
       document.getElementById('track-action-title').textContent = item.title;
-      const isRadioList = !viewingHistory && activePlaylistId === RADIO_PLAYLIST_ID;
+      const isRadioItem = item.source === 'radio' || (!viewingHistory && activePlaylistId === RADIO_PLAYLIST_ID);
       const lockedNow = isPlaylistLocked();
-      document.getElementById('btn-track-play-next').style.display = (!viewingHistory && !isRadioList && !lockedNow) ? 'flex' : 'none';
+      document.getElementById('btn-track-play-next').style.display = !isRadioItem ? 'flex' : 'none';
       document.getElementById('btn-track-move-to-list').style.display = (viewingHistory || lockedNow) ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
     }
 
-    function moveTrackToPlayNext() {
-      if (longPressTargetIndex === null || viewingHistory) return;
-      if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται αλλαγή σειράς'); return; }
-      const fromIdx = longPressTargetIndex;
-      closeTrackActionModal();
+    function playNextQueueItem(fromIdx) {
+      if (wasRecentlyScrolling()) return;
+      if (viewingHistory) {
+        if (fromIdx < 0 || fromIdx >= ytHistory.length) return;
+        const histItem = ytHistory[fromIdx];
+        if (!histItem || histItem.source === 'radio') return;
+        executeSmartPlayNextTrack({ ...histItem, played: false });
+        return;
+      }
+
       if (fromIdx < 0 || fromIdx >= queue.length) return;
+      const targetItem = queue[fromIdx];
+      if (!targetItem || targetItem.source === 'radio') return;
+      if (!ensureDraftIfLockedWithConfirm()) return;
 
       const [track] = queue.splice(fromIdx, 1);
       track.played = false;
@@ -5792,6 +5814,13 @@
       saveQueueAndSyncPlaylist(true);
       renderQueue();
       showToast(`⏭️ Επόμενο στη σειρά: ${track.title}`);
+    }
+
+    function moveTrackToPlayNext() {
+      if (longPressTargetIndex === null) return;
+      const fromIdx = longPressTargetIndex;
+      closeTrackActionModal();
+      playNextQueueItem(fromIdx);
     }
 
     function closeTrackActionModal() {
@@ -8466,8 +8495,9 @@
     }
 
     function reorderQueue(fromIdx, toIdx) {
-      if (viewingHistory || listFilterQuery || isPlaylistLocked()) return;
+      if (viewingHistory || listFilterQuery) return;
       if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= queue.length || toIdx >= queue.length) return;
+      if (!ensureDraftIfLockedWithConfirm()) return;
       const [moved] = queue.splice(fromIdx, 1);
       queue.splice(toIdx, 0, moved);
       saveQueueAndSyncPlaylist(true);
@@ -8500,7 +8530,6 @@
 
     function shuffleUnplayedQueue() {
       if (viewingHistory) return;
-      if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται αλλαγή σειράς'); return; }
       const unplayedIndices = [];
       const unplayedItems = [];
       queue.forEach((item, idx) => {
@@ -8514,6 +8543,8 @@
         showToast('ℹ️ Χρειάζονται τουλάχιστον 2 άπαιχτα κομμάτια για Shuffle');
         return;
       }
+
+      if (!ensureDraftIfLockedWithConfirm()) return;
 
       for (let i = unplayedItems.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -8669,6 +8700,19 @@
       showToast(`📝 Δημιουργήθηκε «${draftName}» (η αρχική έμεινε ανέπαφη)`);
     }
 
+    function ensureDraftIfLockedWithConfirm() {
+      if (viewingHistory) return true;
+      if (!isPlaylistLocked()) return true;
+      if (activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID) {
+        showToast('🔒 Αυτή η λίστα συστήματος είναι κλειδωμένη');
+        return false;
+      }
+      const ok = confirm('🔒 Η αλλαγή σε κλειδωμένη λίστα θα δημιουργήσει νέα πρόχειρη λίστα (η αρχική θα μείνει ανέπαφη).\n\nΘέλετε να συνεχίσετε;');
+      if (!ok) return false;
+      ensureWorkingDraftForMutation();
+      return true;
+    }
+
     function convertDraftToPermanentPlaylist() {
       const currentPl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
       const defaultBase = currentPl && currentPl.draftSourceName
@@ -8712,6 +8756,7 @@
       if (!rawTrack) return;
       const track = { ...rawTrack, played: false };
       if (viewingHistory) toggleHistoryView(false);
+      if (!ensureDraftIfLockedWithConfirm()) return;
 
       // Check for an empty deck (no track loaded)
       const emptyDeckId = !decks.A.track ? 'A' : (!decks.B.track ? 'B' : null);
@@ -8793,10 +8838,18 @@
     // --- DRAG & DROP + LONG-PRESS (MOVE / COPY TO LIST) + SCROLL TAP GUARD ---
     let dragSourceIndex = null;
 
+    function isInternalQueueDragEvent(e) {
+      if (dragSourceIndex !== null) return true;
+      if (e.dataTransfer && e.dataTransfer.types) {
+        return Array.from(e.dataTransfer.types).includes('application/x-shdj-index');
+      }
+      return false;
+    }
+
     function initExternalListDropZone() {
       const listEl = document.getElementById('queue-list');
       listEl.addEventListener('dragover', (e) => {
-        if (dragSourceIndex !== null) return;
+        if (isInternalQueueDragEvent(e)) return;
         e.preventDefault();
         listEl.classList.add('external-drop-hover');
       });
@@ -8805,7 +8858,7 @@
       });
       listEl.addEventListener('drop', async (e) => {
         listEl.classList.remove('external-drop-hover');
-        if (dragSourceIndex !== null) return;
+        if (isInternalQueueDragEvent(e)) return;
         e.preventDefault();
 
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
@@ -8903,6 +8956,7 @@
         li.classList.add('dragging');
         if (e.dataTransfer) {
           e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('application/x-shdj-index', String(idx));
           e.dataTransfer.setData('text/plain', String(idx));
         }
       });
@@ -8916,6 +8970,7 @@
       });
       li.addEventListener('drop', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         li.classList.remove('drag-over-target');
         if (dragSourceIndex !== null && dragSourceIndex !== idx) {
           const from = dragSourceIndex;
@@ -9025,7 +9080,7 @@
         list.appendChild(hdrCur);
       }
 
-      const canDrag = !viewingHistory && !listFilterQuery && !isLockedList;
+      const canDrag = !viewingHistory && !listFilterQuery;
 
       filteredEntries.forEach(({ item, idx }) => {
         const li = document.createElement('li');
@@ -9064,6 +9119,10 @@
           ? `<button class="btn-sim-item" onclick="suggestSimilarForItem(${idx})" title="Παρόμοια κομμάτια">✨</button>`
           : '';
 
+        const playNextBtnHtml = (!isRadio && !isBlocked)
+          ? `<button class="btn-play-next-item" onclick="playNextQueueItem(${idx})" title="Επόμενο στη σειρά (Play Next)">⏭️ Next</button>`
+          : '';
+
         li.innerHTML = `
           <div class="q-top-row">
             ${dragHandleHtml}
@@ -9083,7 +9142,8 @@
             ${isBlocked
               ? `<button class="btn-find" onclick="openYouTubeSearch('${safeTitle}')">🔎 Βρες άλλο</button>`
               : `<button class="btn-deck-a" onclick="loadSpecificToDeck(${idx}, 'A')">→ Deck A</button>
-                 <button class="btn-deck-b" onclick="loadSpecificToDeck(${idx}, 'B')">→ Deck B</button>`
+                 <button class="btn-deck-b" onclick="loadSpecificToDeck(${idx}, 'B')">→ Deck B</button>
+                 ${playNextBtnHtml}`
             }
             ${isLockedList ? '' : `<button class="btn-del" onclick="removeFromQueue(${idx})">✕</button>`}
           </div>
@@ -9713,12 +9773,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.06';
+    const CURRENT_RELEASE_TAG = 'v3.01.07';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.06',
+        version: 'v3.01.07',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔒 Νέα διαχείριση κλειδωμένων λιστών: Οι ξεκλείδωτες λίστες επεξεργάζονται απευθείας (Auto-Save). Σε κλειδωμένη λίστα, το Drag & Drop, το Play Next και το Shuffle ζητούν επιβεβαίωση και αφήνουν την αρχική ανέπαφη, μεταφέροντας τη συνέχεια σε «Πρόχειρη λίστα Από [Όνομα]».',
+          '⏭️ Κουμπί «⏭️ Next» (Play Next) απευθείας σε κάθε τραγούδι της λίστας που παίζει (ακόμα και σε κλειδωμένη λίστα) και στο History (εξαιρείται μόνο το ραδιόφωνο).',
+          '🛠️ Διόρθωση Drag & Drop στη λίστα ώστε να μην εμφανίζεται λανθασμένα μήνυμα «Μη έγκυρο YouTube, Spotify Playlist ή Radio URL» κατά την αλλαγή σειράς.'
+        ]
+      },
+      {
+        version: 'v3.01.06',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '⏭️ Ξεχωριστό πλαίσιο για το κουμπί «⏭️ Mix» ακριβώς πάνω από το πλαίσιο του Crossfader για πιο καθαρή και άμεση πρόσβαση.',
           '✅ Βελτιωμένος έλεγχος διαθεσιμότητας YouTube σε παρτίδες των 50 χωρίς να κοκκινίζουν άδικα όσα βίντεο δεν επιστράφηκαν.',
