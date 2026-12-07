@@ -378,6 +378,16 @@
     .badge-a { color: var(--accent-a); }
     .badge-b { color: var(--accent-b); }
 
+    #time-a,
+    #time-b {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
     .live-pill {
       display: inline-flex;
       align-items: center;
@@ -389,6 +399,17 @@
       border-radius: 999px;
       font-size: 0.88em;
       font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .active-pl-badge.draft-pl {
+      color: #38bdf8;
+    }
+
+    .btn-convert-draft {
+      background: #0c4a6e;
+      border-color: var(--accent-drive);
+      color: #e0f2fe;
     }
 
     .title-row {
@@ -1506,8 +1527,8 @@
 
     .sr-actions {
       display: grid;
-      grid-template-columns: 1fr 1fr 1.45fr;
-      gap: 6px;
+      grid-template-columns: 1fr 1fr 1.15fr 1.25fr;
+      gap: 5px;
     }
 
     .sr-actions button {
@@ -2530,7 +2551,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.03)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.04)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2778,6 +2799,10 @@
           <button class="btn-save-active" onclick="saveLastFmApiKeySetting()">💾 Save</button>
         </div>
         <div class="pin-status-row" style="margin-top:8px;">
+          <span>Ενεργή Λειτουργία YouTube API:</span>
+          <span id="yt-active-mode-label" class="pin-badge-off">Μη ορισμένο</span>
+        </div>
+        <div class="pin-status-row">
           <span>YouTube Default Pool & Failover:</span>
           <span id="yt-default-pool-label" class="pin-badge-off">Μη ορισμένο</span>
         </div>
@@ -2852,6 +2877,7 @@
         <button class="btn-drive" onclick="closeSettings(); openHelpModal();">❓ Οδηγός Χρήσης</button>
         <button onclick="closeSettings(); openChangelogModal();">🆕 Τι νέο υπάρχει</button>
       </div>
+      <button class="btn-party" onclick="openFeedbackDialog()" style="width:100%; margin-bottom:8px;">💬 Σχόλια / Αναφορά Προβλήματος (Feedback)</button>
       <button onclick="closeSettings()" style="width:100%;">Κλείσιμο Settings</button>
     </div>
   </div>
@@ -2865,7 +2891,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.03</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.04</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3013,6 +3039,7 @@
         </div>
         <div class="playlist-btns">
           <button class="btn-save-active" id="btn-update-pl" onclick="updateActivePlaylist()" style="display:none;">💾 Save</button>
+          <button class="btn-convert-draft" id="btn-convert-draft-pl" onclick="convertDraftToPermanentPlaylist()" style="display:none;" title="Αποθήκευση της πρόχειρης λίστας ως κανονική μόνιμη λίστα">📌 Σε Κανονική</button>
           <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
           <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
           <button class="btn-drive" id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
@@ -3109,7 +3136,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.03';
+    const APP_VERSION = 'v3.01.04';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -3216,11 +3243,25 @@
         }
       }
 
+      const activeModeLabel = document.getElementById('yt-active-mode-label');
       const poolLabel = document.getElementById('yt-default-pool-label');
       const label = document.getElementById('yt-api-status-label');
       const input = document.getElementById('yt-api-key-input');
 
       const validDefaults = getExternalDefaultKeys();
+      if (activeModeLabel) {
+        if (customYoutubeApiKey && customYoutubeApiKey.trim().length > 10) {
+          activeModeLabel.textContent = '🔑 Προσωπικό Key (BYOK)';
+          activeModeLabel.className = 'pin-badge-on';
+        } else if (validDefaults.length > 0) {
+          activeModeLabel.textContent = '🌐 Κοινό / Δωρεάν Κλειδί';
+          activeModeLabel.className = 'pin-badge-on';
+        } else {
+          activeModeLabel.textContent = '⚠️ Χωρίς Key';
+          activeModeLabel.className = 'pin-badge-off';
+        }
+      }
+
       if (validDefaults.length > 0) {
         poolLabel.textContent = `Ενεργό (${validDefaults.length} key${validDefaults.length > 1 ? 's' : ''})`;
         poolLabel.className = 'pin-badge-on';
@@ -3234,7 +3275,7 @@
         label.className = 'pin-badge-on';
         input.value = customYoutubeApiKey;
       } else {
-        label.textContent = 'Κανένα (Χρήση Default)';
+        label.textContent = 'Κανένα (Χρήση Κοινού Default)';
         label.className = 'pin-badge-off';
         input.value = '';
       }
@@ -3517,6 +3558,9 @@
             name: entry.name || 'Playlist',
             isSystemRadio: Boolean(entry.isSystemRadio || id === RADIO_PLAYLIST_ID),
             isSystemParty: Boolean(entry.isSystemParty || id === PARTY_PLAYLIST_ID),
+            isDraft: Boolean(entry.isDraft),
+            draftSourceId: entry.draftSourceId || null,
+            draftSourceName: entry.draftSourceName || null,
             locked: Boolean(entry.locked),
             updatedAt: entry.updatedAt || new Date().toISOString(),
             items: entry.items
@@ -4964,7 +5008,7 @@
       if (viewingHistory) toggleHistoryView(false);
       const copyTrack = { ...entry.track, played: false };
       queue.push(copyTrack);
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(true);
       renderQueue();
       showToast(`✅ Προστέθηκε στην τρέχουσα λίστα: ${copyTrack.title}`);
     }
@@ -5634,7 +5678,8 @@
             <div class="sr-actions">
               <button class="btn-deck-a" onclick="playSearchResultOnDeck(${idx}, 'A')">→ Deck A</button>
               <button class="btn-deck-b" onclick="playSearchResultOnDeck(${idx}, 'B')">→ Deck B</button>
-              <button class="btn-save-active" onclick="openListPickerForSearchResult(${idx})">➕ Add to list</button>
+              <button class="btn-drive" onclick="playNextSearchResult(${idx})" title="Φόρτωση σε άδειο Deck ή αμέσως επόμενο στη λίστα">⏭️ Next</button>
+              <button class="btn-save-active" onclick="openListPickerForSearchResult(${idx})">➕ Λίστα</button>
             </div>
           `;
         } else {
@@ -5661,7 +5706,8 @@
             <div class="sr-actions">
               <button class="btn-deck-a" onclick="playSearchResultOnDeck(${idx}, 'A')">→ Deck A</button>
               <button class="btn-deck-b" onclick="playSearchResultOnDeck(${idx}, 'B')">→ Deck B</button>
-              <button class="btn-save-active" onclick="openListPickerForSearchResult(${idx})">➕ Add to list</button>
+              <button class="btn-drive" onclick="playNextSearchResult(${idx})" title="Φόρτωση σε άδειο Deck ή αμέσως επόμενο στη λίστα">⏭️ Next</button>
+              <button class="btn-save-active" onclick="openListPickerForSearchResult(${idx})">➕ Λίστα</button>
             </div>
           `;
         }
@@ -5738,7 +5784,7 @@
       queue.splice(targetIdx, 0, track);
 
       recordAiTasteSignal(track, 2);
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(true);
       renderQueue();
       showToast(`⏭️ Επόμενο στη σειρά: ${track.title}`);
     }
@@ -5874,11 +5920,12 @@
         localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
 
         if (activePlaylistId === targetId) {
+          ensureWorkingDraftForMutation();
           incoming.forEach(t => {
             queue.push(t);
             if (t.embedStatus === 'checking') enqueueValidation(t);
           });
-          localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+          saveQueueAndSyncPlaylist(false);
           if (!viewingHistory) renderQueue();
         }
         refreshPlaylistUI();
@@ -5887,7 +5934,7 @@
 
       if (mode === 'move' && moveIdx !== null && moveIdx >= 0 && moveIdx < queue.length) {
         queue.splice(moveIdx, 1);
-        saveQueueAndSyncPlaylist();
+        saveQueueAndSyncPlaylist(true);
         renderQueue();
         showToast(`📦 Μετακινήθηκε στη λίστα "${targetName}"!`);
       } else if (mode === 'copy') {
@@ -8397,7 +8444,7 @@
       if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= queue.length || toIdx >= queue.length) return;
       const [moved] = queue.splice(fromIdx, 1);
       queue.splice(toIdx, 0, moved);
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(true);
       renderQueue();
     }
 
@@ -8421,7 +8468,7 @@
         return;
       }
       queue.splice(index, 1);
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(true);
       renderQueue();
     }
 
@@ -8451,7 +8498,7 @@
         queue[qIdx] = unplayedItems[k];
       });
 
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(true);
       renderQueue();
       showToast(`🔀 Ανακατεύτηκαν ${unplayedItems.length} άπαιχτα κομμάτια!`);
     }
@@ -8487,7 +8534,7 @@
       }
 
       queue = uniqueList;
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(true);
       renderQueue();
       showToast(`🧹 Αφαιρέθηκαν ${removedCount} διπλότυπα κομμάτια!`);
     }
@@ -8512,7 +8559,7 @@
       if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται καθαρισμός'); return; }
       if (!confirm('Να αδειάσει η τρέχουσα λίστα;')) return;
       queue = [];
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(true);
       renderQueue();
     }
 
@@ -8520,7 +8567,188 @@
       return queue.map(({ objectUrl, _timeout, played, ...rest }) => rest);
     }
 
-    function saveQueueAndSyncPlaylist() {
+    function isDraftPlaylist(plId = activePlaylistId) {
+      if (!plId || !savedPlaylists[plId]) return true;
+      return Boolean(savedPlaylists[plId].isDraft);
+    }
+
+    function generateUniquePermanentPlaylistName(baseName) {
+      const cleanBase = (baseName || 'Νέα Λίστα').trim();
+      const existingNames = new Set(
+        Object.values(savedPlaylists)
+          .filter(p => !p.isDraft)
+          .map(p => (p.name || '').trim().toLowerCase())
+      );
+      if (!existingNames.has(cleanBase.toLowerCase())) {
+        return cleanBase;
+      }
+      let num = 1;
+      while (true) {
+        const candidate = `${cleanBase} ${String(num).padStart(2, '0')}`;
+        if (!existingNames.has(candidate.toLowerCase())) return candidate;
+        num++;
+      }
+    }
+
+    // Protects saved playlists when modified during playback:
+    // Leaves original playlist untouched and switches/creates a single active draft per source playlist:
+    // "Πρόχειρη λίστα Από [Όνομα Λίστας]"
+    function ensureWorkingDraftForMutation() {
+      if (viewingHistory) return;
+      if (!activePlaylistId || !savedPlaylists[activePlaylistId]) return;
+      const currentPl = savedPlaylists[activePlaylistId];
+      if (currentPl.isDraft) return;
+      if (currentPl.id === RADIO_PLAYLIST_ID || currentPl.id === PARTY_PLAYLIST_ID) return;
+
+      const sourcePlId = currentPl.id;
+      const sourcePlName = currentPl.name;
+      const draftName = `Πρόχειρη λίστα Από ${sourcePlName}`;
+
+      // Reuse the single active draft for this source playlist if one already exists
+      let existingDraft = Object.values(savedPlaylists).find(
+        p => p.isDraft && p.draftSourceId === sourcePlId
+      );
+
+      if (!existingDraft) {
+        const draftId = 'pl_draft_' + sourcePlId;
+        savedPlaylists[draftId] = {
+          id: draftId,
+          name: draftName,
+          isDraft: true,
+          draftSourceId: sourcePlId,
+          draftSourceName: sourcePlName,
+          updatedAt: new Date().toISOString(),
+          items: getCleanQueueCopy()
+        };
+        existingDraft = savedPlaylists[draftId];
+      } else {
+        existingDraft.name = draftName;
+        existingDraft.items = getCleanQueueCopy();
+        existingDraft.updatedAt = new Date().toISOString();
+      }
+
+      activePlaylistId = existingDraft.id;
+      localStorage.setItem('dj_active_pl_id', activePlaylistId);
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      refreshPlaylistUI();
+      showToast(`📝 Δημιουργήθηκε «${draftName}» (η αρχική έμεινε ανέπαφη)`);
+    }
+
+    function convertDraftToPermanentPlaylist() {
+      const currentPl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
+      const defaultBase = currentPl && currentPl.draftSourceName
+        ? `Από ${currentPl.draftSourceName}`
+        : (currentPl && currentPl.name && !currentPl.isDraft ? currentPl.name : 'Νέα Λίστα');
+      const suggestedName = generateUniquePermanentPlaylistName(defaultBase);
+
+      const userInput = prompt('Όνομα κανονικής λίστας:', suggestedName);
+      if (!userInput || !userInput.trim()) return;
+      const finalName = generateUniquePermanentPlaylistName(userInput.trim());
+
+      const newId = generatePlaylistId();
+      savedPlaylists[newId] = {
+        id: newId,
+        name: finalName,
+        isDraft: false,
+        updatedAt: new Date().toISOString(),
+        items: getCleanQueueCopy()
+      };
+
+      // Remove the temporary draft entry once converted to a permanent playlist
+      if (currentPl && currentPl.isDraft) {
+        delete savedPlaylists[currentPl.id];
+      }
+
+      activePlaylistId = newId;
+      localStorage.setItem('dj_active_pl_id', activePlaylistId);
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+
+      refreshPlaylistUI();
+      renderQueue();
+      scheduleDrivePush();
+      showToast(`✅ Αποθηκεύτηκε ως κανονική λίστα: «${finalName}»`);
+    }
+
+    // Smart Play Next:
+    // - If an empty deck exists -> load directly into that empty deck (ready to play/mix)
+    // - If both decks are occupied -> insert right after the armed standby deck in the list
+    function executeSmartPlayNextTrack(rawTrack) {
+      if (!rawTrack) return;
+      const track = { ...rawTrack, played: false };
+      if (viewingHistory) toggleHistoryView(false);
+
+      // Protect original saved playlist if currently active
+      ensureWorkingDraftForMutation();
+
+      // Check for an empty deck (no track loaded)
+      const emptyDeckId = !decks.A.track ? 'A' : (!decks.B.track ? 'B' : null);
+      if (emptyDeckId && track.source !== 'radio') {
+        const queuedCopy = { ...track, played: true };
+        const firstUnplayedIdx = queue.findIndex(item => !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio');
+        const targetIdx = firstUnplayedIdx === -1 ? queue.length : firstUnplayedIdx;
+        queue.splice(targetIdx, 0, queuedCopy);
+        saveQueueAndSyncPlaylist();
+        renderQueue();
+
+        const shouldStart = getDeckDefaultAutoStart(emptyDeckId);
+        loadTrackToDeck(emptyDeckId, queuedCopy, shouldStart);
+        showToast(shouldStart
+          ? `⏭️ Παίζει τώρα στο άδειο Deck ${emptyDeckId}: ${track.title}`
+          : `⏭️ Φορτώθηκε στο άδειο Deck ${emptyDeckId}: ${track.title}`);
+        return;
+      }
+
+      // Both decks are occupied: place right at the top of unplayed queue (next after the armed standby deck)
+      const firstUnplayedIdx = queue.findIndex(item => !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio');
+      const targetIdx = firstUnplayedIdx === -1 ? queue.length : firstUnplayedIdx;
+      queue.splice(targetIdx, 0, track);
+      recordAiTasteSignal(track, 2);
+      saveQueueAndSyncPlaylist();
+      renderQueue();
+      showToast(`⏭️ Μπήκε επόμενο στη λίστα: ${track.title}`);
+    }
+
+    function playNextSearchResult(idx) {
+      const res = lastSearchResults[idx];
+      if (!res) return;
+      const track = buildTrackFromSearchResult(res);
+      executeSmartPlayNextTrack(track);
+    }
+
+    function playNextGlobalExternalResult(extIdx) {
+      if (wasRecentlyScrolling()) return;
+      const entry = globalSearchExternalResults[extIdx];
+      if (!entry || !entry.track) return;
+      executeSmartPlayNextTrack(entry.track);
+    }
+
+    function openFeedbackDialog() {
+      const msg = prompt('💬 Γράψε το σχόλιο, την πρόταση ή το πρόβλημα που εντόπισες στο Single Hand DJ:');
+      if (!msg || !msg.trim()) return;
+      const feedbackLog = JSON.parse(localStorage.getItem('dj_user_feedback_log') || '[]');
+      feedbackLog.unshift({
+        version: APP_VERSION,
+        date: new Date().toISOString(),
+        message: msg.trim()
+      });
+      localStorage.setItem('dj_user_feedback_log', JSON.stringify(feedbackLog.slice(0, 50)));
+      const subject = encodeURIComponent(`Single Hand DJ (${APP_VERSION}) - Feedback`);
+      const body = encodeURIComponent(`${msg.trim()}
+
+---
+Έκδοση: ${APP_VERSION}
+Συσκευή: ${navigator.userAgent}`);
+      showToast('🙏 Ευχαριστούμε για το feedback! Ανοίγει το email...');
+      setTimeout(() => {
+        window.location.href = `mailto:?subject=${subject}&body=${body}`;
+      }, 450);
+    }
+
+    function saveQueueAndSyncPlaylist(isStructuralChange = false) {
+      if (isStructuralChange) {
+        ensureWorkingDraftForMutation();
+      }
       const cleanQueue = getCleanQueueCopy();
       localStorage.setItem('dj_active_queue', JSON.stringify(cleanQueue));
 
@@ -8905,7 +9133,8 @@
                 </div>
               </div>
               <div class="q-actions">
-                <button class="btn-hist-add" onclick="addGlobalExternalResultToCurrentList(${extIdx})" title="Προσθήκη στην τρέχουσα λίστα">+</button>
+                <button class="btn-hist-add" onclick="addGlobalExternalResultToCurrentList(${extIdx})" title="Προσθήκη στο τέλος της τρέχουσας λίστας">+</button>
+                <button class="btn-drive" onclick="playNextGlobalExternalResult(${extIdx})" title="Φόρτωση σε άδειο Deck ή αμέσως επόμενο στη λίστα">⏭️ Next</button>
                 <button class="btn-deck-a" onclick="playGlobalExternalResultOnDeck(${extIdx}, 'A')">→ Deck A</button>
                 <button class="btn-deck-b" onclick="playGlobalExternalResultOnDeck(${extIdx}, 'B')">→ Deck B</button>
               </div>
@@ -8934,6 +9163,7 @@
       const sel = document.getElementById('saved-playlists');
       const label = document.getElementById('active-pl-label');
       const btnUpdate = document.getElementById('btn-update-pl');
+      const btnConvertDraft = document.getElementById('btn-convert-draft-pl');
       const btnShare = document.getElementById('btn-share-pl');
       const btnRename = document.getElementById('btn-rename-pl');
       const btnDel = document.getElementById('btn-del-pl');
@@ -8946,6 +9176,8 @@
         if (b.id === RADIO_PLAYLIST_ID) return 1;
         if (a.id === PARTY_PLAYLIST_ID) return -1;
         if (b.id === PARTY_PLAYLIST_ID) return 1;
+        if (a.isDraft && !b.isDraft) return -1;
+        if (!a.isDraft && b.isDraft) return 1;
         return 0;
       });
 
@@ -8954,38 +9186,51 @@
         opt.value = pl.id;
         const isSys = pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID;
         const lk = pl.locked ? '🔒 ' : '';
-        opt.textContent = isSys
-          ? `${lk}${pl.name} (${pl.items.length})`
-          : `${lk}📁 ${pl.name} (${pl.items.length} κομμάτια)`;
+        if (pl.isDraft) {
+          opt.textContent = `📝 ${pl.name} (${pl.items.length})`;
+        } else {
+          opt.textContent = isSys
+            ? `${lk}${pl.name} (${pl.items.length})`
+            : `${lk}📁 ${pl.name} (${pl.items.length} κομμάτια)`;
+        }
         if (pl.id === activePlaylistId) opt.selected = true;
         sel.appendChild(opt);
       });
 
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
       const isSystemPl = activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID;
+      const isDraftActive = Boolean(activePl && activePl.isDraft);
       const plPanel = document.getElementById('playlist-panel');
 
       if (activePl) {
         const isLocked = Boolean(activePl.locked);
         if (plPanel) plPanel.classList.toggle('pl-locked-state', isLocked);
+        label.classList.toggle('locked-pl', isLocked);
+        label.classList.toggle('draft-pl', isDraftActive);
         if (!viewingHistory) {
-          label.textContent = isLocked
-            ? `🔒 Κλειδωμένη: ${activePl.name}`
-            : `Ενεργή: ${activePl.name} (Auto-Save)`;
-          label.classList.toggle('locked-pl', isLocked);
+          if (isDraftActive) {
+            label.textContent = `📝 ${activePl.name}`;
+          } else {
+            label.textContent = isLocked
+              ? `🔒 Κλειδωμένη: ${activePl.name}`
+              : `Ενεργή: ${activePl.name} (Auto-Save)`;
+          }
         }
-        btnUpdate.style.display = 'inline-flex';
-        btnShare.style.display = 'inline-flex';
-        btnRename.style.display = (isSystemPl || isLocked) ? 'none' : 'inline-flex';
+        btnUpdate.style.display = isDraftActive ? 'none' : 'inline-flex';
+        if (btnConvertDraft) btnConvertDraft.style.display = isDraftActive ? 'inline-flex' : 'none';
+        btnShare.style.display = isDraftActive ? 'none' : 'inline-flex';
+        btnRename.style.display = (isSystemPl || isLocked || isDraftActive) ? 'none' : 'inline-flex';
         btnDel.style.display = (isSystemPl || isLocked) ? 'none' : 'inline-flex';
         if (!viewingHistory) btnReset.style.display = (activePlaylistId === RADIO_PLAYLIST_ID) ? 'none' : 'inline-flex';
       } else {
         if (plPanel) plPanel.classList.remove('pl-locked-state');
         label.classList.remove('locked-pl');
+        label.classList.add('draft-pl');
         activePlaylistId = '';
         localStorage.setItem('dj_active_pl_id', '');
-        if (!viewingHistory) label.textContent = 'Πρόχειρη Λίστα';
+        if (!viewingHistory) label.textContent = '📝 Πρόχειρη Λίστα';
         btnUpdate.style.display = 'none';
+        if (btnConvertDraft) btnConvertDraft.style.display = queue.length > 0 ? 'inline-flex' : 'none';
         btnShare.style.display = 'none';
         btnRename.style.display = 'none';
         btnDel.style.display = 'none';
@@ -9439,12 +9684,24 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.03';
+    const CURRENT_RELEASE_TAG = 'v3.01.04';
     const RELEASE_NOTES = [
-            {
-        version: 'v3.01.03',
+      {
+        version: 'v3.01.04',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📝 Προστασία αποθηκευμένων λιστών → Πρόχειρη Λίστα: Όταν παίζει μια αποθηκευμένη λίστα (π.χ. «Λαϊκά Πάρτι») και προσθέσεις/αφαιρέσεις κομμάτι ή αλλάξεις σειρά, η αρχική λίστα μένει 100% ανέπαφη και η τρέχουσα ουρά ονομάζεται αυτόματα «Πρόχειρη λίστα Από [Όνομα]» (μία ενεργή πρόχειρη ανά λίστα).',
+          '📌 Επιλογή «Μετατροπή σε Κανονική» (📌 Σε Κανονική): Αποθηκεύει την πρόχειρη λίστα ως μόνιμη κανονική λίστα και προσθέτει αρίθμηση 01, 02... μόνο αν υπάρχει ήδη κανονική λίστα με το ίδιο όνομα.',
+          '⏭️ Έξυπνο «Play Next» (⏭️ Next) στις αναζητήσεις: Αν υπάρχει άδειο Deck φορτώνεται κατευθείαν εκεί, ενώ αν είναι και τα δύο Decks γεμάτα μπαίνει αμέσως επόμενο στη λίστα χωρίς να χαλάει το ήδη οπλισμένο επόμενο Deck.',
+          '⏱️ Σταθερό πλάτος ψηφίων (tabular-nums) στον μετρητή δίπλα στο LIVE ώστε να μην μετακινείται το badge δεξιά-αριστερά καθώς αλλάζουν τα δευτερόλεπτα.',
+          '🔑 Καθαρή ένδειξη στα Settings για «Κοινό / Δωρεάν Κλειδί» έναντι «Προσωπικό Key (BYOK)» & κουμπί 💬 Feedback.'
+        ]
+      },
+      {
+        version: 'v3.01.03',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛠️ Διόρθωση κολλήματος εκκίνησης στην v3.01.02: αφαιρέθηκαν οι διπλές δηλώσεις των μεταβλητών και συναρτήσεων iOS / Drive ώστε να φορτώνει κανονικά παντού.',
           '📱 Διατήρηση καθαρού iPhone Layout με «⏭️ Mix Now», απλής εναλλαγής χωρίς fade/εφέ, επιστροφής στο Deck A, οριστικού Pause/Stop, seek πριν το Play, Cue In/Out και σιωπηλής ανανέωσης Drive.'
