@@ -1904,6 +1904,61 @@
       border-style: dashed;
     }
 
+    .queue-item.now-playing-a {
+      opacity: 1 !important;
+      border: 2px solid var(--accent-a);
+      background: rgba(59, 130, 246, 0.13);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.25);
+    }
+
+    .queue-item.now-playing-b {
+      opacity: 1 !important;
+      border: 2px solid var(--accent-b);
+      background: rgba(245, 158, 11, 0.13);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+
+    .queue-item.now-playing-a.now-playing-b {
+      border-color: var(--accent-auto);
+    }
+
+    .q-playing-badge {
+      font-size: 0.72em;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.2px;
+      flex-shrink: 0;
+    }
+
+    .q-playing-badge.badge-deck-a {
+      background: #1d4ed8;
+      color: #eff6ff;
+      border: 1px solid var(--accent-a);
+    }
+
+    .q-playing-badge.badge-deck-b {
+      background: #b45309;
+      color: #fffbeb;
+      border: 1px solid var(--accent-b);
+    }
+
+    .q-actions button.btn-deck-a.deck-btn-playing {
+      animation: pulseReadyA 1s infinite ease-in-out;
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #93c5fd;
+      font-weight: 900;
+    }
+
+    .q-actions button.btn-deck-b.deck-btn-playing {
+      animation: pulseReadyB 1s infinite ease-in-out;
+      background: #b45309;
+      color: #ffffff;
+      border-color: #fcd34d;
+      font-weight: 900;
+    }
+
     .queue-item.history-item {
       border-left: 4px solid var(--accent-hist);
     }
@@ -2566,7 +2621,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.07)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.08)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2902,11 +2957,11 @@
       <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><defs><linearGradient id='gSilver' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='%23f8fafc'/><stop offset='55%' stop-color='%23cbd5e1'/><stop offset='100%' stop-color='%2364748b'/></linearGradient><linearGradient id='gBlue' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%2338bdf8'/><stop offset='100%' stop-color='%230284c7'/></linearGradient></defs><rect width='120' height='120' rx='26' fill='%2309090b'/><!-- DJ Headband & Blue Inner Arc --><path d='M24 64 A36 36 0 0 1 96 64' fill='none' stroke='url(%23gSilver)' stroke-width='7' stroke-linecap='round'/><path d='M31 64 A29 29 0 0 1 89 64' fill='none' stroke='url(%23gBlue)' stroke-width='3.5' stroke-linecap='round'/><!-- Left & Right Earcups --><rect x='14' y='54' width='12' height='26' rx='6' fill='url(%23gSilver)'/><path d='M10 58 Q7 67 10 76' fill='none' stroke='url(%23gBlue)' stroke-width='3' stroke-linecap='round'/><rect x='94' y='54' width='12' height='26' rx='6' fill='url(%23gSilver)'/><path d='M110 58 Q113 67 110 76' fill='none' stroke='url(%23gBlue)' stroke-width='3' stroke-linecap='round'/><!-- Clean Geometric Rounded 'S' with Blue Accent --><path d='M74 44 C73 37, 67 34, 59 34 C50 34, 44 39, 44 46 C44 53, 50 56, 60 58 C71 60, 77 65, 77 73 C77 81, 70 86, 59 86 C49 86, 43 81, 42 74' fill='none' stroke='url(%23gBlue)' stroke-width='13.5' stroke-linecap='round' opacity='0.45'/><path d='M74 44 C73 37, 67 34, 59 34 C50 34, 44 39, 44 46 C44 53, 50 56, 60 58 C71 60, 77 65, 77 73 C77 81, 70 86, 59 86 C49 86, 43 81, 42 74' fill='none' stroke='url(%23gSilver)' stroke-width='9.5' stroke-linecap='round'/></svg>"" alt="S Hand DJ" style="width:30px; height:30px; border-radius:7px; flex-shrink:0;" />
       <span class="brand-full">Single Hand DJ</span>
       <span class="brand-short" style="display:none;">S Hand DJ</span>
-      <span class="drive-pill" id="header-drive-pill" onclick="openSettings()" title="Κατάσταση Google Drive">☁️ Offline</span>
+      <span class="drive-pill" id="header-drive-pill" onclick="connectGoogleDrive(false)" title="Σύνδεση / Ανανέωση Google Drive">☁️ Offline</span>
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.07</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.08</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3075,7 +3130,7 @@
           <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
           <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
           <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων &amp; επανέλεγχος διαθεσιμότητας YouTube">🔄 Έλεγχος</button>
-          <button onclick="clearCurrentList()">Καθαρισμός</button>
+          <button id="btn-clear-list" onclick="clearCurrentList()" style="display:none;">Καθαρισμός</button>
         </div>
       </div>
 
@@ -3155,7 +3210,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.07';
+    const APP_VERSION = 'v3.01.08';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4956,6 +5011,7 @@
       const resetBtn = document.getElementById('btn-reset-played');
       const shufBtn = document.getElementById('btn-shuffle-list');
       const dedupBtn = document.getElementById('btn-dedup-list');
+      const clearBtn = document.getElementById('btn-clear-list');
       const activeBadge = document.getElementById('active-pl-label');
 
       if (viewingHistory) {
@@ -4963,6 +5019,7 @@
         resetBtn.style.display = 'none';
         if (shufBtn) shufBtn.style.display = 'none';
         if (dedupBtn) dedupBtn.style.display = 'none';
+        if (clearBtn) clearBtn.style.display = 'none';
         activeBadge.textContent = '📜 Προβολή Ιστορικού (Όλες οι πηγές)';
       } else {
         btn.classList.remove('active');
@@ -6604,6 +6661,8 @@
     function clearDeckCues(id) {
       const d = decks[id];
       if (!d.track) return;
+      if (!(d.track.cueIn > 0 || d.track.cueOut > 0)) return;
+      if (!confirm('Να καθαριστούν τα σημεία Cue In / Out για αυτό το κομμάτι;')) return;
       d.track.cueIn = 0;
       d.track.cueOut = 0;
       updateDeckCueButtons(id);
@@ -7279,6 +7338,7 @@
       }
       syncDeckSliderLockClasses(id);
       updateStickyPlayingBar();
+      refreshQueuePlayingIndicators();
     }
 
     // --- MIXING & EQUAL-POWER CROSSFADER ---
@@ -7840,10 +7900,13 @@
 
       showToast(`Auto-DJ ON (Mix ${autoFadeSec}s, ${autoLeadSec}s πριν το τέλος)`);
       if (!decks.A.playing && !decks.B.playing) {
-        if (!decks.A.track && queue.length > 0) loadNextUnplayedToDeck('A', true);
-        else if (decks.A.track) togglePlay('A');
+        if (decks.A.track) togglePlay('A');
+        else if (decks.B.track) togglePlay('B');
+        else if (queue.length > 0) loadNextUnplayedToDeck('A', true);
       }
-      const activeId = crossfadeValue < 50 ? 'A' : 'B';
+      const activeId = (decks.B.playing && !decks.A.playing)
+        ? 'B'
+        : ((decks.A.playing && !decks.B.playing) ? 'A' : (crossfadeValue < 50 ? 'A' : 'B'));
       const standbyId = activeId === 'A' ? 'B' : 'A';
       if (!decks[standbyId].track) {
         await prepareNextAutoDJTrackForDeck(standbyId, false);
@@ -7872,7 +7935,9 @@
 
     async function triggerAutoTransition() {
       if (isTransitioning) return;
-      const fromId = crossfadeValue < 50 ? 'A' : 'B';
+      const fromId = (decks.B.playing && !decks.A.playing)
+        ? 'B'
+        : ((decks.A.playing && !decks.B.playing) ? 'A' : (crossfadeValue < 50 ? 'A' : 'B'));
       const toId = fromId === 'A' ? 'B' : 'A';
 
       if (decks[fromId].track && decks[fromId].playing && decks[fromId].currentTime > 3 && decks[fromId].currentTime < 25) {
@@ -7980,7 +8045,8 @@
         }
 
         if (autoDJ && d.playing && !isTransitioning && effectiveEnd > (autoLeadSec + 3) && (effectiveEnd - cur) <= autoLeadSec) {
-          const isCurrentActive = (id === 'A' && crossfadeValue < 50) || (id === 'B' && crossfadeValue >= 50);
+          const otherId = id === 'A' ? 'B' : 'A';
+          const isCurrentActive = (id === 'A' && crossfadeValue < 50) || (id === 'B' && crossfadeValue >= 50) || !decks[otherId].playing;
           if (isCurrentActive) triggerAutoTransition();
         }
       });
@@ -9244,7 +9310,54 @@
         }
       }
 
+      refreshQueuePlayingIndicators();
       setTimeout(updateTouchScrollThumb, 50);
+    }
+
+    function isTrackPlayingOnDeck(item, deckId) {
+      const d = decks[deckId];
+      if (!d || !d.playing || !d.track || !item) return false;
+      const itemSrc = item.source || 'youtube';
+      const deckSrc = d.track.source || 'youtube';
+      if (itemSrc !== deckSrc) return false;
+      if (item.uri && d.track.uri) return item.uri === d.track.uri;
+      return Boolean(item.title && d.track.title && item.title === d.track.title);
+    }
+
+    function refreshQueuePlayingIndicators() {
+      const activeData = viewingHistory ? ytHistory : queue;
+      const items = document.querySelectorAll('#queue-list > li[data-idx]');
+      items.forEach(li => {
+        const idx = Number(li.getAttribute('data-idx'));
+        const item = activeData[idx];
+        const playingA = isTrackPlayingOnDeck(item, 'A');
+        const playingB = isTrackPlayingOnDeck(item, 'B');
+
+        li.classList.toggle('now-playing-a', playingA);
+        li.classList.toggle('now-playing-b', playingB);
+
+        const btnA = li.querySelector('.btn-deck-a');
+        const btnB = li.querySelector('.btn-deck-b');
+        if (btnA) btnA.classList.toggle('deck-btn-playing', playingA);
+        if (btnB) btnB.classList.toggle('deck-btn-playing', playingB);
+
+        const badgesEl = li.querySelector('.q-badges');
+        if (badgesEl) {
+          badgesEl.querySelectorAll('.q-playing-badge').forEach(el => el.remove());
+          if (playingA) {
+            const bA = document.createElement('span');
+            bA.className = 'q-playing-badge badge-deck-a';
+            bA.textContent = '▶ DECK A';
+            badgesEl.appendChild(bA);
+          }
+          if (playingB) {
+            const bB = document.createElement('span');
+            bB.className = 'q-playing-badge badge-deck-b';
+            bB.textContent = '▶ DECK B';
+            badgesEl.appendChild(bB);
+          }
+        }
+      });
     }
 
     // --- PLAYLIST STORAGE (ID-BASED + DEDICATED SYSTEM PLAYLISTS) ---
@@ -9257,6 +9370,7 @@
       const btnRename = document.getElementById('btn-rename-pl');
       const btnDel = document.getElementById('btn-del-pl');
       const btnReset = document.getElementById('btn-reset-played');
+      const btnClear = document.getElementById('btn-clear-list');
 
       sel.innerHTML = '<option value="">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</option>';
 
@@ -9310,7 +9424,10 @@
         btnShare.style.display = isDraftActive ? 'none' : 'inline-flex';
         btnRename.style.display = (isSystemPl || isLocked || isDraftActive) ? 'none' : 'inline-flex';
         btnDel.style.display = (isSystemPl || isLocked) ? 'none' : 'inline-flex';
-        if (!viewingHistory) btnReset.style.display = (activePlaylistId === RADIO_PLAYLIST_ID) ? 'none' : 'inline-flex';
+        if (!viewingHistory) {
+          btnReset.style.display = (activePlaylistId === RADIO_PLAYLIST_ID) ? 'none' : 'inline-flex';
+          if (btnClear) btnClear.style.display = (activePlaylistId === PARTY_PLAYLIST_ID) ? 'inline-flex' : 'none';
+        }
       } else {
         if (plPanel) plPanel.classList.remove('pl-locked-state');
         label.classList.remove('locked-pl');
@@ -9323,7 +9440,10 @@
         btnShare.style.display = 'none';
         btnRename.style.display = 'none';
         btnDel.style.display = 'none';
-        if (!viewingHistory) btnReset.style.display = 'inline-flex';
+        if (!viewingHistory) {
+          btnReset.style.display = 'inline-flex';
+          if (btnClear) btnClear.style.display = 'none';
+        }
       }
     }
 
@@ -9773,12 +9893,24 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.07';
+    const CURRENT_RELEASE_TAG = 'v3.01.08';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.07',
+        version: 'v3.01.08',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🧹 Αφαιρέθηκε το κουμπί «Καθαρισμός» από τις κανονικές λίστες (παραμένει μόνο στα «🎉 Αιτήματα Πάρτι») για αποφυγή τυχαίας διαγραφής κομματιών.',
+          '▶ Ένδειξη «Τώρα Παίζει» στη λίστα & στο History: το κομμάτι που παίζει φωτίζεται στο χρώμα του Deck και το κουμπί «→ Deck A» / «→ Deck B» αναβοσβήνει ανάλογα.',
+          '☁️ Πάτημα στο εικονίδιο «☁️ Synced / Offline» στην κορυφή ανοίγει πλέον κατευθείαν το Google Login (αντί για τα Settings).',
+          '✂️ Επιβεβαίωση πριν τον καθαρισμό Cue In / Out (✕) όταν έχει οριστεί τουλάχιστον ένα σημείο.',
+          '🤖 Auto-DJ: όταν παίζει ήδη ένα Deck και πατήσεις Auto-DJ, συνεχίζει σωστά με το τραγούδι που είναι ήδη φορτωμένο στο άλλο Deck (ή φορτώνει το επόμενο της λίστας αν το άλλο Deck είναι άδειο).'
+        ]
+      },
+      {
+        version: 'v3.01.07',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔒 Νέα διαχείριση κλειδωμένων λιστών: Οι ξεκλείδωτες λίστες επεξεργάζονται απευθείας (Auto-Save). Σε κλειδωμένη λίστα, το Drag & Drop, το Play Next και το Shuffle ζητούν επιβεβαίωση και αφήνουν την αρχική ανέπαφη, μεταφέροντας τη συνέχεια σε «Πρόχειρη λίστα Από [Όνομα]».',
           '⏭️ Κουμπί «⏭️ Next» (Play Next) απευθείας σε κάθε τραγούδι της λίστας που παίζει (ακόμα και σε κλειδωμένη λίστα) και στο History (εξαιρείται μόνο το ραδιόφωνο).',
