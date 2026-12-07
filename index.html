@@ -5925,7 +5925,6 @@
         localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
 
         if (activePlaylistId === targetId) {
-          ensureWorkingDraftForMutation();
           incoming.forEach(t => {
             queue.push(t);
             if (t.embedStatus === 'checking') enqueueValidation(t);
@@ -8714,9 +8713,6 @@
       const track = { ...rawTrack, played: false };
       if (viewingHistory) toggleHistoryView(false);
 
-      // Protect original saved playlist if currently active
-      ensureWorkingDraftForMutation();
-
       // Check for an empty deck (no track loaded)
       const emptyDeckId = !decks.A.track ? 'A' : (!decks.B.track ? 'B' : null);
       if (emptyDeckId && track.source !== 'radio') {
@@ -8782,9 +8778,6 @@
     }
 
     function saveQueueAndSyncPlaylist(isStructuralChange = false) {
-      if (isStructuralChange) {
-        ensureWorkingDraftForMutation();
-      }
       const cleanQueue = getCleanQueueCopy();
       localStorage.setItem('dj_active_queue', JSON.stringify(cleanQueue));
 
