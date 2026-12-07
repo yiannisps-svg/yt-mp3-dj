@@ -2551,7 +2551,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.04)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.05)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2891,7 +2891,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.04</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.05</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3013,13 +3013,13 @@
           <button onclick="setCrossfaderPreset(50)" title="50/50 Και τα δύο Decks">⚖️ 50 / 50</button>
           <button class="xf-preset-b" onclick="setCrossfaderPreset(100)" title="100% Deck B">100% B ▶</button>
         </div>
+        <button type="button" id="btn-mixer-mix" onclick="triggerAutoTransition()" style="width:100%; min-height:42px; margin:6px 0; border-color:var(--accent-auto); color:#a7f3d0;">⏭️ Mix</button>
         <button type="button" class="btn-ios-mix-now" id="btn-ios-mix-now" onclick="triggerAutoTransition()">⏭️ Mix Now</button>
         <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
         <div class="mixer-actions">
           <button class="btn-autodj" id="btn-autodj" onclick="toggleAutoDJ()">🤖 Auto-DJ: OFF</button>
           <button class="btn-aidj" id="btn-aidj-mode" onclick="toggleAiDjMode()" title="Έξυπνος AI DJ Agent βάσει των προτιμήσεών σου">🧠 AI DJ: OFF</button>
           <button class="btn-radio" id="btn-radio-mode" onclick="toggleRadioMode()" disabled title="Ενεργοποιείται όταν το Auto-DJ είναι ON">✨ Similar: OFF</button>
-          <button id="btn-mixer-mix" onclick="triggerAutoTransition()">⏭️ Mix</button>
         </div>
       </div>
     </div>
@@ -3136,7 +3136,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.04';
+    const APP_VERSION = 'v3.01.05';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6853,7 +6853,7 @@
       apiValidationTimer = setTimeout(validatePendingYouTubeItems, 350);
     }
 
-    async function validatePendingYouTubeItems() {
+async function validatePendingYouTubeItems() {
       const pending = [
         ...queue.filter(i => i.source === 'youtube' && (!i.embedStatus || i.embedStatus === 'checking')),
         ...ytHistory.filter(i => i.source === 'youtube' && (!i.embedStatus || i.embedStatus === 'checking'))
@@ -6866,26 +6866,29 @@
         return;
       }
 
-      const uniqueIds = [...new Set(pending.map(i => i.uri))].slice(0, 50);
-      try {
-        const data = await fetchYouTubeApiWithFailover(
-          key => `https://www.googleapis.com/youtube/v3/videos?part=status&id=${uniqueIds.join(',')}&key=${encodeURIComponent(key)}`
-        );
+      const allUniqueIds = [...new Set(pending.map(i => i.uri))];
+      const statusMap = {};
 
-        const statusMap = {};
-        (data.items || []).forEach(v => {
-          statusMap[v.id] = (v.status && v.status.embeddable !== false) ? 'ok' : 'blocked';
-        });
+      try {
+        for (let offset = 0; offset < allUniqueIds.length; offset += 50) {
+          const chunk = allUniqueIds.slice(offset, offset + 50);
+          const data = await fetchYouTubeApiWithFailover(
+            key => `https://www.googleapis.com/youtube/v3/videos?part=status&id=${chunk.join(',')}&key=${encodeURIComponent(key)}`
+          );
+          (data.items || []).forEach(v => {
+            statusMap[v.id] = (v.status && v.status.embeddable === false) ? 'blocked' : 'ok';
+          });
+        }
 
         pending.forEach(item => {
-          item.embedStatus = statusMap[item.uri] || 'blocked';
+          item.embedStatus = statusMap[item.uri] || 'ok';
         });
       } catch (e) {
         pending.forEach(item => { item.embedStatus = 'ok'; });
       }
 
       localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(false);
       renderQueue();
     }
 
@@ -8539,12 +8542,16 @@
       showToast(`🧹 Αφαιρέθηκαν ${removedCount} διπλότυπα κομμάτια!`);
     }
 
-    function resetPlayedMarks() {
-      queue.forEach(item => item.played = false);
+   function resetPlayedMarks() {
+      queue.forEach(item => {
+        item.played = false;
+        if (item.embedStatus === 'blocked') item.embedStatus = 'checking';
+      });
       clearRecentPlayedHistory();
-      saveQueueAndSyncPlaylist();
+      saveQueueAndSyncPlaylist(false);
       renderQueue();
-      showToast('🔄 Μηδενίστηκαν τα παιγμένα (και το 6ωρο φίλτρο Similar)');
+      scheduleBatchValidation();
+      showToast('🔄 Μηδενίστηκαν τα παιγμένα & επανέλεγχος κομματιών');
     }
 
     function clearCurrentList() {
@@ -9684,10 +9691,10 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.04';
+    const CURRENT_RELEASE_TAG = 'v3.01.05';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.04',
+        version: 'v3.01.05',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
         items: [
