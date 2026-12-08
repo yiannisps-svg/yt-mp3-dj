@@ -2787,7 +2787,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.20)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.21)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3163,7 +3163,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.20</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.21</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3424,7 +3424,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.20';
+    const APP_VERSION = 'v3.01.21';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5883,7 +5883,7 @@
     }
 
     async function fetchAiSimilarResolvedTracks(seedTitle, excludeUri = null, count = 8, otherArtistsOnly = true) {
-      if (!aiFeatureMasterEnabled || !hasAnyAiKey()) return [];
+      if (!aiFeatureMasterEnabled || !hasAnyValidAiKey()) return [];
       try {
         const queries = await askAiForTrackQueries(count, { title: seedTitle }, otherArtistsOnly);
         if (!Array.isArray(queries) || queries.length === 0) return [];
@@ -5928,7 +5928,7 @@
         }
 
         // Smart AI Fallback when Last.fm has 0 results or no key
-        if (aiFeatureMasterEnabled && hasAnyAiKey()) {
+        if (aiFeatureMasterEnabled && hasAnyValidAiKey()) {
           const aiResolved = await fetchAiSimilarResolvedTracks(seedTitle, excludeUri, 8, otherArtistsOnly);
           if (aiResolved.length > 0) {
             lastSimilarSourceBadge = hasLastFmKey ? '✨ AI Fallback (0 στο Last.fm)' : '✨ AI + YT';
@@ -5966,6 +5966,7 @@
         labelEl.textContent = `✨ ${lastSimilarSourceBadge} (${lastSearchResults.length})`;
         renderSearchResults();
       } catch (err) {
+        logAppError('Similar', err?.message || String(err));
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
         listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
       }
@@ -7051,6 +7052,16 @@
       const msg = (reason && reason.message) ? reason.message : String(reason || 'Unhandled rejection');
       logAppError('Promise', msg);
     });
+    (() => {
+      const origConsoleError = console.error.bind(console);
+      console.error = (...args) => {
+        try {
+          const text = args.map(a => (a instanceof Error ? `${a.message}` : (typeof a === 'object' ? JSON.stringify(a) : String(a)))).join(' ');
+          logAppError('Console', text.slice(0, 300));
+        } catch (_) {}
+        origConsoleError(...args);
+      };
+    })();
 
     // --- UI HELPERS ---
     function showToast(msg) {
@@ -11242,12 +11253,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.20';
+    const CURRENT_RELEASE_TAG = 'v3.01.21';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.20',
+        version: 'v3.01.21',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔧 Διόρθωση σφάλματος `hasAnyAiKey is not defined` (χρήση `hasAnyValidAiKey()`) στην αναζήτηση παρόμοιων.',
+          '📋 Πλήρης καταγραφή στο Error Log: καταγράφονται πλέον αυτόματα και όλα τα `console.error` καθώς και τα σφάλματα αναζήτησης παρόμοιων.'
+        ]
+      },
+      {
+        version: 'v3.01.20',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '✨ Έξυπνο Auto-Similar / Auto-DJ (Last.fm → AI → YouTube, με επιλογή σειράς στα Settings): όταν το Last.fm δεν βρίσκει, το AI προτείνει 8 τραγούδια με βάση τα 5 τελευταία που έπαιξαν (1 κλήση ανά ~8 τραγούδια, δωρεάν Gemini). Κρύφτηκε το ξεχωριστό κουμπί AI DJ.',
           '⚡ Ταχύτατο & οικονομικό AI Arrange: χρήση gemini-3.5-flash-lite με συμπαγές [id, p, e, c] JSON και timeout ασφαλείας 20s.'
