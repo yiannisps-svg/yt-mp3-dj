@@ -1619,6 +1619,13 @@
       min-height: 36px;
     }
 
+    #btn-shuffle-list.active {
+      background: #7c3aed;
+      color: #ffffff;
+      border-color: #c4b5fd;
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.55);
+    }
+
     /* Masked API Key inputs (prevents browser Password Manager "Save password?" popups) */
     .masked-secret-input {
       -webkit-text-security: disc;
@@ -2422,6 +2429,37 @@
         order: 1;
       }
 
+      .middle-playlists-col {
+        order: 2;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding-bottom: 0;
+      }
+
+      .middle-playlists-col .playlist-panel,
+      .middle-playlists-col .section-header {
+        flex-shrink: 0;
+      }
+
+      .middle-playlists-col .queue-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 3px;
+        padding-bottom: 10px;
+      }
+
+      .middle-playlists-col .queue-list::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .middle-playlists-col .queue-list::-webkit-scrollbar-thumb {
+        background: rgba(161, 161, 170, 0.35);
+        border-radius: 3px;
+      }
+
       .middle-playlists-col .queue-list,
       .middle-playlists-col .queue-item {
         width: 100%;
@@ -2525,6 +2563,8 @@
         </div>
         <div class="drive-actions-grid" style="margin-bottom:8px;">
           <button class="btn-drive" onclick="copyPartyGuestLink()">📋 Αντιγραφή Link</button>
+          <button class="btn-party" onclick="sharePartyGuestLink()">📤 Share</button>
+          <button onclick="sharePartyGuestOnViber()" style="border-color:#7c3aed; color:#ddd6fe;">💜 Viber</button>
           <button class="btn-save-active" onclick="pullPartyGuestRequests(true)">🔄 Έλεγχος Τώρα</button>
         </div>
         <button class="btn-del" onclick="stopPartyQrSession()" style="width:100%;">🛑 Λήξη Party Session</button>
@@ -2664,7 +2704,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.13)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.14)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3023,7 +3063,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.13</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.14</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3283,7 +3323,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.13';
+    const APP_VERSION = 'v3.01.14';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4207,6 +4247,34 @@
       }
     }
 
+    async function sharePartyGuestLink() {
+      const url = getPartyShareUrl();
+      if (!url) return;
+      const text = '🎉 Στείλε την παραγγελία σου ζωντανά στον DJ!';
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '🎉 Party QR Παραγγελίες', text, url });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      await copyPartyGuestLink();
+    }
+
+    async function sharePartyGuestOnViber() {
+      const url = getPartyShareUrl();
+      if (!url) return;
+      const msg = `🎉 Στείλε την παραγγελία σου ζωντανά στον DJ:\n${url}`;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url).catch(() => {});
+        }
+      } catch (e) {}
+      window.location.href = `viber://forward?text=${encodeURIComponent(msg)}`;
+      showToast('💜 Άνοιγμα Viber (το link αντιγράφηκε και στο πρόχειρο)');
+    }
+
     async function pullPartyGuestRequests(notify = false) {
       if (!partyTopicId) return;
       try {
@@ -4752,9 +4820,9 @@
     function renderDriveBrowserItems() {
       const listEl = document.getElementById('drive-browser-list');
       const importAllBtn = document.getElementById('btn-drive-import-folder');
-      const filterText = document.getElementById('drive-filter-input').value.trim().toLowerCase();
+      const filterText = normalizeComparisonStr(document.getElementById('drive-filter-input').value);
 
-      const filtered = driveCurrentEntries.filter(e => !filterText || e.name.toLowerCase().includes(filterText));
+      const filtered = driveCurrentEntries.filter(e => !filterText || normalizeComparisonStr(e.name).includes(filterText));
       const audioOnly = filtered.filter(e => !e.isFolder);
 
       if (audioOnly.length > 0) {
@@ -4831,8 +4899,8 @@
     }
 
     function importAllAudioInCurrentDriveFolder() {
-      const filterText = document.getElementById('drive-filter-input').value.trim().toLowerCase();
-      const audioEntries = driveCurrentEntries.filter(e => !e.isFolder && (!filterText || e.name.toLowerCase().includes(filterText)));
+      const filterText = normalizeComparisonStr(document.getElementById('drive-filter-input').value);
+      const audioEntries = driveCurrentEntries.filter(e => !e.isFolder && (!filterText || normalizeComparisonStr(e.name).includes(filterText)));
       if (audioEntries.length === 0) return;
 
       const tracks = audioEntries.map(buildTrackFromDriveEntry);
@@ -5253,6 +5321,7 @@
       if (!str) return '';
       return str
         .toLowerCase()
+        .replace(/ς/g, 'σ')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9α-ωάέήίόύώϊϋΐΰ\s]/gi, ' ')
@@ -8931,8 +9000,33 @@
       return -1;
     }
 
+    let shuffleMode = localStorage.getItem('dj_shuffle_mode') === '1';
+
+    function refreshShuffleButtonUI() {
+      const btn = document.getElementById('btn-shuffle-list');
+      if (!btn) return;
+      btn.classList.toggle('active', shuffleMode);
+      btn.title = shuffleMode
+        ? '🔀 Τυχαία σειρά: ON (τυχαία επιλογή επόμενου, χωρίς αλλαγή σειράς)'
+        : '🔀 Τυχαία σειρά: OFF (σειριακή αναπαραγωγή)';
+    }
+
     function loadNextUnplayedToDeck(id, autoPlay) {
-      const nextIdx = findNextUnplayedQueueIndex(getAutoDjCursorIndex());
+      let nextIdx = -1;
+      if (shuffleMode) {
+        const candidates = [];
+        for (let i = 0; i < queue.length; i++) {
+          const item = queue[i];
+          if (item && !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio') {
+            candidates.push(i);
+          }
+        }
+        if (candidates.length > 0) {
+          nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+        }
+      } else {
+        nextIdx = findNextUnplayedQueueIndex(getAutoDjCursorIndex());
+      }
       if (nextIdx === -1) return false;
       queue[nextIdx].played = true;
       saveQueueAndSyncPlaylist();
@@ -9005,35 +9099,12 @@
 
     function shuffleUnplayedQueue() {
       if (viewingHistory) return;
-      const unplayedIndices = [];
-      const unplayedItems = [];
-      queue.forEach((item, idx) => {
-        if (!item.played && item.source !== 'radio') {
-          unplayedIndices.push(idx);
-          unplayedItems.push(item);
-        }
-      });
-
-      if (unplayedItems.length < 2) {
-        showToast('ℹ️ Χρειάζονται τουλάχιστον 2 άπαιχτα κομμάτια για Shuffle');
-        return;
-      }
-
-      if (!ensureDraftIfLockedWithConfirm()) return;
-      pushUndoSnapshot('Shuffle');
-
-      for (let i = unplayedItems.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [unplayedItems[i], unplayedItems[j]] = [unplayedItems[j], unplayedItems[i]];
-      }
-
-      unplayedIndices.forEach((qIdx, k) => {
-        queue[qIdx] = unplayedItems[k];
-      });
-
-      saveQueueAndSyncPlaylist(true);
-      renderQueue();
-      showToast(`🔀 Ανακατεύτηκαν ${unplayedItems.length} άπαιχτα κομμάτια!`);
+      shuffleMode = !shuffleMode;
+      localStorage.setItem('dj_shuffle_mode', shuffleMode ? '1' : '0');
+      refreshShuffleButtonUI();
+      showToast(shuffleMode
+        ? '🔀 Τυχαία σειρά: ON (η λίστα μένει στη σειρά της)'
+        : '🔀 Τυχαία σειρά: OFF (συνεχίζει με το επόμενο στη σειρά)');
     }
 
     function removeDuplicateTracksFromQueue() {
@@ -9674,12 +9745,13 @@
       const isLockedList = isPlaylistLocked();
       const lockPrefix = isLockedList ? '🔒 ' : '';
 
+      const normFilterQuery = listFilterQuery ? normalizeComparisonStr(listFilterQuery) : '';
       const filteredEntries = activeData
         .map((item, idx) => ({ item, idx }))
         .filter(({ item }) => {
-          if (!listFilterQuery) return true;
+          if (!normFilterQuery) return true;
           if (item.source === 'radio') return false; // Exclude radio stations from central song search
-          return item.title && item.title.toLowerCase().includes(listFilterQuery);
+          return item.title && normalizeComparisonStr(item.title).includes(normFilterQuery);
         });
 
       const getItemEffDur = (item) => {
@@ -9848,7 +9920,7 @@
             if (!hItem || hItem.source === 'radio') return;
             const key = `${hItem.source || 'youtube'}:${hItem.uri}`;
             if (seenGlobalKeys.has(key)) return;
-            if (hItem.title && hItem.title.toLowerCase().includes(listFilterQuery)) {
+            if (hItem.title && normalizeComparisonStr(hItem.title).includes(normFilterQuery)) {
               seenGlobalKeys.add(key);
               localHistoryMatches.push({
                 track: hItem,
@@ -9868,7 +9940,7 @@
             if (!pItem || pItem.source === 'radio') return;
             const key = `${pItem.source || 'youtube'}:${pItem.uri}`;
             if (seenGlobalKeys.has(key)) return;
-            if (pItem.title && pItem.title.toLowerCase().includes(listFilterQuery)) {
+            if (pItem.title && normalizeComparisonStr(pItem.title).includes(normFilterQuery)) {
               seenGlobalKeys.add(key);
               otherPlaylistsMatches.push({
                 track: pItem,
@@ -10492,12 +10564,23 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.13';
+    const CURRENT_RELEASE_TAG = 'v3.01.14';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.13',
+        version: 'v3.01.14',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📌 PC Mode: Το πλαίσιο PLAYLISTS και η επικεφαλίδα «ΚΟΜΜΑΤΙΑ (...)» μένουν σταθερά στην κορυφή ενώ σκρολάρει μόνο η λίστα τραγουδιών.',
+          '🔀 Κουμπί «🔀» (Τυχαία σειρά): λειτουργεί πλέον ως διακόπτης ON/OFF (φωτίζεται, διαλέγει τυχαία άπαιχτα χωρίς να αλλάζει τη σειρά της λίστας, και όταν κλείσει συνεχίζει σειριακά).',
+          '💜 Party QR: Προστέθηκαν κουμπιά «💜 Viber» και «📤 Share» για άμεση αποστολή του link παραγγελιών.',
+          '🔎 Εσωτερική αναζήτηση (λίστες, History, Drive): αγνοεί κεφαλαία/πεζά, τόνους και τελικό ς/σ (π.χ. Ρόζα = ροζα).'
+        ]
+      },
+      {
+        version: 'v3.01.13',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🤖 Auto-DJ & Play Next: όταν παίζει ένα τραγούδι στη μέση της λίστας, συνεχίζουν από εκεί και κάτω (δεν γυρίζουν πίσω στο #1 ακόμα κι αν υπάρχουν άπαιχτα πριν από αυτό).',
           '🎚️ Ρύθμιση Εμφάνισης / Απόκρυψης για τα κουμπιά Gain Trim στα Decks (κρυφό by default για εξοικονόμηση χώρου).',
@@ -11093,6 +11176,7 @@
       }
       renderQueue();
       refreshPlaylistUI();
+      refreshShuffleButtonUI();
       refreshPartyQrModalUI();
       if (partyTopicId) startPartyPollingLoop();
       checkIncomingSharedPlaylistOnLoad();
