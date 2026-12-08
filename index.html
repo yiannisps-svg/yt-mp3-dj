@@ -2787,7 +2787,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.18)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.19)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3162,7 +3162,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.18</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.19</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3423,7 +3423,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.18';
+    const APP_VERSION = 'v3.01.19';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -8356,11 +8356,13 @@
     }
 
     const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+    const GEMINI_SMART_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
-    async function callGeminiGenerateContent(apiKey, payload) {
+    async function callGeminiGenerateContent(apiKey, payload, preferSmart = false) {
       let lastRes = null;
       let lastData = null;
-      for (const model of GEMINI_FLASH_MODELS) {
+      const modelList = preferSmart ? GEMINI_SMART_MODELS : GEMINI_FLASH_MODELS;
+      for (const model of modelList) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url, {
           method: 'POST',
@@ -8564,11 +8566,16 @@
         if (useProvider) {
           const trackLines = queue.map((t, i) => `${i + 1}. ${cleanTrackTitleForQuery(t.title || '') || t.title || 'Track'}`).join('\n');
           const arrangePrompt = [
-            `You are an expert live DJ. Reorder all ${queue.length} tracks below into the best DJ set order.`,
+            `You are an expert live DJ. Analyze all ${queue.length} tracks below so we can order them into a logical DJ set.`,
             `Direction: ${userDirection.trim() || defaultDirection}`,
+            `For EACH track 1..${queue.length}, output an object with:`,
+            `- "id": 1-based track number (integer)`,
+            `- "p": set phase integer 1..4 (1=warm-up/opening, 2=build-up, 3=peak/high-energy dance, 4=cool-down/closing)`,
+            `- "e": energy level integer 1..10 (1=very calm ballad, 5=mid-tempo groove, 10=explosive peak)`,
+            `- "g": short genre/vibe tag (e.g. "lounge", "pop", "rock", "laiko", "zeibekiko", "dance", "80s")`,
             `Rules:`,
-            `- Include EVERY number from 1 to ${queue.length} exactly once.`,
-            `- Return ONLY a raw JSON array of integers (1-based indices), e.g. [3, 1, 5, 2, 4]. No markdown, no explanation.`,
+            `- Include EVERY id from 1 to ${queue.length} exactly once.`,
+            `- Return ONLY a raw JSON array of objects like [{"id":1,"p":1,"e":3,"g":"lounge"}]. No markdown, no extra text.`,
             `Tracks:`,
             trackLines
           ].join('\n');
@@ -8580,10 +8587,10 @@
             const gemResult = await callGeminiGenerateContent(activeKey, {
               contents: [{ parts: [{ text: arrangePrompt }] }],
               generationConfig: {
-                temperature: 0.4,
+                temperature: 0.3,
                 responseMimeType: 'application/json'
               }
-            });
+            }, true);
             if (!gemResult.ok) {
               console.error('Gemini AI Arrange error:', gemResult.data);
               showToast(`❌ Gemini: ${(gemResult.errorMessage || 'Error').slice(0, 90)}`);
@@ -8600,7 +8607,7 @@
               body: JSON.stringify({
                 model: 'gpt-4o-mini',
                 messages: [{ role: 'user', content: arrangePrompt }],
-                temperature: 0.4
+                temperature: 0.3
               })
             });
             const data = await res.json();
@@ -8613,23 +8620,80 @@
             rawOut = data?.choices?.[0]?.message?.content || '';
           }
 
-          let parsedIndices = null;
+          let parsedArr = null;
           const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
           if (jsonMatch) {
             try {
               const parsed = JSON.parse(jsonMatch[0]);
-              if (Array.isArray(parsed) && parsed.length > 0) {
-                parsedIndices = parsed;
-              }
+              if (Array.isArray(parsed) && parsed.length > 0) parsedArr = parsed;
             } catch (_) {}
           }
-          if (!parsedIndices && rawOut) {
-            const nums = (rawOut.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= queue.length);
-            if (nums.length >= 2) parsedIndices = nums;
+
+          if (parsedArr && typeof parsedArr[0] === 'object' && parsedArr[0] !== null && 'id' in parsedArr[0]) {
+            const seen = new Set();
+            const metaByIdx = new Map();
+            const tagged = [];
+            for (const obj of parsedArr) {
+              const idNum = parseInt(obj.id, 10);
+              if (Number.isInteger(idNum) && idNum >= 1 && idNum <= queue.length && !seen.has(idNum - 1)) {
+                const idx = idNum - 1;
+                seen.add(idx);
+                const p = Math.min(4, Math.max(1, parseInt(obj.p, 10) || 2));
+                const e = Math.min(10, Math.max(1, parseInt(obj.e, 10) || 5));
+                const g = String(obj.g || '').trim().toLowerCase();
+                const entry = { idx, p, e, g };
+                tagged.push(entry);
+                metaByIdx.set(idx, entry);
+              }
+            }
+            for (let i = 0; i < queue.length; i++) {
+              if (!seen.has(i)) {
+                const entry = { idx: i, p: 2, e: 5, g: '' };
+                tagged.push(entry);
+                metaByIdx.set(i, entry);
+              }
+            }
+
+            // Sort by DJ Phase (1->4), Energy (rising in 1-3, easing down in 4), then Genre similarity
+            tagged.sort((a, b) => {
+              if (a.p !== b.p) return a.p - b.p;
+              if (a.e !== b.e) return a.p === 4 ? (b.e - a.e) : (a.e - b.e);
+              if (a.g !== b.g) return a.g.localeCompare(b.g);
+              return a.idx - b.idx;
+            });
+
+            // Soft anti-consecutive-artist tie-breaker ONLY within same phase & |Δenergy| <= 1
+            const remaining = [...tagged];
+            const finalOrder = [];
+            while (remaining.length > 0) {
+              const prev = finalOrder.length > 0 ? finalOrder[finalOrder.length - 1] : null;
+              let pickPos = 0;
+              if (prev) {
+                const prevTrack = queue[prev.idx];
+                const cand0 = queue[remaining[0].idx];
+                if (isSameArtist(prevTrack?.title || '', cand0?.title || '', cand0?.channel || '')) {
+                  const swapPos = remaining.findIndex(item =>
+                    item.p === remaining[0].p &&
+                    Math.abs(item.e - remaining[0].e) <= 1 &&
+                    !isSameArtist(prevTrack?.title || '', queue[item.idx]?.title || '', queue[item.idx]?.channel || '')
+                  );
+                  if (swapPos !== -1) pickPos = swapPos;
+                }
+              }
+              finalOrder.push(remaining.splice(pickPos, 1)[0]);
+            }
+            orderedIndices = finalOrder.map(x => x.idx);
+          } else {
+            let parsedIndices = parsedArr;
+            if (!parsedIndices && rawOut) {
+              const nums = (rawOut.match(/\d+/g) || []).map(Number).filter(n => n >= 1 && n <= queue.length);
+              if (nums.length >= 2) parsedIndices = nums;
+            }
+            if (parsedIndices && parsedIndices.length > 0) {
+              orderedIndices = normalizeAiArrangeIndices(parsedIndices, queue.length);
+            }
           }
-          if (parsedIndices && parsedIndices.length > 0) {
-            orderedIndices = normalizeAiArrangeIndices(parsedIndices, queue.length);
-          }
+
           if (!orderedIndices) {
             console.warn('AI Arrange rawOut:', rawOut);
             showToast('❌ Το AI δεν επέστρεψε έγκυρη σειρά — δοκίμασε ξανά');
@@ -11113,12 +11177,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.18';
+    const CURRENT_RELEASE_TAG = 'v3.01.19';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.18',
+        version: 'v3.01.19',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '✨ AI Arrange: ταξινόμηση με ανάλυση Φάσης (1–4: Warm-up → Κορύφωση → Κλείσιμο), Ενέργειας (1–10) & Είδους από το gemini-3.8-flash, με ήπιο διαχωρισμό καλλιτεχνών μόνο μέσα στην ίδια φάση/ενέργεια.'
+        ]
+      },
+      {
+        version: 'v3.01.18',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🤖 Gemini API: αναβάθμιση από το παλιό gemini-2.5-flash σε gemini-3.5-flash-lite (με αυτόματο fallback σε gemini-3.8-flash / gemini-2.5-flash) για AI Arrange και AI DJ.',
           '📋 Error Log στα Settings: νέα καρτέλα καταγραφής σφαλμάτων (JS errors, Promise & ❌ μηνύματα) με αντιγραφή και καθαρισμό.',
