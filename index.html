@@ -650,9 +650,31 @@
       color: #a7f3d0;
     }
 
-    /* Hide Seek & Cue Controls in Live Radio Mode */
+    .trim-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      gap: 6px;
+      margin-top: 6px;
+      align-items: center;
+    }
+
+    .trim-row button {
+      min-height: 30px;
+      padding: 4px 6px;
+      font-size: 0.8em;
+      font-weight: 800;
+    }
+
+    .trim-row .trim-val-btn {
+      font-size: 0.76em;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide Seek, Cue & Trim Controls in Live Radio Mode */
     .deck.live-radio-mode .seek-slider,
-    .deck.live-radio-mode .cue-row {
+    .deck.live-radio-mode .cue-row,
+    .deck.live-radio-mode .trim-row {
       display: none !important;
     }
 
@@ -1996,6 +2018,14 @@
       background: var(--bg-input);
     }
 
+    .q-tag.q-tag-editable {
+      cursor: pointer;
+    }
+
+    .q-tag.q-tag-editable:hover {
+      outline: 1px solid var(--accent-drive);
+    }
+
     .q-tag.drive-tag {
       background: #0c4a6e;
       color: #bae6fd;
@@ -2565,6 +2595,9 @@
       <button class="list-picker-item btn-save-active" id="btn-track-play-next" onclick="moveTrackToPlayNext()">
         <span>⏭️ Επόμενο στη σειρά (Play Next)</span><span>↑</span>
       </button>
+      <button class="list-picker-item" id="btn-track-change-pos" onclick="changeTrackPositionFromModal()">
+        <span>🔢 Αλλαγή σειράς (θέση)...</span><span>#</span>
+      </button>
       <button class="list-picker-item" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
         <span>📦 Μετακίνηση στη λίστα...</span><span>→</span>
       </button>
@@ -2627,7 +2660,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.11)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.12)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2813,8 +2846,14 @@
         <button id="btn-toggle-scroll-side" class="autostart-btn on" onclick="toggleScrollStripSideSetting()" style="width:100%; margin-bottom:8px;">
           📏 Γραμμή Κύλισης: Δεξιά
         </button>
-        <button id="btn-toggle-tablet-decks-side" class="autostart-btn on" onclick="toggleTabletDecksSideSetting()" style="width:100%;">
+        <button id="btn-toggle-tablet-decks-side" class="autostart-btn on" onclick="toggleTabletDecksSideSetting()" style="width:100%; margin-bottom:8px;">
           🖥️ Tablet/PC Layout: Decks Αριστερά
+        </button>
+        <button id="btn-toggle-mp3-leveler" class="autostart-btn on" onclick="toggleMp3AutoLevelerSetting()" style="width:100%; margin-bottom:8px;">
+          🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): ON
+        </button>
+        <button id="btn-toggle-track-norm" class="autostart-btn on" onclick="toggleTrackGainNormSetting()" style="width:100%;">
+          🔊 Στάνταρ Ένταση Κομματιών (85% Trim): ON
         </button>
       </div>
 
@@ -2967,7 +3006,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.11</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.12</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3047,6 +3086,11 @@
             <button id="cue-out-btn-a" onclick="setDeckCueOut('A')">🏁 Out: Τέλος</button>
             <button onclick="clearDeckCues('A')" title="Καθαρισμός Cue">✕</button>
           </div>
+          <div class="trim-row">
+            <button onclick="adjustDeckTrackGain('A', -5)" title="Μείωση έντασης κομματιού (-5%)">🔉 -</button>
+            <button class="trim-val-btn" id="gain-val-a" onclick="resetDeckTrackGain('A')" title="Επαναφορά έντασης κομματιού">🎚️ Gain: 85%</button>
+            <button onclick="adjustDeckTrackGain('A', 5)" title="Αύξηση έντασης κομματιού (+5%)">🔊 +</button>
+          </div>
         </div>
 
         <!-- DECK B -->
@@ -3073,6 +3117,11 @@
             <button id="cue-in-btn-b" onclick="setDeckCueIn('B')">📍 In: 00:00</button>
             <button id="cue-out-btn-b" onclick="setDeckCueOut('B')">🏁 Out: Τέλος</button>
             <button onclick="clearDeckCues('B')" title="Καθαρισμός Cue">✕</button>
+          </div>
+          <div class="trim-row">
+            <button onclick="adjustDeckTrackGain('B', -5)" title="Μείωση έντασης κομματιού (-5%)">🔉 -</button>
+            <button class="trim-val-btn" id="gain-val-b" onclick="resetDeckTrackGain('B')" title="Επαναφορά έντασης κομματιού">🎚️ Gain: 85%</button>
+            <button onclick="adjustDeckTrackGain('B', 5)" title="Αύξηση έντασης κομματιού (+5%)">🔊 +</button>
           </div>
         </div>
       </div>
@@ -3216,7 +3265,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.11';
+    const APP_VERSION = 'v3.01.12';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5899,8 +5948,42 @@
       const isRadioItem = item.source === 'radio' || (!viewingHistory && activePlaylistId === RADIO_PLAYLIST_ID);
       const lockedNow = isPlaylistLocked();
       document.getElementById('btn-track-play-next').style.display = !isRadioItem ? 'flex' : 'none';
+      const changePosBtn = document.getElementById('btn-track-change-pos');
+      if (changePosBtn) changePosBtn.style.display = !viewingHistory ? 'flex' : 'none';
       document.getElementById('btn-track-move-to-list').style.display = (viewingHistory || lockedNow) ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
+    }
+
+    function editQueueItemPosition(fromIdx) {
+      if (wasRecentlyScrolling() || viewingHistory) return;
+      if (fromIdx < 0 || fromIdx >= queue.length) return;
+      const item = queue[fromIdx];
+      if (!item) return;
+
+      const raw = prompt(`Νέα θέση στη λίστα (1 - ${queue.length}) για το «${item.title}»:`, String(fromIdx + 1));
+      if (raw === null) return;
+      const newPos = parseInt(raw.trim(), 10);
+      if (isNaN(newPos) || newPos < 1 || newPos > queue.length) {
+        showToast(`⚠️ Δώσε έγκυρο αριθμό θέσης (1 - ${queue.length})`);
+        return;
+      }
+
+      const targetIdx = newPos - 1;
+      if (targetIdx === fromIdx) return;
+      if (!ensureDraftIfLockedWithConfirm()) return;
+
+      const [moved] = queue.splice(fromIdx, 1);
+      queue.splice(targetIdx, 0, moved);
+      saveQueueAndSyncPlaylist(true);
+      renderQueue();
+      showToast(`🔢 Μετακινήθηκε στη θέση #${targetIdx + 1}: ${moved.title}`);
+    }
+
+    function changeTrackPositionFromModal() {
+      if (longPressTargetIndex === null) return;
+      const fromIdx = longPressTargetIndex;
+      closeTrackActionModal();
+      editQueueItemPosition(fromIdx);
     }
 
     function playNextQueueItem(fromIdx) {
@@ -6364,6 +6447,7 @@
         ytReady: false,
         pendingTrack: null,
         audioEl: new Audio(),
+        radioAudioEl: new Audio(),
         volume: 100,
         playing: false,
         userPaused: false,
@@ -6380,6 +6464,7 @@
         ytReady: false,
         pendingTrack: null,
         audioEl: new Audio(),
+        radioAudioEl: new Audio(),
         volume: 100,
         playing: false,
         userPaused: false,
@@ -6401,9 +6486,9 @@
         if (!d.track || d.userPaused) return;
 
         if (d.source === 'radio') {
-          if (d.audioEl.paused) {
-            d.audioEl.src = d.track.uri;
-            d.audioEl.play().then(() => {
+          if (d.radioAudioEl.paused) {
+            d.radioAudioEl.src = d.track.uri;
+            d.radioAudioEl.play().then(() => {
               lastAutoResumeAt = Date.now();
               showToast(`📻 Επανασύνδεση: ${d.track.title}`);
             }).catch(() => {});
@@ -7155,11 +7240,154 @@
       }
     }
 
-    // --- MP3 & LIVE RADIO AUDIO EVENTS ---
-    ['A', 'B'].forEach(id => {
-      const audio = decks[id].audioEl;
+    // --- MP3 & LIVE RADIO AUDIO EVENTS + WEB AUDIO AUTO-LEVELER ---
+    let mp3AutoLevelerEnabled = localStorage.getItem('dj_mp3_auto_leveler') !== '0';
+    let trackGainNormEnabled = localStorage.getItem('dj_track_gain_norm') !== '0';
+    let sharedAudioCtx = null;
+    const mp3LevelerNodes = { A: null, B: null };
+
+    function applyMp3LevelerParamsForDeck(id) {
+      const nodes = mp3LevelerNodes[id];
+      if (!nodes || !sharedAudioCtx) return;
+      const t = sharedAudioCtx.currentTime;
+      if (mp3AutoLevelerEnabled) {
+        nodes.compressor.threshold.setValueAtTime(-22, t);
+        nodes.compressor.knee.setValueAtTime(18, t);
+        nodes.compressor.ratio.setValueAtTime(6, t);
+        nodes.compressor.attack.setValueAtTime(0.005, t);
+        nodes.compressor.release.setValueAtTime(0.25, t);
+        nodes.makeupGain.gain.setValueAtTime(1.35, t);
+      } else {
+        nodes.compressor.threshold.setValueAtTime(0, t);
+        nodes.compressor.knee.setValueAtTime(0, t);
+        nodes.compressor.ratio.setValueAtTime(1, t);
+        nodes.makeupGain.gain.setValueAtTime(1.0, t);
+      }
+    }
+
+    function ensureMp3AudioLevelerForDeck(id) {
+      if (!mp3AutoLevelerEnabled && !mp3LevelerNodes[id]) return;
+      try {
+        if (!sharedAudioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === 'suspended') {
+          sharedAudioCtx.resume().catch(() => {});
+        }
+        if (!mp3LevelerNodes[id]) {
+          const source = sharedAudioCtx.createMediaElementSource(decks[id].audioEl);
+          const compressor = sharedAudioCtx.createDynamicsCompressor();
+          const makeupGain = sharedAudioCtx.createGain();
+          source.connect(compressor);
+          compressor.connect(makeupGain);
+          makeupGain.connect(sharedAudioCtx.destination);
+          mp3LevelerNodes[id] = { source, compressor, makeupGain };
+        }
+        applyMp3LevelerParamsForDeck(id);
+      } catch (e) {}
+    }
+
+    function applyAudioNormalizationSettingsUI() {
+      const lvlBtn = document.getElementById('btn-toggle-mp3-leveler');
+      if (lvlBtn) {
+        lvlBtn.textContent = mp3AutoLevelerEnabled
+          ? '🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): ON'
+          : '🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): OFF';
+        lvlBtn.classList.toggle('on', mp3AutoLevelerEnabled);
+      }
+      const normBtn = document.getElementById('btn-toggle-track-norm');
+      if (normBtn) {
+        normBtn.textContent = trackGainNormEnabled
+          ? '🔊 Στάνταρ Ένταση Κομματιών (85% Trim): ON'
+          : '🔊 Στάνταρ Ένταση Κομματιών (85% Trim): OFF';
+        normBtn.classList.toggle('on', trackGainNormEnabled);
+      }
+      updateDeckGainButton('A');
+      updateDeckGainButton('B');
+    }
+
+    function toggleMp3AutoLevelerSetting() {
+      mp3AutoLevelerEnabled = !mp3AutoLevelerEnabled;
+      localStorage.setItem('dj_mp3_auto_leveler', mp3AutoLevelerEnabled ? '1' : '0');
+      applyMp3LevelerParamsForDeck('A');
+      applyMp3LevelerParamsForDeck('B');
+      applyAudioNormalizationSettingsUI();
+      showToast(mp3AutoLevelerEnabled ? '🎚️ Compressor MP3: ON' : '🎚️ Compressor MP3: OFF');
+    }
+
+    function toggleTrackGainNormSetting() {
+      trackGainNormEnabled = !trackGainNormEnabled;
+      localStorage.setItem('dj_track_gain_norm', trackGainNormEnabled ? '1' : '0');
+      applyAudioNormalizationSettingsUI();
+      updateAudioVolumes();
+      showToast(trackGainNormEnabled ? '🔊 Στάνταρ Ένταση 85% Trim: ON' : '🔊 Στάνταρ Ένταση 85% Trim: OFF');
+    }
+
+    function getTrackGainPct(track) {
+      const def = trackGainNormEnabled ? 85 : 100;
+      if (!track || typeof track.gainPct !== 'number') return def;
+      return Math.max(35, Math.min(100, Math.round(track.gainPct)));
+    }
+
+    function updateDeckGainButton(id) {
+      const btn = document.getElementById(`gain-val-${id.toLowerCase()}`);
+      if (!btn) return;
+      const d = decks[id];
+      const pct = getTrackGainPct(d && d.track);
+      btn.textContent = `🎚️ Gain: ${pct}%`;
+    }
+
+    function syncTrackGainToQueue(track) {
+      if (!track) return;
+      let changed = false;
+      queue.forEach(q => {
+        if (q.uri === track.uri && q.source === track.source) {
+          if (typeof track.gainPct === 'number') q.gainPct = track.gainPct;
+          else delete q.gainPct;
+          changed = true;
+        }
+      });
+      ytHistory.forEach(h => {
+        if (h.uri === track.uri && h.source === track.source) {
+          if (typeof track.gainPct === 'number') h.gainPct = track.gainPct;
+          else delete h.gainPct;
+        }
+      });
+      localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
+      if (changed) saveQueueAndSyncPlaylist(false);
+    }
+
+    function adjustDeckTrackGain(id, deltaPct) {
+      const d = decks[id];
+      if (!d.track || d.source === 'radio') {
+        showToast('Φόρτωσε πρώτα ένα τραγούδι στο Deck');
+        return;
+      }
+      const cur = getTrackGainPct(d.track);
+      const next = Math.max(35, Math.min(100, cur + deltaPct));
+      d.track.gainPct = next;
+      updateDeckGainButton(id);
+      updateAudioVolumes();
+      syncTrackGainToQueue(d.track);
+      showToast(`🎚️ Ένταση κομματιού Deck ${id}: ${next}%`);
+    }
+
+    function resetDeckTrackGain(id) {
+      const d = decks[id];
+      if (!d.track || d.source === 'radio') return;
+      delete d.track.gainPct;
+      updateDeckGainButton(id);
+      updateAudioVolumes();
+      syncTrackGainToQueue(d.track);
+      showToast(`🎚️ Επαναφορά Gain Deck ${id} (${getTrackGainPct(d.track)}%)`);
+    }
+
+    function attachDeckAudioEvents(audio, id, isRadioEl) {
       audio.addEventListener('canplay', () => {
         const d = decks[id];
+        if ((d.source === 'radio') !== isRadioEl) return;
         if (!d.playing && d.track && !getDeckDefaultAutoStart(id)) {
           d.readyToPlay = true;
           updateDeckUI(id);
@@ -7167,6 +7395,8 @@
       });
       audio.addEventListener('play', () => {
         const d = decks[id];
+        if ((d.source === 'radio') !== isRadioEl) return;
+        if (!isRadioEl) ensureMp3AudioLevelerForDeck(id);
         d.playing = true;
         d.userPaused = false;
         d.readyToPlay = false;
@@ -7178,21 +7408,32 @@
         requestWakeLock();
       });
       audio.addEventListener('pause', () => {
-        decks[id].playing = false;
+        const d = decks[id];
+        if ((d.source === 'radio') !== isRadioEl) return;
+        d.playing = false;
         updateDeckUI(id);
       });
       audio.addEventListener('ended', () => {
-        decks[id].playing = false;
-        decks[id].userPaused = true;
-        decks[id].readyToPlay = false;
+        const d = decks[id];
+        if ((d.source === 'radio') !== isRadioEl) return;
+        d.playing = false;
+        d.userPaused = true;
+        d.readyToPlay = false;
         updateDeckUI(id);
-        if (autoDJ && decks[id].source !== 'radio') handleTrackEnded(id);
+        if (autoDJ && d.source !== 'radio') handleTrackEnded(id);
       });
       audio.addEventListener('error', () => {
-        if (decks[id].source === 'radio' || decks[id].source === 'mp3' || decks[id].source === 'drive_mp3') {
+        const d = decks[id];
+        if ((d.source === 'radio') !== isRadioEl) return;
+        if (d.source === 'radio' || d.source === 'mp3' || d.source === 'drive_mp3') {
           onDeckError(id, 0);
         }
       });
+    }
+
+    ['A', 'B'].forEach(id => {
+      attachDeckAudioEvents(decks[id].audioEl, id, false);
+      attachDeckAudioEvents(decks[id].radioAudioEl, id, true);
     });
 
     // --- DECK LOADING & TRANSPORT ---
@@ -7219,6 +7460,7 @@
         ? '<span class="live-pill">🔴 LIVE</span> 00:00'
         : '00:00 / 00:00';
       updateDeckCueButtons(id);
+      updateDeckGainButton(id);
 
       recordToHistory(track);
 
@@ -7240,9 +7482,9 @@
       } else if (track.source === 'radio') {
         overlay.style.display = 'flex';
         overlay.innerHTML = `<span>📻 LIVE RADIO</span><span style="font-size:0.8em; font-weight:600; color:#fbcfe8; margin-top:4px;">${track.title}</span>`;
-        d.audioEl.src = track.uri;
+        d.radioAudioEl.src = track.uri;
         if (autoPlay) {
-          d.audioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση ραδιοφώνου'));
+          d.radioAudioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση ραδιοφώνου'));
         } else {
           d.readyToPlay = true;
         }
@@ -7251,6 +7493,7 @@
         overlay.textContent = `🎵 MP3: ${track.title}`;
         const objUrl = track.objectUrl || localMp3Registry[track.uri];
         if (objUrl) {
+          ensureMp3AudioLevelerForDeck(id);
           d.audioEl.src = objUrl;
           if (track.cueIn > 0) {
             d.audioEl.currentTime = track.cueIn;
@@ -7270,6 +7513,7 @@
         try {
           const blobUrl = await fetchDriveAudioBlobUrl(track.uri, track.title);
           if (!blobUrl || d.track !== track) return;
+          ensureMp3AudioLevelerForDeck(id);
           d.audioEl.src = blobUrl;
           if (track.cueIn > 0) {
             d.audioEl.currentTime = track.cueIn;
@@ -7307,9 +7551,10 @@
         } catch(e) {}
       }
       d.audioEl.pause();
+      d.radioAudioEl.pause();
       if (d.source === 'radio') {
-        d.audioEl.removeAttribute('src');
-        d.audioEl.load();
+        d.radioAudioEl.removeAttribute('src');
+        d.radioAudioEl.load();
       } else if (!preserveResumePos || reachedEnd) {
         d.audioEl.currentTime = 0;
         document.getElementById(`seek-${id.toLowerCase()}`).value = 0;
@@ -7359,15 +7604,15 @@
       } else if (d.source === 'radio') {
         if (d.playing) {
           d.userPaused = true;
-          d.audioEl.pause();
-          d.audioEl.removeAttribute('src');
-          d.audioEl.load();
+          d.radioAudioEl.pause();
+          d.radioAudioEl.removeAttribute('src');
+          d.radioAudioEl.load();
           d.playing = false;
         } else {
           if (isIOSDevice) focusDeckForIOS(id);
           d.userPaused = false;
-          d.audioEl.src = d.track.uri;
-          d.audioEl.play().catch(() => showToast('❌ Αδυναμία σύνδεσης στον σταθμό'));
+          d.radioAudioEl.src = d.track.uri;
+          d.radioAudioEl.play().catch(() => showToast('❌ Αδυναμία σύνδεσης στον σταθμό'));
         }
       } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
         if (d.playing) {
@@ -7376,6 +7621,7 @@
           d.audioEl.pause();
         } else {
           if (isIOSDevice) focusDeckForIOS(id);
+          ensureMp3AudioLevelerForDeck(id);
           d.userPaused = false;
           const resumeSec = (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0)
             ? d.pendingSeekSec
@@ -7445,14 +7691,19 @@
       const volA = showDeckVolumeSliders ? decks.A.volume : 100;
       const volB = showDeckVolumeSliders ? decks.B.volume : 100;
 
-      const finalA = Math.round(volA * gainA);
-      const finalB = Math.round(volB * gainB);
+      const trackFactorA = decks.A.source === 'radio' ? 1 : (getTrackGainPct(decks.A.track) / 100);
+      const trackFactorB = decks.B.source === 'radio' ? 1 : (getTrackGainPct(decks.B.track) / 100);
+
+      const finalA = Math.round(volA * gainA * trackFactorA);
+      const finalB = Math.round(volB * gainB * trackFactorB);
 
       if (decks.A.ytReady && decks.A.ytPlayer.setVolume) decks.A.ytPlayer.setVolume(finalA);
       decks.A.audioEl.volume = finalA / 100;
+      decks.A.radioAudioEl.volume = Math.round(volA * gainA) / 100;
 
       if (decks.B.ytReady && decks.B.ytPlayer.setVolume) decks.B.ytPlayer.setVolume(finalB);
       decks.B.audioEl.volume = finalB / 100;
+      decks.B.radioAudioEl.volume = Math.round(volB * gainB) / 100;
     }
 
 
@@ -9275,11 +9526,15 @@
         const playedBadge = (!viewingHistory && !isRadio && item.played) ? '<span class="q-status-played">✓</span>' : '';
         const safeTitle = item.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
-        let sourceTagHtml = `<span class="q-tag mp3-tag">${idx + 1}. MP3</span>`;
-        if (isGuestReq) sourceTagHtml = `<span class="q-tag guest-tag">${idx + 1}. 🎉 QR</span>`;
-        else if (item.source === 'youtube') sourceTagHtml = `<span class="q-tag">${idx + 1}. YT</span>`;
-        else if (item.source === 'drive_mp3') sourceTagHtml = `<span class="q-tag drive-tag">${idx + 1}. ☁️</span>`;
-        else if (isRadio) sourceTagHtml = `<span class="q-tag radio-tag">${idx + 1}. 📻 LIVE</span>`;
+        const posAttr = !viewingHistory
+          ? `onclick="event.stopPropagation(); editQueueItemPosition(${idx});" title="Πάτα για αλλαγή θέσης (σειρά παιξίματος)"`
+          : '';
+        const editableCls = !viewingHistory ? ' q-tag-editable' : '';
+        let sourceTagHtml = `<span class="q-tag mp3-tag${editableCls}" ${posAttr}>${idx + 1}. MP3</span>`;
+        if (isGuestReq) sourceTagHtml = `<span class="q-tag guest-tag${editableCls}" ${posAttr}>${idx + 1}. 🎉 QR</span>`;
+        else if (item.source === 'youtube') sourceTagHtml = `<span class="q-tag${editableCls}" ${posAttr}>${idx + 1}. YT</span>`;
+        else if (item.source === 'drive_mp3') sourceTagHtml = `<span class="q-tag drive-tag${editableCls}" ${posAttr}>${idx + 1}. ☁️</span>`;
+        else if (isRadio) sourceTagHtml = `<span class="q-tag radio-tag${editableCls}" ${posAttr}>${idx + 1}. 📻 LIVE</span>`;
 
         const dragHandleHtml = canDrag ? `<div class="drag-handle" title="Σύρε για αλλαγή σειράς">⋮⋮</div>` : '';
         const historyAddBtn = viewingHistory ? `<button class="btn-hist-add" onclick="addHistoryItemToList(${idx})" title="Προσθήκη σε λίστα">+</button>` : '';
@@ -9979,12 +10234,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.11';
+    const CURRENT_RELEASE_TAG = 'v3.01.12';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.11',
+        version: 'v3.01.12',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔢 Αλλαγή σειράς παιξίματος με αριθμό: πάτημα πάνω στο νούμερο θέσης στη λίστα ή επιλογή «🔢 Αλλαγή σειράς (θέση)...» στο δεξί κλικ / long-press.',
+          '🎚️ Αυτόματη εξισορρόπηση έντασης MP3 (Web Audio Compressor/Limiter) με διακόπτη στα Settings, ώστε σιγανά και δυνατά MP3 να παίζουν πιο ομοιόμορφα.',
+          '🔊 Αποθηκευμένο Gain Trim ανά τραγούδι (YouTube & MP3) με στάνταρ επίπεδο 85% (ώστε να ανεβαίνουν έως 100% τα σιγανά ή να κατεβαίνουν τα πολύ δυνατά) και κουμπιά - / + σε κάθε Deck.'
+        ]
+      },
+      {
+        version: 'v3.01.11',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '✨ Καθαρότερη ένδειξη «Τώρα Παίζει» στη λίστα: αφαιρέθηκε το διπλό badge μπροστά από τον τίτλο και το κουμπί Deck A / B μένει σταθερά φωτισμένο (χωρίς αναβόσβησμα).'
         ]
@@ -10542,6 +10807,7 @@
     refreshAiSettingsUI();
     applyScrollStripSideUI();
     applyTabletDecksSideUI();
+    applyAudioNormalizationSettingsUI();
     refreshYouTubeApiKeyUI();
     updateIosMixNowButton();
 
