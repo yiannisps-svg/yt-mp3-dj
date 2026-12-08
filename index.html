@@ -1179,24 +1179,103 @@
       white-space: nowrap;
     }
 
-    /* Settings Tabs */
+    /* Settings Tabs & PC Mode Layout */
     .settings-tabs-bar {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 14px;
     }
 
     .settings-tabs-bar button {
       min-height: 38px;
-      padding: 6px 10px;
-      font-size: 0.88em;
+      padding: 6px 8px;
+      font-size: 0.85em;
     }
 
     .settings-tabs-bar button.tab-selected {
       background: #0c4a6e;
       border-color: var(--accent-drive);
       color: #e0f2fe;
+    }
+
+    .settings-footer-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .error-log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 55dvh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .error-log-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-left: 3px solid #ef4444;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.8em;
+      line-height: 1.38;
+      word-break: break-word;
+    }
+
+    .error-log-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 3px;
+      font-size: 0.88em;
+      color: #94a3b8;
+    }
+
+    .error-log-src {
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
+    @media (min-width: 900px) {
+      #settings-modal .modal-card {
+        max-width: min(1020px, 94vw);
+        padding: 0 22px 20px 22px;
+      }
+
+      #settings-tab-general {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+
+      #settings-tab-general .modal-section {
+        margin-bottom: 0;
+        height: 100%;
+      }
+
+      .settings-footer-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1.2fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+
+      .settings-footer-actions .drive-actions-grid {
+        display: contents;
+      }
+
+      .settings-footer-actions button {
+        width: 100% !important;
+        margin-bottom: 0 !important;
+      }
     }
 
     /* PIN Lock Screen Overlay */
@@ -2708,7 +2787,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.17)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.18)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2837,12 +2916,26 @@
       <div class="settings-tabs-bar">
         <button id="btn-stab-general" class="tab-selected" onclick="switchSettingsTab('general')">⚙️ Ρυθμίσεις</button>
         <button id="btn-stab-shortcuts" onclick="switchSettingsTab('shortcuts')">⌨️ Συντομεύσεις</button>
+        <button id="btn-stab-logs" onclick="switchSettingsTab('logs')">📋 Error Log <span id="error-log-badge"></span></button>
       </div>
 
       <div id="settings-tab-shortcuts" style="display:none; margin-bottom:12px;">
         <div class="help-sec" style="margin-bottom:0;">
           <div class="help-sec-title">⌨️ Πλήκτρα Ελέγχου σε PC Mode (Άνοιγμα & με πλήκτρο K)</div>
           <div class="kbd-grid" id="settings-shortcuts-grid"></div>
+        </div>
+      </div>
+
+      <div id="settings-tab-logs" style="display:none; margin-bottom:12px;">
+        <div class="modal-section" style="margin-bottom:0;">
+          <div class="modal-section-title" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span>📋 Καταγραφή Σφαλμάτων (Error Log)</span>
+            <div style="display:flex; gap:6px;">
+              <button onclick="copyErrorLog()" style="min-height:32px; padding:4px 10px; font-size:0.8em;">📋 Αντιγραφή</button>
+              <button class="btn-del" onclick="clearErrorLog()" style="min-height:32px; padding:4px 10px; font-size:0.8em;">🗑️ Καθαρισμός</button>
+            </div>
+          </div>
+          <div id="error-log-list" class="error-log-list"></div>
         </div>
       </div>
 
@@ -3049,12 +3142,14 @@
 
       </div>
 
-      <div class="drive-actions-grid" style="margin-bottom:8px;">
-        <button class="btn-drive" onclick="closeSettings(); openHelpModal();">❓ Οδηγός Χρήσης</button>
-        <button onclick="closeSettings(); openChangelogModal();">🆕 Τι νέο υπάρχει</button>
+      <div class="settings-footer-actions">
+        <div class="drive-actions-grid" style="margin-bottom:8px;">
+          <button class="btn-drive" onclick="closeSettings(); openHelpModal();">❓ Οδηγός Χρήσης</button>
+          <button onclick="closeSettings(); openChangelogModal();">🆕 Τι νέο υπάρχει</button>
+        </div>
+        <button class="btn-party" onclick="openFeedbackDialog()" style="width:100%; margin-bottom:8px;">💬 Σχόλια / Αναφορά Προβλήματος (Feedback)</button>
+        <button onclick="closeSettings()" style="width:100%;">Κλείσιμο Settings</button>
       </div>
-      <button class="btn-party" onclick="openFeedbackDialog()" style="width:100%; margin-bottom:8px;">💬 Σχόλια / Αναφορά Προβλήματος (Feedback)</button>
-      <button onclick="closeSettings()" style="width:100%;">Κλείσιμο Settings</button>
     </div>
   </div>
 
@@ -3067,7 +3162,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.17</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.18</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3328,7 +3423,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.17';
+    const APP_VERSION = 'v3.01.18';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6564,6 +6659,7 @@
       applyTabletDecksSideUI();
       renderAutoBackupListUI();
       refreshYouTubeApiKeyUI();
+      updateErrorLogBadge();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
       document.getElementById('pin-new-input').value = '';
@@ -6835,8 +6931,98 @@
       observer.observe(target);
     })();
 
+    // --- ERROR LOGGING ---
+    let appErrorLog = (() => {
+      try {
+        const raw = JSON.parse(localStorage.getItem('dj_error_log') || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch (_) { return []; }
+    })();
+
+    function updateErrorLogBadge() {
+      const badge = document.getElementById('error-log-badge');
+      if (badge) {
+        badge.textContent = appErrorLog.length > 0 ? `(${appErrorLog.length})` : '';
+      }
+    }
+
+    function logAppError(source, message, detail = '') {
+      try {
+        const entry = {
+          ts: new Date().toISOString(),
+          source: String(source || 'App'),
+          message: String(message || 'Unknown error'),
+          detail: detail ? String(detail).slice(0, 600) : ''
+        };
+        appErrorLog.unshift(entry);
+        if (appErrorLog.length > 100) appErrorLog = appErrorLog.slice(0, 100);
+        localStorage.setItem('dj_error_log', JSON.stringify(appErrorLog));
+        updateErrorLogBadge();
+      } catch (_) {}
+    }
+
+    function renderErrorLogTab() {
+      const listEl = document.getElementById('error-log-list');
+      if (!listEl) return;
+      updateErrorLogBadge();
+      if (!appErrorLog.length) {
+        listEl.innerHTML = '<div style="text-align:center; padding:24px 12px; color:var(--text-muted); font-size:0.88em;">✅ Δεν έχουν καταγραφεί σφάλματα.</div>';
+        return;
+      }
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      listEl.innerHTML = appErrorLog.map(item => {
+        const dt = item.ts ? new Date(item.ts) : null;
+        const timeStr = (dt && !isNaN(dt.getTime()))
+          ? dt.toLocaleString('el-GR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : '';
+        return `
+          <div class="error-log-item">
+            <div class="error-log-meta">
+              <span class="error-log-src">${esc(item.source)}</span>
+              <span>${esc(timeStr)}</span>
+            </div>
+            <div>${esc(item.message)}</div>
+            ${item.detail ? `<div style="margin-top:4px; font-size:0.86em; color:#94a3b8; font-family:monospace;">${esc(item.detail)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function copyErrorLog() {
+      if (!appErrorLog.length) {
+        showToast('ℹ️ Δεν υπάρχουν σφάλματα για αντιγραφή');
+        return;
+      }
+      const txt = appErrorLog.map(e => `[${e.ts}] [${e.source}] ${e.message}${e.detail ? '\n  ' + e.detail : ''}`).join('\n');
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast(`📋 Αντιγράφηκαν ${appErrorLog.length} καταγραφές`);
+      } catch (_) {
+        showToast('⚠️ Αδυναμία αντιγραφής στο clipboard');
+      }
+    }
+
+    function clearErrorLog() {
+      appErrorLog = [];
+      localStorage.removeItem('dj_error_log');
+      renderErrorLogTab();
+      showToast('🗑️ Καθαρίστηκε το Error Log');
+    }
+
+    window.addEventListener('error', (ev) => {
+      logAppError('JS Error', ev.message || 'Runtime error', `${ev.filename || ''}:${ev.lineno || ''}`);
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev.reason;
+      const msg = (reason && reason.message) ? reason.message : String(reason || 'Unhandled rejection');
+      logAppError('Promise', msg);
+    });
+
     // --- UI HELPERS ---
     function showToast(msg) {
+      if (typeof msg === 'string' && msg.trim().startsWith('❌')) {
+        logAppError('UI', msg.replace(/^❌\s*/, ''));
+      }
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.style.display = 'block';
@@ -8169,6 +8355,42 @@
       }
     }
 
+    const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+
+    async function callGeminiGenerateContent(apiKey, payload) {
+      let lastRes = null;
+      let lastData = null;
+      for (const model of GEMINI_FLASH_MODELS) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        lastRes = res;
+        lastData = data;
+        if (res.ok && !data?.error) {
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const text = parts.filter(p => !p.thought && p.text).map(p => p.text).join('\n')
+            || parts.map(p => p.text || '').join('\n');
+          return { ok: true, text, data, model };
+        }
+        const errMsg = (data?.error?.message || '').toLowerCase();
+        const isModelUnavailable = res.status === 404
+          || errMsg.includes('no longer available')
+          || errMsg.includes('not found')
+          || errMsg.includes('not supported');
+        if (!isModelUnavailable) break;
+      }
+      return {
+        ok: false,
+        text: '',
+        data: lastData,
+        errorMessage: lastData?.error?.message || `HTTP ${lastRes?.status || 'Error'}`
+      };
+    }
+
     async function askAiForTrackQueries(count = 5, seedTrack = null) {
       const prof = getAiTasteProfile();
       const topArtists = Object.entries(prof.artists)
@@ -8192,17 +8414,11 @@
 
       const apiKey = getEffectiveAiApiKey();
       if (aiProvider === 'gemini' && apiKey) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: promptText }] }],
-            generationConfig: { temperature: 0.85 }
-          })
+        const gemResult = await callGeminiGenerateContent(apiKey, {
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { temperature: 0.85 }
         });
-        const data = await res.json();
-        const rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const rawOut = gemResult.text || '';
         const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
         if (jsonMatch) {
           const parsed = JSON.parse(jsonMatch[0]);
@@ -8361,28 +8577,19 @@
           let rawOut = '';
 
           if (useProvider === 'gemini') {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`;
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: arrangePrompt }] }],
-                generationConfig: {
-                  temperature: 0.4,
-                  responseMimeType: 'application/json'
-                }
-              })
+            const gemResult = await callGeminiGenerateContent(activeKey, {
+              contents: [{ parts: [{ text: arrangePrompt }] }],
+              generationConfig: {
+                temperature: 0.4,
+                responseMimeType: 'application/json'
+              }
             });
-            const data = await res.json();
-            if (!res.ok || data?.error) {
-              const errMsg = data?.error?.message || `HTTP ${res.status}`;
-              console.error('Gemini AI Arrange error:', data);
-              showToast(`❌ Gemini: ${errMsg.slice(0, 90)}`);
+            if (!gemResult.ok) {
+              console.error('Gemini AI Arrange error:', gemResult.data);
+              showToast(`❌ Gemini: ${(gemResult.errorMessage || 'Error').slice(0, 90)}`);
               return;
             }
-            const parts = data?.candidates?.[0]?.content?.parts || [];
-            rawOut = parts.filter(p => !p.thought && p.text).map(p => p.text).join('\n')
-              || parts.map(p => p.text || '').join('\n');
+            rawOut = gemResult.text || '';
           } else {
             const res = await fetch('https://api.openai.com/v1/chat/completions', {
               method: 'POST',
@@ -10906,12 +11113,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.17';
+    const CURRENT_RELEASE_TAG = 'v3.01.18';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.17',
+        version: 'v3.01.18',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🤖 Gemini API: αναβάθμιση από το παλιό gemini-2.5-flash σε gemini-3.5-flash-lite (με αυτόματο fallback σε gemini-3.8-flash / gemini-2.5-flash) για AI Arrange και AI DJ.',
+          '📋 Error Log στα Settings: νέα καρτέλα καταγραφής σφαλμάτων (JS errors, Promise & ❌ μηνύματα) με αντιγραφή και καθαρισμό.',
+          '🖥️ PC Mode Settings: απλωμένο παράθυρο (έως 1020px) με διάταξη 2 στηλών και οριζόντια μπάρα κάτω κουμπιών.'
+        ]
+      },
+      {
+        version: 'v3.01.17',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '✨ AI Arrange: βελτιωμένη επικοινωνία με Gemini (JSON mode & multi-part parsing), καθαρή εμφάνιση σφαλμάτων API και πιο ανθεκτική ανάγνωση της προτεινόμενης σειράς.'
         ]
@@ -11277,21 +11494,24 @@
     function switchSettingsTab(tabName) {
       const genDiv = document.getElementById('settings-tab-general');
       const scDiv = document.getElementById('settings-tab-shortcuts');
+      const logDiv = document.getElementById('settings-tab-logs');
       const btnGen = document.getElementById('btn-stab-general');
       const btnSc = document.getElementById('btn-stab-shortcuts');
+      const btnLog = document.getElementById('btn-stab-logs');
       if (!genDiv || !scDiv) return;
+
+      genDiv.style.display = (tabName === 'general') ? '' : 'none';
+      scDiv.style.display = (tabName === 'shortcuts') ? 'block' : 'none';
+      if (logDiv) logDiv.style.display = (tabName === 'logs') ? 'block' : 'none';
+
+      if (btnGen) btnGen.classList.toggle('tab-selected', tabName === 'general');
+      if (btnSc) btnSc.classList.toggle('tab-selected', tabName === 'shortcuts');
+      if (btnLog) btnLog.classList.toggle('tab-selected', tabName === 'logs');
 
       if (tabName === 'shortcuts') {
         renderShortcutsGrids();
-        genDiv.style.display = 'none';
-        scDiv.style.display = 'block';
-        btnGen.classList.remove('tab-selected');
-        btnSc.classList.add('tab-selected');
-      } else {
-        genDiv.style.display = 'block';
-        scDiv.style.display = 'none';
-        btnGen.classList.add('tab-selected');
-        btnSc.classList.remove('tab-selected');
+      } else if (tabName === 'logs') {
+        renderErrorLogTab();
       }
     }
 
