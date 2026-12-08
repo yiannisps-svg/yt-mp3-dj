@@ -1930,40 +1930,19 @@
       border-color: var(--accent-auto);
     }
 
-    .q-playing-badge {
-      font-size: 0.72em;
-      font-weight: 900;
-      padding: 2px 6px;
-      border-radius: 999px;
-      letter-spacing: 0.2px;
-      flex-shrink: 0;
-    }
-
-    .q-playing-badge.badge-deck-a {
-      background: #1d4ed8;
-      color: #eff6ff;
-      border: 1px solid var(--accent-a);
-    }
-
-    .q-playing-badge.badge-deck-b {
-      background: #b45309;
-      color: #fffbeb;
-      border: 1px solid var(--accent-b);
-    }
-
     .q-actions button.btn-deck-a.deck-btn-playing {
-      animation: pulseReadyA 1s infinite ease-in-out;
       background: #1d4ed8;
       color: #ffffff;
       border-color: #93c5fd;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.65);
       font-weight: 900;
     }
 
     .q-actions button.btn-deck-b.deck-btn-playing {
-      animation: pulseReadyB 1s infinite ease-in-out;
       background: #b45309;
       color: #ffffff;
       border-color: #fcd34d;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
       font-weight: 900;
     }
 
@@ -2648,7 +2627,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.10)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.11)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2988,7 +2967,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.10</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.11</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3237,7 +3216,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.10';
+    const APP_VERSION = 'v3.01.11';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -9464,23 +9443,6 @@
         const btnB = li.querySelector('.btn-deck-b');
         if (btnA) btnA.classList.toggle('deck-btn-playing', playingA);
         if (btnB) btnB.classList.toggle('deck-btn-playing', playingB);
-
-        const badgesEl = li.querySelector('.q-badges');
-        if (badgesEl) {
-          badgesEl.querySelectorAll('.q-playing-badge').forEach(el => el.remove());
-          if (playingA) {
-            const bA = document.createElement('span');
-            bA.className = 'q-playing-badge badge-deck-a';
-            bA.textContent = '▶ DECK A';
-            badgesEl.appendChild(bA);
-          }
-          if (playingB) {
-            const bB = document.createElement('span');
-            bB.className = 'q-playing-badge badge-deck-b';
-            bB.textContent = '▶ DECK B';
-            badgesEl.appendChild(bB);
-          }
-        }
       });
     }
 
@@ -10017,12 +9979,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.10';
+    const CURRENT_RELEASE_TAG = 'v3.01.11';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.10',
+        version: 'v3.01.11',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '✨ Καθαρότερη ένδειξη «Τώρα Παίζει» στη λίστα: αφαιρέθηκε το διπλό badge μπροστά από τον τίτλο και το κουμπί Deck A / B μένει σταθερά φωτισμένο (χωρίς αναβόσβησμα).'
+        ]
+      },
+      {
+        version: 'v3.01.10',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '☁️ Αποθήκευση συνεδρίας Google Drive (~1 ώρα) στο localStorage ώστε να μη χάνεται η σύνδεση με το refresh/Update, + γρήγορη επανασύνδεση με 1 κλικ.',
           '📱 Διόρθωση εμφάνισης των κουμπιών «A» και «B» στη λίστα του κινητού.',
