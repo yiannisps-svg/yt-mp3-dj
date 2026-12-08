@@ -2787,7 +2787,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.19)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.20)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3044,8 +3044,9 @@
         <div class="modal-section-title">3. API Keys & Default Similar Source</div>
         <div class="pin-status-row">
           <span>Default Similar Source:</span>
-          <select id="similar-source-select" onchange="saveSimilarSourceSetting()" style="max-width:215px; min-height:36px; padding:4px 8px; font-size:0.85em;">
-            <option value="lastfm">🎧 Last.fm + YouTube (Default)</option>
+          <select id="similar-source-select" onchange="saveSimilarSourceSetting()" style="max-width:230px; min-height:36px; padding:4px 8px; font-size:0.85em;">
+            <option value="lastfm">🎧 Last.fm → AI → YouTube (Default)</option>
+            <option value="ai">✨ AI (Gemini/GPT) → YouTube</option>
             <option value="youtube">🎬 YouTube Playlists & Mixes</option>
           </select>
         </div>
@@ -3162,7 +3163,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.19</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.20</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3303,7 +3304,7 @@
         <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
         <div class="mixer-actions">
           <button class="btn-autodj" id="btn-autodj" onclick="toggleAutoDJ()">🤖 Auto-DJ: OFF</button>
-          <button class="btn-aidj" id="btn-aidj-mode" onclick="toggleAiDjMode()" title="Έξυπνος AI DJ Agent βάσει των προτιμήσεών σου">🧠 AI DJ: OFF</button>
+          <button class="btn-aidj" id="btn-aidj-mode" onclick="toggleAiDjMode()" style="display:none;" title="Έξυπνος AI DJ Agent βάσει των προτιμήσεών σου">🧠 AI DJ: OFF</button>
           <button class="btn-radio" id="btn-radio-mode" onclick="toggleRadioMode()" disabled title="Ενεργοποιείται όταν το Auto-DJ είναι ON">✨ Similar: OFF</button>
         </div>
       </div>
@@ -3423,7 +3424,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.19';
+    const APP_VERSION = 'v3.01.20';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -3463,11 +3464,14 @@
     function saveSimilarSourceSetting() {
       const sel = document.getElementById('similar-source-select');
       if (!sel) return;
-      defaultSimilarSource = sel.value === 'youtube' ? 'youtube' : 'lastfm';
+      defaultSimilarSource = (sel.value === 'youtube' || sel.value === 'ai') ? sel.value : 'lastfm';
       localStorage.setItem('dj_similar_source', defaultSimilarSource);
-      showToast(defaultSimilarSource === 'lastfm'
-        ? '🎧 Default Similar: Last.fm + YouTube'
-        : '🎬 Default Similar: YouTube Playlists & Mixes');
+      const labelMap = {
+        lastfm: '🎧 Default Similar: Last.fm → AI → YouTube',
+        ai: '✨ Default Similar: AI (Gemini/GPT) → YouTube',
+        youtube: '🎬 Default Similar: YouTube Playlists & Mixes'
+      };
+      showToast(labelMap[defaultSimilarSource]);
     }
 
     function saveLastFmApiKeySetting() {
@@ -5878,16 +5882,37 @@
       return result;
     }
 
-    // Master Similar Dispatcher: uses Last.fm + YouTube when selected & configured, with automatic YouTube fallback
+    async function fetchAiSimilarResolvedTracks(seedTitle, excludeUri = null, count = 8, otherArtistsOnly = true) {
+      if (!aiFeatureMasterEnabled || !hasAnyAiKey()) return [];
+      try {
+        const queries = await askAiForTrackQueries(count, { title: seedTitle }, otherArtistsOnly);
+        if (!Array.isArray(queries) || queries.length === 0) return [];
+        const items = queries.map(q => ({ query: q, source: 'ai' }));
+        return await resolveQueriesToYouTubeTracks(items, seedTitle, excludeUri);
+      } catch (e) {
+        console.warn('AI similar lookup failed:', e);
+        return [];
+      }
+    }
+
+    // Master Similar Dispatcher: Last.fm -> AI (with recent-track context) -> YouTube Playlists
     async function fetchPopularSimilarTracks(seedTitle, excludeUri = null, maxCandidates = 35, otherArtistsOnly = false) {
       if (!ensureYouTubeApiKey(true)) return [];
       const hasLastFmKey = Boolean(getEffectiveLastFmApiKey());
       lastSimilarSourceBadge = 'YouTube Playlists';
 
+      if (defaultSimilarSource === 'ai') {
+        const aiResolved = await fetchAiSimilarResolvedTracks(seedTitle, excludeUri, 8, otherArtistsOnly);
+        if (aiResolved.length > 0) {
+          lastSimilarSourceBadge = '✨ AI + YT';
+          return aiResolved;
+        }
+        lastSimilarSourceBadge = 'YouTube Fallback';
+        return await fetchYouTubePlaylistCoOccurrenceTracks(seedTitle, excludeUri, maxCandidates, otherArtistsOnly);
+      }
+
       if (defaultSimilarSource === 'lastfm') {
-        if (!hasLastFmKey) {
-          lastSimilarSourceBadge = 'YouTube (Χωρίς Last.fm Key)';
-        } else {
+        if (hasLastFmKey) {
           try {
             const lfmResult = await fetchLastFmSimilarQueries(seedTitle, otherArtistsOnly);
             if (lfmResult.items.length > 0) {
@@ -5897,12 +5922,21 @@
                 return resolvedYt;
               }
             }
-            lastSimilarSourceBadge = 'YouTube Fallback (0 στο Last.fm)';
           } catch (e) {
-            console.warn('Last.fm similar lookup failed, falling back to YouTube:', e);
-            lastSimilarSourceBadge = 'YouTube Fallback';
+            console.warn('Last.fm similar lookup failed:', e);
           }
         }
+
+        // Smart AI Fallback when Last.fm has 0 results or no key
+        if (aiFeatureMasterEnabled && hasAnyAiKey()) {
+          const aiResolved = await fetchAiSimilarResolvedTracks(seedTitle, excludeUri, 8, otherArtistsOnly);
+          if (aiResolved.length > 0) {
+            lastSimilarSourceBadge = hasLastFmKey ? '✨ AI Fallback (0 στο Last.fm)' : '✨ AI + YT';
+            return aiResolved;
+          }
+        }
+
+        lastSimilarSourceBadge = hasLastFmKey ? 'YouTube Fallback (0 στο Last.fm)' : 'YouTube (Χωρίς Last.fm Key)';
       }
 
       return await fetchYouTubePlaylistCoOccurrenceTracks(seedTitle, excludeUri, maxCandidates, otherArtistsOnly);
@@ -8231,7 +8265,7 @@
       }
 
       if (mixerAiBtn) {
-        mixerAiBtn.style.display = aiFeatureMasterEnabled ? 'inline-flex' : 'none';
+        mixerAiBtn.style.display = 'none';
         mixerAiBtn.disabled = !anyKey;
         mixerAiBtn.title = anyKey
           ? `Έξυπνος AI DJ (${aiProvider.toUpperCase()}) βάσει των προτιμήσεών σου`
@@ -8358,18 +8392,33 @@
     const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
     const GEMINI_SMART_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
-    async function callGeminiGenerateContent(apiKey, payload, preferSmart = false) {
+    async function callGeminiGenerateContent(apiKey, payload, preferSmart = false, timeoutMs = 20000) {
       let lastRes = null;
       let lastData = null;
       const modelList = preferSmart ? GEMINI_SMART_MODELS : GEMINI_FLASH_MODELS;
       for (const model of modelList) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        let res, data;
+        try {
+          res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller ? controller.signal : undefined
+          });
+          data = await res.json();
+        } catch (err) {
+          if (timer) clearTimeout(timer);
+          return {
+            ok: false,
+            text: '',
+            data: null,
+            errorMessage: err?.name === 'AbortError' ? `Timeout (${Math.round(timeoutMs / 1000)}s)` : (err?.message || 'Network error')
+          };
+        }
+        if (timer) clearTimeout(timer);
         lastRes = res;
         lastData = data;
         if (res.ok && !data?.error) {
@@ -8393,7 +8442,7 @@
       };
     }
 
-    async function askAiForTrackQueries(count = 5, seedTrack = null) {
+    async function askAiForTrackQueries(count = 5, seedTrack = null, otherArtistsOnly = false) {
       const prof = getAiTasteProfile();
       const topArtists = Object.entries(prof.artists)
         .filter(([, sc]) => sc > 0)
@@ -8401,11 +8450,17 @@
         .slice(0, 8)
         .map(([name]) => name);
       const recentNames = getRecentPlayedEntries().slice(-15).map(e => e.normTitle).filter(Boolean);
+      const recentSetTracks = (Array.isArray(ytHistory) ? ytHistory : [])
+        .slice(0, 5)
+        .map(h => cleanTrackTitleForQuery(h?.title || ''))
+        .filter(Boolean);
       const seedTitle = seedTrack ? cleanTrackTitleForQuery(seedTrack.title) : '';
 
       const promptText = [
-        `You are an expert live DJ assistant. Suggest exactly ${count} real, popular songs (Artist - Song Title) to play next.`,
+        `You are an expert live DJ like Spotify/YouTube Radio. Suggest exactly ${count} real, popular songs (Artist - Song Title) that flow naturally next in this set.`,
         seedTitle ? `Currently playing: "${seedTitle}".` : '',
+        recentSetTracks.length > 1 ? `Last ${recentSetTracks.length} tracks played in this set (match their language, era, tempo & vibe): ${recentSetTracks.join(' | ')}.` : '',
+        otherArtistsOnly && seedTitle ? `Do NOT suggest songs by the same artist as "${seedTitle}".` : '',
         aiMoodPrompt ? `DJ Mood / Direction: "${aiMoodPrompt}".` : '',
         topArtists.length ? `User's favorite artists from past choices: ${topArtists.join(', ')}.` : '',
         prof.likedTitles.length ? `Recently liked tracks: ${prof.likedTitles.slice(0, 8).join(' | ')}.` : '',
@@ -8418,8 +8473,8 @@
       if (aiProvider === 'gemini' && apiKey) {
         const gemResult = await callGeminiGenerateContent(apiKey, {
           contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { temperature: 0.85 }
-        });
+          generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
+        }, false);
         const rawOut = gemResult.text || '';
         const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
         if (jsonMatch) {
@@ -8566,16 +8621,14 @@
         if (useProvider) {
           const trackLines = queue.map((t, i) => `${i + 1}. ${cleanTrackTitleForQuery(t.title || '') || t.title || 'Track'}`).join('\n');
           const arrangePrompt = [
-            `You are an expert live DJ. Analyze all ${queue.length} tracks below so we can order them into a logical DJ set.`,
+            `You are an expert live DJ. Classify all ${queue.length} tracks for a logical DJ set.`,
             `Direction: ${userDirection.trim() || defaultDirection}`,
-            `For EACH track 1..${queue.length}, output an object with:`,
-            `- "id": 1-based track number (integer)`,
-            `- "p": set phase integer 1..4 (1=warm-up/opening, 2=build-up, 3=peak/high-energy dance, 4=cool-down/closing)`,
-            `- "e": energy level integer 1..10 (1=very calm ballad, 5=mid-tempo groove, 10=explosive peak)`,
-            `- "g": short genre/vibe tag (e.g. "lounge", "pop", "rock", "laiko", "zeibekiko", "dance", "80s")`,
-            `Rules:`,
-            `- Include EVERY id from 1 to ${queue.length} exactly once.`,
-            `- Return ONLY a raw JSON array of objects like [{"id":1,"p":1,"e":3,"g":"lounge"}]. No markdown, no extra text.`,
+            `For EACH track 1..${queue.length}, output [id, p, e, c]:`,
+            `- id: 1-based track number`,
+            `- p: phase 1..4 (1=warm-up, 2=build-up, 3=peak, 4=cool-down)`,
+            `- e: energy 1..10 (1=ballad, 5=mid-tempo, 10=peak)`,
+            `- c: genre 1..5 (1=lounge/ballad, 2=pop/dance, 3=rock/indie, 4=laiko/greek, 5=other)`,
+            `Return ONLY a raw JSON array of 4-int arrays like [[1,1,3,1],[2,3,9,2]]. Include EVERY id 1..${queue.length} once.`,
             `Tracks:`,
             trackLines
           ].join('\n');
@@ -8590,7 +8643,7 @@
                 temperature: 0.3,
                 responseMimeType: 'application/json'
               }
-            }, true);
+            }, false);
             if (!gemResult.ok) {
               console.error('Gemini AI Arrange error:', gemResult.data);
               showToast(`❌ Gemini: ${(gemResult.errorMessage || 'Error').slice(0, 90)}`);
@@ -8629,28 +8682,28 @@
             } catch (_) {}
           }
 
-          if (parsedArr && typeof parsedArr[0] === 'object' && parsedArr[0] !== null && 'id' in parsedArr[0]) {
+          const isCompactTag = parsedArr && Array.isArray(parsedArr[0]);
+          const isObjTag = parsedArr && typeof parsedArr[0] === 'object' && parsedArr[0] !== null && !Array.isArray(parsedArr[0]) && 'id' in parsedArr[0];
+
+          if (isCompactTag || isObjTag) {
             const seen = new Set();
-            const metaByIdx = new Map();
             const tagged = [];
-            for (const obj of parsedArr) {
-              const idNum = parseInt(obj.id, 10);
+            for (const item of parsedArr) {
+              const idNum = parseInt(isCompactTag ? item[0] : item.id, 10);
               if (Number.isInteger(idNum) && idNum >= 1 && idNum <= queue.length && !seen.has(idNum - 1)) {
                 const idx = idNum - 1;
                 seen.add(idx);
-                const p = Math.min(4, Math.max(1, parseInt(obj.p, 10) || 2));
-                const e = Math.min(10, Math.max(1, parseInt(obj.e, 10) || 5));
-                const g = String(obj.g || '').trim().toLowerCase();
-                const entry = { idx, p, e, g };
-                tagged.push(entry);
-                metaByIdx.set(idx, entry);
+                const p = Math.min(4, Math.max(1, parseInt(isCompactTag ? item[1] : item.p, 10) || 2));
+                const e = Math.min(10, Math.max(1, parseInt(isCompactTag ? item[2] : item.e, 10) || 5));
+                const g = isCompactTag
+                  ? String(Math.min(5, Math.max(1, parseInt(item[3], 10) || 5)))
+                  : String(item.g || '').trim().toLowerCase();
+                tagged.push({ idx, p, e, g });
               }
             }
             for (let i = 0; i < queue.length; i++) {
               if (!seen.has(i)) {
-                const entry = { idx: i, p: 2, e: 5, g: '' };
-                tagged.push(entry);
-                metaByIdx.set(i, entry);
+                tagged.push({ idx: i, p: 2, e: 5, g: '5' });
               }
             }
 
@@ -8803,15 +8856,27 @@
       return null;
     }
 
+    let similarRadioBuffer = [];
+
     async function fetchOneRadioTrack(seedTrack) {
       if (!seedTrack || !ensureYouTubeApiKey(true)) return null;
       try {
+        similarRadioBuffer = similarRadioBuffer.filter(c =>
+          c && c.uri !== seedTrack.uri && !isTrackRecentlyPlayed(c.uri, c.title)
+        );
+        if (similarRadioBuffer.length > 0) {
+          const nextCached = similarRadioBuffer.shift();
+          return buildTrackFromSearchResult(nextCached);
+        }
+
         const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 35, true);
         const fresh = candidates.filter(c => !isTrackRecentlyPlayed(c.uri, c.title));
         const pool = fresh.length > 0 ? fresh : candidates;
         if (pool.length === 0) return null;
-        const topSlice = pool.slice(0, Math.min(4, pool.length));
-        const chosen = topSlice[Math.floor(Math.random() * topSlice.length)];
+
+        const pickIdx = Math.floor(Math.random() * Math.min(3, pool.length));
+        const chosen = pool[pickIdx];
+        similarRadioBuffer = pool.filter((_, idx) => idx !== pickIdx).slice(0, 7);
         return buildTrackFromSearchResult(chosen);
       } catch (e) {
         return null;
@@ -11177,12 +11242,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.19';
+    const CURRENT_RELEASE_TAG = 'v3.01.20';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.19',
+        version: 'v3.01.20',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '✨ Έξυπνο Auto-Similar / Auto-DJ (Last.fm → AI → YouTube, με επιλογή σειράς στα Settings): όταν το Last.fm δεν βρίσκει, το AI προτείνει 8 τραγούδια με βάση τα 5 τελευταία που έπαιξαν (1 κλήση ανά ~8 τραγούδια, δωρεάν Gemini). Κρύφτηκε το ξεχωριστό κουμπί AI DJ.',
+          '⚡ Ταχύτατο & οικονομικό AI Arrange: χρήση gemini-3.5-flash-lite με συμπαγές [id, p, e, c] JSON και timeout ασφαλείας 20s.'
+        ]
+      },
+      {
+        version: 'v3.01.19',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '✨ AI Arrange: ταξινόμηση με ανάλυση Φάσης (1–4: Warm-up → Κορύφωση → Κλείσιμο), Ενέργειας (1–10) & Είδους από το gemini-3.8-flash, με ήπιο διαχωρισμό καλλιτεχνών μόνο μέσα στην ίδια φάση/ενέργεια.'
         ]
