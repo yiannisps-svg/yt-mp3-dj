@@ -2704,7 +2704,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.14)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.15)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3063,7 +3063,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.14</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.15</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3323,7 +3323,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.14';
+    const APP_VERSION = 'v3.01.15';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -8381,6 +8381,25 @@
       updateDeckCueButtons(deckId);
     }
 
+    function waitForDeckPlaybackStart(deckId, maxWaitMs = 6000) {
+      return new Promise(resolve => {
+        const d = decks[deckId];
+        if (!d || !d.track) return resolve(false);
+        if (d.playing) return resolve(true);
+        const startedAt = Date.now();
+        const poll = setInterval(() => {
+          if (!d.track) {
+            clearInterval(poll);
+            return resolve(false);
+          }
+          if (d.playing || (Date.now() - startedAt) >= maxWaitMs) {
+            clearInterval(poll);
+            return resolve(Boolean(d.playing));
+          }
+        }, 80);
+      });
+    }
+
     async function triggerAutoTransition() {
       if (isTransitioning) return;
       const fromId = (decks.B.playing && !decks.A.playing)
@@ -8415,6 +8434,14 @@
       isTransitioning = true;
       updateStickyPlayingBar();
       if (!decks[toId].playing) togglePlay(toId);
+
+      // Wait until the incoming video/track actually starts playing before fading out the active deck
+      await waitForDeckPlaybackStart(toId, 6000);
+      if (!decks[toId].track) {
+        isTransitioning = false;
+        updateStickyPlayingBar();
+        return;
+      }
 
       const targetXF = toId === 'B' ? 100 : 0;
       const startXF = crossfadeValue;
@@ -10564,12 +10591,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.14';
+    const CURRENT_RELEASE_TAG = 'v3.01.15';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.14',
+        version: 'v3.01.15',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎚️ Mix & Auto-DJ: όταν ξεκινάει η μίξη, η εφαρμογή περιμένει πρώτα να φορτώσει και να αρχίσει να παίζει το εισερχόμενο τραγούδι/βίντεο (με όριο ασφαλείας 6s) και μετά ξεκινάει το crossfade.'
+        ]
+      },
+      {
+        version: 'v3.01.14',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📌 PC Mode: Το πλαίσιο PLAYLISTS και η επικεφαλίδα «ΚΟΜΜΑΤΙΑ (...)» μένουν σταθερά στην κορυφή ενώ σκρολάρει μόνο η λίστα τραγουδιών.',
           '🔀 Κουμπί «🔀» (Τυχαία σειρά): λειτουργεί πλέον ως διακόπτης ON/OFF (φωτίζεται, διαλέγει τυχαία άπαιχτα χωρίς να αλλάζει τη σειρά της λίστας, και όταν κλείσει συνεχίζει σειριακά).',
