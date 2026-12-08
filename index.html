@@ -1619,7 +1619,8 @@
       min-height: 36px;
     }
 
-    #btn-shuffle-list.active {
+    #btn-shuffle-list.active,
+    #btn-ai-arrange.active {
       background: #7c3aed;
       color: #ffffff;
       border-color: #c4b5fd;
@@ -2642,6 +2643,9 @@
       <button class="list-picker-item" id="btn-track-toggle-played" onclick="toggleTrackPlayedFromModal()">
         <span>✓ Mark as played</span><span>✓</span>
       </button>
+      <button class="list-picker-item" id="btn-track-rename" onclick="renameTrackFromModal()">
+        <span>✏️ Μετονομασία (Alias)...</span><span>Aa</span>
+      </button>
       <button class="list-picker-item" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
         <span>📦 Μετακίνηση στη λίστα...</span><span>→</span>
       </button>
@@ -2704,7 +2708,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.15)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.16)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3063,7 +3067,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.15</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.16</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3241,6 +3245,7 @@
         <div class="header-mini-btns">
           <button id="btn-undo-list" onclick="undoLastListAction()" title="Αναίρεση τελευταίας αλλαγής (Undo)" style="display:none;">↩️ Undo</button>
           <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
+          <button id="btn-ai-arrange" onclick="toggleAiArrange()" title="AI Arrange ON/OFF (προτεινόμενη σειρά στην ίδια λίστα)">✨ AI Arrange</button>
           <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
           <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων &amp; επανέλεγχος διαθεσιμότητας YouTube">🔄 Έλεγχος</button>
           <button id="btn-clear-list" onclick="clearCurrentList()" style="display:none;">Καθαρισμός</button>
@@ -3323,7 +3328,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.15';
+    const APP_VERSION = 'v3.01.16';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4042,12 +4047,17 @@
             localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
           }
 
+          const playedKeys = new Set(queue.filter(t => t && t.played).map(t => t.uri || t.title));
           if (activePlaylistId && savedPlaylists[activePlaylistId]) {
-            queue = JSON.parse(JSON.stringify(savedPlaylists[activePlaylistId].items)).map(item => ({ ...item, played: false }));
-            localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+            const keepPlayed = isDraftPlaylist(activePlaylistId);
+            queue = JSON.parse(JSON.stringify(savedPlaylists[activePlaylistId].items)).map(item => ({
+              ...item,
+              played: (keepPlayed && Boolean(item.played)) || playedKeys.has(item.uri || item.title)
+            }));
+            localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
           } else if (!activePlaylistId && Array.isArray(cloudData.draftQueue) && queue.length === 0) {
-            queue = cloudData.draftQueue.map(item => ({ ...item, played: false }));
-            localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+            queue = cloudData.draftQueue.map(item => ({ ...item, played: Boolean(item.played) }));
+            localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
           }
 
           renderQueue();
@@ -4122,7 +4132,7 @@
           version: APP_VERSION,
           updatedAt: new Date().toISOString(),
           playlists: savedPlaylists,
-          draftQueue: getCleanQueueCopy(),
+          draftQueue: getCleanQueueCopy(true),
           history: ytHistory
         }, useKeepalive);
 
@@ -5192,6 +5202,7 @@
       const btn = document.getElementById('btn-history-toggle');
       const resetBtn = document.getElementById('btn-reset-played');
       const shufBtn = document.getElementById('btn-shuffle-list');
+      const aiArrBtn = document.getElementById('btn-ai-arrange');
       const dedupBtn = document.getElementById('btn-dedup-list');
       const clearBtn = document.getElementById('btn-clear-list');
       const activeBadge = document.getElementById('active-pl-label');
@@ -5200,6 +5211,7 @@
         btn.classList.add('active');
         resetBtn.style.display = 'none';
         if (shufBtn) shufBtn.style.display = 'none';
+        if (aiArrBtn) aiArrBtn.style.display = 'none';
         if (dedupBtn) dedupBtn.style.display = 'none';
         if (clearBtn) clearBtn.style.display = 'none';
         activeBadge.textContent = '📜 Προβολή Ιστορικού (Όλες οι πηγές)';
@@ -5208,6 +5220,7 @@
         const isRadPl = activePlaylistId === RADIO_PLAYLIST_ID;
         resetBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (shufBtn) shufBtn.style.display = isRadPl ? 'none' : 'inline-flex';
+        if (aiArrBtn) aiArrBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (dedupBtn) dedupBtn.style.display = 'inline-flex';
         refreshPlaylistUI();
       }
@@ -6058,6 +6071,74 @@
       saveQueueAndSyncPlaylist(false);
       renderQueue();
       showToast(item.played ? `✓ Παιγμένο: ${item.title}` : `↩️ Άπαιχτο: ${item.title}`);
+    }
+
+    function renameTrackFromModal() {
+      if (longPressTargetIndex === null) return;
+      const idx = longPressTargetIndex;
+      const isHist = viewingHistory;
+      closeTrackActionModal();
+
+      const srcList = isHist ? ytHistory : queue;
+      const item = srcList[idx];
+      if (!item) return;
+
+      const origHint = (item.originalTitle && item.originalTitle !== item.title)
+        ? `\n(Αρχικός τίτλος: ${item.originalTitle} — άφησε κενό για επαναφορά)`
+        : '';
+      const raw = prompt(`Νέος τίτλος / Alias για το κομμάτι:${origHint}`, item.title || '');
+      if (raw === null) return;
+
+      const trimmed = raw.trim();
+      let newTitle = trimmed;
+      let restored = false;
+
+      if (!trimmed) {
+        if (item.originalTitle) {
+          newTitle = item.originalTitle;
+          restored = true;
+        } else {
+          return;
+        }
+      }
+
+      if (newTitle === item.title) return;
+      if (!isHist && !ensureDraftIfLockedWithConfirm()) return;
+
+      const targetItem = isHist ? ytHistory[idx] : queue[idx];
+      if (!targetItem) return;
+
+      if (!isHist) pushUndoSnapshot('μετονομασία κομματιού');
+
+      if (!targetItem.originalTitle) {
+        targetItem.originalTitle = targetItem.title;
+      }
+      if (newTitle === targetItem.originalTitle) {
+        delete targetItem.originalTitle;
+        restored = true;
+      }
+      targetItem.title = newTitle;
+
+      if (isHist) {
+        localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
+        scheduleDrivePush();
+      } else {
+        saveQueueAndSyncPlaylist(true);
+      }
+
+      ['A', 'B'].forEach(deckId => {
+        const dt = decks[deckId]?.track;
+        if (dt && dt.source === targetItem.source && dt.uri === targetItem.uri) {
+          dt.title = newTitle;
+          if (targetItem.originalTitle) dt.originalTitle = targetItem.originalTitle;
+          else delete dt.originalTitle;
+          const titleEl = document.getElementById(`title-${deckId.toLowerCase()}`);
+          if (titleEl) titleEl.textContent = newTitle;
+        }
+      });
+      updateStickyPlayingBar();
+      renderQueue();
+      showToast(restored ? `↩️ Επαναφορά τίτλου: ${newTitle}` : `✏️ Μετονομάστηκε: ${newTitle}`);
     }
 
     function editQueueItemPosition(fromIdx) {
@@ -8160,6 +8241,202 @@
       return fallbackSeeds;
     }
 
+    function normalizeAiArrangeIndices(rawIndices, totalCount) {
+      const seen = new Set();
+      const ordered = [];
+      if (Array.isArray(rawIndices)) {
+        for (const val of rawIndices) {
+          const n = parseInt(val, 10);
+          if (Number.isInteger(n) && n >= 1 && n <= totalCount && !seen.has(n - 1)) {
+            seen.add(n - 1);
+            ordered.push(n - 1);
+          }
+        }
+      }
+      for (let i = 0; i < totalCount; i++) {
+        if (!seen.has(i)) ordered.push(i);
+      }
+      return ordered;
+    }
+
+    let aiArrangeOriginalKeys = null;
+
+    function getAiArrangeTrackKey(t) {
+      return `${t?.source || ''}::${t?.uri || ''}::${t?.title || ''}`;
+    }
+
+    function resetAiArrangeState() {
+      aiArrangeOriginalKeys = null;
+      const btn = document.getElementById('btn-ai-arrange');
+      if (btn) btn.classList.remove('active');
+    }
+
+    function restoreAiArrangeOrder() {
+      if (!Array.isArray(aiArrangeOriginalKeys)) {
+        resetAiArrangeState();
+        return;
+      }
+      const buckets = new Map();
+      for (const item of queue) {
+        const k = getAiArrangeTrackKey(item);
+        if (!buckets.has(k)) buckets.set(k, []);
+        buckets.get(k).push(item);
+      }
+      const restored = [];
+      for (const k of aiArrangeOriginalKeys) {
+        const list = buckets.get(k);
+        if (list && list.length > 0) {
+          restored.push(list.shift());
+        }
+      }
+      // Append any items added while AI Arrange was active
+      for (const item of queue) {
+        const k = getAiArrangeTrackKey(item);
+        const list = buckets.get(k);
+        if (list && list.length > 0 && list[0] === item) {
+          restored.push(list.shift());
+        }
+      }
+      queue = restored;
+      resetAiArrangeState();
+      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
+      renderQueue();
+      showToast('↩️ Επαναφορά αρχικής σειράς λίστας');
+    }
+
+    async function toggleAiArrange() {
+      if (viewingHistory) return;
+      if (activePlaylistId === RADIO_PLAYLIST_ID) {
+        showToast('📻 Δεν υποστηρίζεται στο Live Radio');
+        return;
+      }
+
+      if (Array.isArray(aiArrangeOriginalKeys)) {
+        restoreAiArrangeOrder();
+        return;
+      }
+
+      if (!queue || queue.length < 2) {
+        showToast('⚠️ Χρειάζονται τουλάχιστον 2 κομμάτια για AI Arrange');
+        return;
+      }
+
+      const defaultDirection = 'Ομαλή DJ ροή: warm-up → κορύφωση → χαλάρωση, αποφυγή συνεχόμενων ίδιων καλλιτεχνών';
+      const userDirection = prompt(
+        '✨ Οδηγία για το AI Arrange (άφησε όπως είναι ή γράψε τη δική σου ροή):',
+        defaultDirection
+      );
+      if (userDirection === null) return;
+
+      const btn = document.getElementById('btn-ai-arrange');
+      const prevBtnHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '⏳ AI...';
+      }
+
+      try {
+        const gemKey = getAiProviderKey('gemini');
+        const gptKey = getAiProviderKey('gpt');
+        const useProvider = (aiProvider === 'gpt' && gptKey)
+          ? 'gpt'
+          : (gemKey ? 'gemini' : (gptKey ? 'gpt' : null));
+
+        let orderedIndices = null;
+        let usedLocalFallback = false;
+
+        if (useProvider) {
+          const trackLines = queue.map((t, i) => `${i + 1}. ${cleanTrackTitleForQuery(t.title || '') || t.title || 'Track'}`).join('\n');
+          const arrangePrompt = [
+            `You are an expert live DJ. Reorder all ${queue.length} tracks below into the best DJ set order.`,
+            `Direction: ${userDirection.trim() || defaultDirection}`,
+            `Rules:`,
+            `- Include EVERY number from 1 to ${queue.length} exactly once.`,
+            `- Return ONLY a raw JSON array of integers (1-based indices), e.g. [3, 1, 5, 2, 4]. No markdown, no explanation.`,
+            `Tracks:`,
+            trackLines
+          ].join('\n');
+
+          const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
+          let rawOut = '';
+
+          if (useProvider === 'gemini') {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`;
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: arrangePrompt }] }],
+                generationConfig: { temperature: 0.6 }
+              })
+            });
+            const data = await res.json();
+            rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          } else {
+            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${activeKey}`
+              },
+              body: JSON.stringify({
+                model: 'gpt-4o-mini',
+                messages: [{ role: 'user', content: arrangePrompt }],
+                temperature: 0.6
+              })
+            });
+            const data = await res.json();
+            rawOut = data?.choices?.[0]?.message?.content || '';
+          }
+
+          const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              orderedIndices = normalizeAiArrangeIndices(parsed, queue.length);
+            }
+          }
+          if (!orderedIndices) {
+            showToast('❌ Το AI δεν επέστρεψε έγκυρη σειρά — δοκίμασε ξανά');
+            return;
+          }
+        } else {
+          usedLocalFallback = true;
+          const remaining = queue.map((t, i) => ({ idx: i, track: t }));
+          const picked = [];
+          while (remaining.length > 0) {
+            const last = picked.length > 0 ? picked[picked.length - 1].track : null;
+            let pickPos = 0;
+            if (last) {
+              const diffArtistPos = remaining.findIndex(entry => !isSameArtist(last.title || '', entry.track.title || '', entry.track.channel || ''));
+              if (diffArtistPos !== -1) pickPos = diffArtistPos;
+            }
+            picked.push(remaining.splice(pickPos, 1)[0]);
+          }
+          orderedIndices = picked.map(p => p.idx);
+        }
+
+        aiArrangeOriginalKeys = queue.map(getAiArrangeTrackKey);
+        queue = orderedIndices.map(i => queue[i]);
+        localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
+        if (btn) btn.classList.add('active');
+        renderQueue();
+
+        showToast(usedLocalFallback
+          ? '✨ AI Arrange ON (τοπική ταξινόμηση — πάτα ξανά για επαναφορά)'
+          : '✨ AI Arrange ON (πάτα ξανά για επαναφορά ή «Αποθήκευση» για μόνιμη αλλαγή)'
+        );
+      } catch (err) {
+        console.error('AI Arrange error:', err);
+        showToast('❌ Σφάλμα κατά το AI Arrange');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevBtnHtml;
+        }
+      }
+    }
+
     async function fetchAiRecommendedTracks(count = 5, seedTrack = null) {
       if (!ensureYouTubeApiKey(true)) return [];
       const queries = await askAiForTrackQueries(count, seedTrack);
@@ -9205,8 +9482,10 @@
       renderQueue();
     }
 
-    function getCleanQueueCopy() {
-      return queue.map(({ objectUrl, _timeout, played, ...rest }) => rest);
+    function getCleanQueueCopy(preservePlayed = false) {
+      return queue.map(({ objectUrl, _timeout, played, ...rest }) => (
+        preservePlayed ? { ...rest, played: Boolean(played) } : rest
+      ));
     }
 
     function isDraftPlaylist(plId = activePlaylistId) {
@@ -9260,12 +9539,12 @@
           draftSourceId: sourcePlId,
           draftSourceName: sourcePlName,
           updatedAt: new Date().toISOString(),
-          items: getCleanQueueCopy()
+          items: getCleanQueueCopy(true)
         };
         existingDraft = savedPlaylists[draftId];
       } else {
         existingDraft.name = draftName;
-        existingDraft.items = getCleanQueueCopy();
+        existingDraft.items = getCleanQueueCopy(true);
         existingDraft.updatedAt = new Date().toISOString();
       }
 
@@ -9317,7 +9596,7 @@
       activePlaylistId = newId;
       localStorage.setItem('dj_active_pl_id', activePlaylistId);
       localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
-      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
 
       refreshPlaylistUI();
       renderQueue();
@@ -9558,11 +9837,10 @@
     }
 
     function saveQueueAndSyncPlaylist(isStructuralChange = false) {
-      const cleanQueue = getCleanQueueCopy();
-      localStorage.setItem('dj_active_queue', JSON.stringify(cleanQueue));
+      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
 
       if (activePlaylistId && savedPlaylists[activePlaylistId]) {
-        savedPlaylists[activePlaylistId].items = cleanQueue;
+        savedPlaylists[activePlaylistId].items = getCleanQueueCopy(isDraftPlaylist(activePlaylistId));
         savedPlaylists[activePlaylistId].updatedAt = new Date().toISOString();
         localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
         if (!viewingHistory) refreshPlaylistUI();
@@ -10257,8 +10535,12 @@
     function updateActivePlaylist() {
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
       if (!activePl) return;
-      activePl.items = getCleanQueueCopy();
+      if (Array.isArray(aiArrangeOriginalKeys)) {
+        if (!confirm(`⚠️ Η σειρά έχει αλλαχτεί από το AI Arrange.\nΘέλεις σίγουρα να αποθηκευτεί η νέα σειρά στη λίστα «${activePl.name}»;`)) return;
+      }
+      activePl.items = getCleanQueueCopy(isDraftPlaylist(activePlaylistId));
       activePl.updatedAt = new Date().toISOString();
+      resetAiArrangeState();
       localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
       refreshPlaylistUI();
       scheduleDrivePush();
@@ -10267,6 +10549,7 @@
 
     function loadSavedPlaylist(plId) {
       if (viewingHistory) toggleHistoryView(false);
+      resetAiArrangeState();
       clearListFilter();
       activePlaylistId = plId;
       localStorage.setItem('dj_active_pl_id', activePlaylistId);
@@ -10274,10 +10557,14 @@
       if (!plId) {
         queue = [];
       } else if (savedPlaylists[plId]) {
-        queue = JSON.parse(JSON.stringify(savedPlaylists[plId].items)).map(item => ({ ...item, played: false }));
+        const keepPlayed = isDraftPlaylist(plId);
+        queue = JSON.parse(JSON.stringify(savedPlaylists[plId].items)).map(item => ({
+          ...item,
+          played: keepPlayed ? Boolean(item.played) : false
+        }));
       }
 
-      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
       renderQueue();
       refreshPlaylistUI();
       scheduleBatchValidation();
@@ -10591,12 +10878,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.15';
+    const CURRENT_RELEASE_TAG = 'v3.01.16';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.15',
+        version: 'v3.01.16',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '✓ Διατήρηση παιγμένων (played) μετά από refresh στο active queue & στις πρόχειρες λίστες (και κατά το Drive sync).',
+          '✏️ Μετονομασία / Alias τραγουδιού από το μενού ενεργειών (με διατήρηση αρχικού τίτλου & ζωντανή ενημέρωση στα Decks).',
+          '✨ Κουμπί «✨ AI Arrange» (ON/OFF διακόπτης): προτείνει DJ ροή με AI (Gemini / ChatGPT ή τοπικό fallback) στην ίδια λίστα, επαναφέρει την αρχική σειρά αν ξεπατηθεί και προειδοποιεί πριν αποθηκευτεί.'
+        ]
+      },
+      {
+        version: 'v3.01.15',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎚️ Mix & Auto-DJ: όταν ξεκινάει η μίξη, η εφαρμογή περιμένει πρώτα να φορτώσει και να αρχίσει να παίζει το εισερχόμενο τραγούδι/βίντεο (με όριο ασφαλείας 6s) και μετά ξεκινάει το crossfade.'
         ]
