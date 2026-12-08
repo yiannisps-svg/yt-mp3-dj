@@ -671,10 +671,11 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Hide Seek, Cue & Trim Controls in Live Radio Mode */
+    /* Hide Seek, Cue & Trim Controls in Live Radio Mode or when Gain Trim UI is hidden */
     .deck.live-radio-mode .seek-slider,
     .deck.live-radio-mode .cue-row,
-    .deck.live-radio-mode .trim-row {
+    .deck.live-radio-mode .trim-row,
+    body.hide-gain-trim .trim-row {
       display: none !important;
     }
 
@@ -2598,6 +2599,9 @@
       <button class="list-picker-item" id="btn-track-change-pos" onclick="changeTrackPositionFromModal()">
         <span>🔢 Αλλαγή σειράς (θέση)...</span><span>#</span>
       </button>
+      <button class="list-picker-item" id="btn-track-toggle-played" onclick="toggleTrackPlayedFromModal()">
+        <span>✓ Mark as played</span><span>✓</span>
+      </button>
       <button class="list-picker-item" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
         <span>📦 Μετακίνηση στη λίστα...</span><span>→</span>
       </button>
@@ -2660,7 +2664,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.12)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.13)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2852,8 +2856,11 @@
         <button id="btn-toggle-mp3-leveler" class="autostart-btn on" onclick="toggleMp3AutoLevelerSetting()" style="width:100%; margin-bottom:8px;">
           🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): ON
         </button>
-        <button id="btn-toggle-track-norm" class="autostart-btn on" onclick="toggleTrackGainNormSetting()" style="width:100%;">
+        <button id="btn-toggle-track-norm" class="autostart-btn on" onclick="toggleTrackGainNormSetting()" style="width:100%; margin-bottom:8px;">
           🔊 Στάνταρ Ένταση Κομματιών (85% Trim): ON
+        </button>
+        <button id="btn-toggle-gain-trim-ui" class="autostart-btn" onclick="toggleGainTrimVisibilitySetting()" style="width:100%;">
+          🎚️ Κουμπιά Gain Trim στα Decks: Απόκρυψη (OFF)
         </button>
       </div>
 
@@ -2979,11 +2986,21 @@
             <span>⚙️ Settings</span>
           </label>
         </div>
-        <div class="drive-actions-grid">
+        <div class="drive-actions-grid" style="margin-bottom:10px;">
           <button onclick="exportBackupWithFlags()">📤 Export Backup</button>
           <button onclick="triggerImportBackup()">📥 Import Backup</button>
           <input type="file" id="import-pl-picker" accept=".json,application/json" style="display:none" onchange="handleImportBackupFile(this.files[0])" />
         </div>
+        <div class="pin-status-row" style="margin-top:6px;">
+          <span style="font-size:0.84em;">Πλήθος Auto-Backups:</span>
+          <input type="number" id="backup-max-count-input" min="1" max="20" value="5" onchange="saveBackupConfigSettings()" style="max-width:78px; min-height:34px; padding:4px 8px; text-align:center;" />
+        </div>
+        <div class="pin-status-row">
+          <span style="font-size:0.84em;">Backup κάθε (αλλαγές):</span>
+          <input type="number" id="backup-every-changes-input" min="1" max="200" value="20" onchange="saveBackupConfigSettings()" style="max-width:78px; min-height:34px; padding:4px 8px; text-align:center;" />
+        </div>
+        <button class="btn-save-active" onclick="createAutoBackup('Χειροκίνητο', true)" style="width:100%; margin-bottom:8px;">💾 Λήψη Backup Τώρα</button>
+        <div id="auto-backup-list" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
       </div>
 
       </div>
@@ -3006,7 +3023,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.12</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.13</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3182,6 +3199,7 @@
       <div class="section-header">
         <span id="list-section-title">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span>
         <div class="header-mini-btns">
+          <button id="btn-undo-list" onclick="undoLastListAction()" title="Αναίρεση τελευταίας αλλαγής (Undo)" style="display:none;">↩️ Undo</button>
           <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
           <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
           <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων &amp; επανέλεγχος διαθεσιμότητας YouTube">🔄 Έλεγχος</button>
@@ -3265,7 +3283,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.12';
+    const APP_VERSION = 'v3.01.13';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5950,8 +5968,27 @@
       document.getElementById('btn-track-play-next').style.display = !isRadioItem ? 'flex' : 'none';
       const changePosBtn = document.getElementById('btn-track-change-pos');
       if (changePosBtn) changePosBtn.style.display = !viewingHistory ? 'flex' : 'none';
+      const togglePlayedBtn = document.getElementById('btn-track-toggle-played');
+      if (togglePlayedBtn) {
+        togglePlayedBtn.style.display = (!viewingHistory && !isRadioItem) ? 'flex' : 'none';
+        togglePlayedBtn.innerHTML = item.played
+          ? '<span>↩️ Αφαίρεση Παιγμένου (Unmark)</span><span>↺</span>'
+          : '<span>✓ Μαρκάρισμα ως Παιγμένο (Mark as played)</span><span>✓</span>';
+      }
       document.getElementById('btn-track-move-to-list').style.display = (viewingHistory || lockedNow) ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
+    }
+
+    function toggleTrackPlayedFromModal() {
+      if (longPressTargetIndex === null || viewingHistory) return;
+      const idx = longPressTargetIndex;
+      closeTrackActionModal();
+      const item = queue[idx];
+      if (!item || item.source === 'radio') return;
+      item.played = !item.played;
+      saveQueueAndSyncPlaylist(false);
+      renderQueue();
+      showToast(item.played ? `✓ Παιγμένο: ${item.title}` : `↩️ Άπαιχτο: ${item.title}`);
     }
 
     function editQueueItemPosition(fromIdx) {
@@ -6003,8 +6040,8 @@
 
       const [track] = queue.splice(fromIdx, 1);
       track.played = false;
-      const firstUnplayedIdx = queue.findIndex(item => !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio');
-      const targetIdx = firstUnplayedIdx === -1 ? 0 : firstUnplayedIdx;
+      const firstUnplayedIdx = findNextUnplayedQueueIndex(getAutoDjCursorIndex());
+      const targetIdx = firstUnplayedIdx === -1 ? Math.min(queue.length, Math.max(0, getAutoDjCursorIndex() + 1)) : firstUnplayedIdx;
       queue.splice(targetIdx, 0, track);
 
       recordAiTasteSignal(track, 2);
@@ -6375,6 +6412,7 @@
       refreshAiSettingsUI();
       applyScrollStripSideUI();
       applyTabletDecksSideUI();
+      renderAutoBackupListUI();
       refreshYouTubeApiKeyUI();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
@@ -7243,6 +7281,7 @@
     // --- MP3 & LIVE RADIO AUDIO EVENTS + WEB AUDIO AUTO-LEVELER ---
     let mp3AutoLevelerEnabled = localStorage.getItem('dj_mp3_auto_leveler') !== '0';
     let trackGainNormEnabled = localStorage.getItem('dj_track_gain_norm') !== '0';
+    let showGainTrimControls = localStorage.getItem('dj_show_gain_trim') === '1';
     let sharedAudioCtx = null;
     const mp3LevelerNodes = { A: null, B: null };
 
@@ -7289,6 +7328,24 @@
       } catch (e) {}
     }
 
+    function applyGainTrimVisibility() {
+      document.body.classList.toggle('hide-gain-trim', !showGainTrimControls);
+      const trimBtn = document.getElementById('btn-toggle-gain-trim-ui');
+      if (trimBtn) {
+        trimBtn.textContent = showGainTrimControls
+          ? '🎚️ Κουμπιά Gain Trim στα Decks: Εμφάνιση (ON)'
+          : '🎚️ Κουμπιά Gain Trim στα Decks: Απόκρυψη (OFF)';
+        trimBtn.classList.toggle('on', showGainTrimControls);
+      }
+    }
+
+    function toggleGainTrimVisibilitySetting() {
+      showGainTrimControls = !showGainTrimControls;
+      localStorage.setItem('dj_show_gain_trim', showGainTrimControls ? '1' : '0');
+      applyGainTrimVisibility();
+      showToast(showGainTrimControls ? '🎚️ Gain Trim: Εμφάνιση' : '🎚️ Gain Trim: Απόκρυψη');
+    }
+
     function applyAudioNormalizationSettingsUI() {
       const lvlBtn = document.getElementById('btn-toggle-mp3-leveler');
       if (lvlBtn) {
@@ -7304,6 +7361,7 @@
           : '🔊 Στάνταρ Ένταση Κομματιών (85% Trim): OFF';
         normBtn.classList.toggle('on', trackGainNormEnabled);
       }
+      applyGainTrimVisibility();
       updateDeckGainButton('A');
       updateDeckGainButton('B');
     }
@@ -8845,8 +8903,36 @@
       openListPickerForTracks(mp3Tracks, `📁 ${mp3Tracks.length} τοπικά αρχεία MP3`, 'add');
     }
 
+    function getDeckQueueIndex(deckId) {
+      const d = decks[deckId];
+      if (!d || !d.track || !Array.isArray(queue)) return -1;
+      const byRef = queue.indexOf(d.track);
+      if (byRef !== -1) return byRef;
+      const tSrc = d.track.source || 'youtube';
+      return queue.findIndex(q => q && q.uri === d.track.uri && (q.source || 'youtube') === tSrc);
+    }
+
+    function getAutoDjCursorIndex() {
+      const idxA = getDeckQueueIndex('A');
+      const idxB = getDeckQueueIndex('B');
+      if (decks.A.playing && !decks.B.playing) return Math.max(idxA, idxB);
+      if (decks.B.playing && !decks.A.playing) return Math.max(idxA, idxB);
+      return Math.max(idxA, idxB);
+    }
+
+    function findNextUnplayedQueueIndex(afterIdx = -1) {
+      const start = Math.max(0, afterIdx + 1);
+      for (let i = start; i < queue.length; i++) {
+        const item = queue[i];
+        if (item && !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio') {
+          return i;
+        }
+      }
+      return -1;
+    }
+
     function loadNextUnplayedToDeck(id, autoPlay) {
-      const nextIdx = queue.findIndex(item => !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio');
+      const nextIdx = findNextUnplayedQueueIndex(getAutoDjCursorIndex());
       if (nextIdx === -1) return false;
       queue[nextIdx].played = true;
       saveQueueAndSyncPlaylist();
@@ -8885,6 +8971,7 @@
       if (viewingHistory || listFilterQuery) return;
       if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= queue.length || toIdx >= queue.length) return;
       if (!ensureDraftIfLockedWithConfirm()) return;
+      pushUndoSnapshot('αλλαγή σειράς');
       const [moved] = queue.splice(fromIdx, 1);
       queue.splice(toIdx, 0, moved);
       saveQueueAndSyncPlaylist(true);
@@ -8910,6 +8997,7 @@
         renderQueue();
         return;
       }
+      pushUndoSnapshot(`διαγραφή «${item.title.slice(0, 22)}»`);
       queue.splice(index, 1);
       saveQueueAndSyncPlaylist(true);
       renderQueue();
@@ -8932,6 +9020,7 @@
       }
 
       if (!ensureDraftIfLockedWithConfirm()) return;
+      pushUndoSnapshot('Shuffle');
 
       for (let i = unplayedItems.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -8977,6 +9066,7 @@
         return;
       }
 
+      pushUndoSnapshot(`αφαίρεση ${removedCount} διπλών`);
       queue = uniqueList;
       saveQueueAndSyncPlaylist(true);
       renderQueue();
@@ -9011,6 +9101,7 @@
       }
       if (isPlaylistLocked()) { showToast('🔒 Η λίστα είναι κλειδωμένη — δεν επιτρέπεται καθαρισμός'); return; }
       if (!confirm('Να αδειάσει η τρέχουσα λίστα;')) return;
+      pushUndoSnapshot('καθαρισμός λίστας');
       queue = [];
       saveQueueAndSyncPlaylist(true);
       renderQueue();
@@ -9149,7 +9240,7 @@
       const emptyDeckId = !decks.A.track ? 'A' : (!decks.B.track ? 'B' : null);
       if (emptyDeckId && track.source !== 'radio') {
         const queuedCopy = { ...track, played: true };
-        const firstUnplayedIdx = queue.findIndex(item => !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio');
+        const firstUnplayedIdx = findNextUnplayedQueueIndex(getAutoDjCursorIndex());
         const targetIdx = firstUnplayedIdx === -1 ? queue.length : firstUnplayedIdx;
         queue.splice(targetIdx, 0, queuedCopy);
         saveQueueAndSyncPlaylist();
@@ -9164,7 +9255,7 @@
       }
 
       // Both decks are occupied: place right at the top of unplayed queue (next after the armed standby deck)
-      const firstUnplayedIdx = queue.findIndex(item => !item.played && item.embedStatus !== 'blocked' && item.source !== 'radio');
+      const firstUnplayedIdx = findNextUnplayedQueueIndex(getAutoDjCursorIndex());
       const targetIdx = firstUnplayedIdx === -1 ? queue.length : firstUnplayedIdx;
       queue.splice(targetIdx, 0, track);
       recordAiTasteSignal(track, 2);
@@ -9209,6 +9300,165 @@
       }, 450);
     }
 
+    // --- UNDO & PARAMETRIC AUTO-BACKUP ---
+    const undoStack = [];
+    const MAX_UNDO_STEPS = 10;
+    const AUTO_BACKUP_STORAGE_KEY = 'dj_auto_backups';
+    let backupMaxCount = Math.max(1, Math.min(20, parseInt(localStorage.getItem('dj_backup_max_count') || '5', 10) || 5));
+    let backupEveryChanges = Math.max(1, Math.min(200, parseInt(localStorage.getItem('dj_backup_every_changes') || '20', 10) || 20));
+    let backupChangeCounter = parseInt(localStorage.getItem('dj_backup_change_counter') || '0', 10) || 0;
+
+    function refreshUndoButtonUI() {
+      const btn = document.getElementById('btn-undo-list');
+      if (!btn) return;
+      btn.style.display = (!viewingHistory && undoStack.length > 0) ? 'inline-flex' : 'none';
+    }
+
+    function pushUndoSnapshot(label = 'αλλαγή') {
+      try {
+        undoStack.push({
+          label,
+          savedPlaylistsJson: JSON.stringify(savedPlaylists),
+          activePlaylistId,
+          queueJson: JSON.stringify(queue.map(({ objectUrl, _timeout, ...rest }) => rest))
+        });
+        if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+        refreshUndoButtonUI();
+      } catch (e) {}
+    }
+
+    function undoLastListAction() {
+      if (undoStack.length === 0) return;
+      const snap = undoStack.pop();
+      try {
+        savedPlaylists = normalizePlaylistsMap(JSON.parse(snap.savedPlaylistsJson));
+        activePlaylistId = snap.activePlaylistId || '';
+        queue = JSON.parse(snap.queueJson) || [];
+        localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+        localStorage.setItem('dj_active_pl_id', activePlaylistId);
+        localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+        if (viewingHistory) toggleHistoryView(false);
+        refreshPlaylistUI();
+        renderQueue();
+        scheduleDrivePush();
+        refreshUndoButtonUI();
+        showToast(`↩️ Αναίρεση: ${snap.label}`);
+      } catch (e) {
+        showToast('❌ Αποτυχία αναίρεσης');
+      }
+    }
+
+    function getStoredAutoBackups() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(AUTO_BACKUP_STORAGE_KEY) || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveStoredAutoBackups(list) {
+      let arr = list.slice(0, backupMaxCount);
+      while (arr.length > 0) {
+        try {
+          localStorage.setItem(AUTO_BACKUP_STORAGE_KEY, JSON.stringify(arr));
+          return;
+        } catch (e) {
+          arr.pop();
+        }
+      }
+    }
+
+    function createAutoBackup(reason = 'Αυτόματο', notify = false) {
+      if (Object.keys(savedPlaylists).length === 0 && queue.length === 0) return;
+      const list = getStoredAutoBackups();
+      const entry = {
+        id: Date.now(),
+        time: new Date().toISOString(),
+        reason,
+        plCount: Object.keys(savedPlaylists).length,
+        qLen: queue.length,
+        data: {
+          savedPlaylists: JSON.parse(JSON.stringify(savedPlaylists)),
+          activePlaylistId,
+          queue: getCleanQueueCopy()
+        }
+      };
+      list.unshift(entry);
+      saveStoredAutoBackups(list);
+      renderAutoBackupListUI();
+      if (notify) showToast(`💾 Αποθηκεύτηκε Backup (${reason})`);
+    }
+
+    function saveBackupConfigSettings() {
+      const maxEl = document.getElementById('backup-max-count-input');
+      const everyEl = document.getElementById('backup-every-changes-input');
+      if (maxEl) {
+        backupMaxCount = Math.max(1, Math.min(20, parseInt(maxEl.value || '5', 10) || 5));
+        maxEl.value = backupMaxCount;
+        localStorage.setItem('dj_backup_max_count', String(backupMaxCount));
+        saveStoredAutoBackups(getStoredAutoBackups());
+      }
+      if (everyEl) {
+        backupEveryChanges = Math.max(1, Math.min(200, parseInt(everyEl.value || '20', 10) || 20));
+        everyEl.value = backupEveryChanges;
+        localStorage.setItem('dj_backup_every_changes', String(backupEveryChanges));
+      }
+      renderAutoBackupListUI();
+      showToast(`💾 Backup: ${backupMaxCount} αντίγραφα, κάθε ${backupEveryChanges} αλλαγές`);
+    }
+
+    function renderAutoBackupListUI() {
+      const maxEl = document.getElementById('backup-max-count-input');
+      const everyEl = document.getElementById('backup-every-changes-input');
+      if (maxEl) maxEl.value = backupMaxCount;
+      if (everyEl) everyEl.value = backupEveryChanges;
+
+      const wrap = document.getElementById('auto-backup-list');
+      if (!wrap) return;
+      const list = getStoredAutoBackups();
+      if (list.length === 0) {
+        wrap.innerHTML = '<div style="font-size:0.78em; color:var(--text-muted); text-align:center; padding:6px;">Δεν υπάρχουν ακόμα auto-backups.</div>';
+        return;
+      }
+      wrap.innerHTML = '';
+      list.forEach(b => {
+        const dt = new Date(b.time);
+        const timeStr = isNaN(dt.getTime()) ? '' : dt.toLocaleString('el-GR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:6px; background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:6px 8px; font-size:0.78em;';
+        row.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:800; color:#e4e4e7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${timeStr} • ${b.reason}</div>
+            <div style="color:var(--text-muted); font-size:0.9em;">${b.plCount} λίστες • ${b.qLen} κομμάτια</div>
+          </div>
+          <button onclick="restoreAutoBackup(${b.id})" style="min-height:30px; padding:4px 8px; font-size:0.88em; flex-shrink:0;">⏪ Επαναφορά</button>
+        `;
+        wrap.appendChild(row);
+      });
+    }
+
+    function restoreAutoBackup(backupId) {
+      const list = getStoredAutoBackups();
+      const target = list.find(b => b.id === backupId);
+      if (!target || !target.data) return;
+      if (!confirm(`Να γίνει επαναφορά από το backup (${target.reason});`)) return;
+
+      pushUndoSnapshot('πριν από επαναφορά Backup');
+      savedPlaylists = normalizePlaylistsMap(target.data.savedPlaylists || {});
+      activePlaylistId = target.data.activePlaylistId || '';
+      queue = (target.data.queue || []).map(i => ({ ...i, played: false }));
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      localStorage.setItem('dj_active_pl_id', activePlaylistId);
+      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+      if (viewingHistory) toggleHistoryView(false);
+      refreshPlaylistUI();
+      renderQueue();
+      scheduleBatchValidation();
+      scheduleDrivePush();
+      showToast(`⏪ Επαναφέρθηκε το Backup (${target.reason})`);
+    }
+
     function saveQueueAndSyncPlaylist(isStructuralChange = false) {
       const cleanQueue = getCleanQueueCopy();
       localStorage.setItem('dj_active_queue', JSON.stringify(cleanQueue));
@@ -9218,6 +9468,14 @@
         savedPlaylists[activePlaylistId].updatedAt = new Date().toISOString();
         localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
         if (!viewingHistory) refreshPlaylistUI();
+      }
+      if (isStructuralChange) {
+        backupChangeCounter++;
+        if (backupChangeCounter >= backupEveryChanges) {
+          backupChangeCounter = 0;
+          createAutoBackup(`Κάθε ${backupEveryChanges} αλλαγές`);
+        }
+        localStorage.setItem('dj_backup_change_counter', String(backupChangeCounter));
       }
       scheduleDrivePush();
     }
@@ -10234,12 +10492,23 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.12';
+    const CURRENT_RELEASE_TAG = 'v3.01.13';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.12',
+        version: 'v3.01.13',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🤖 Auto-DJ & Play Next: όταν παίζει ένα τραγούδι στη μέση της λίστας, συνεχίζουν από εκεί και κάτω (δεν γυρίζουν πίσω στο #1 ακόμα κι αν υπάρχουν άπαιχτα πριν από αυτό).',
+          '🎚️ Ρύθμιση Εμφάνισης / Απόκρυψης για τα κουμπιά Gain Trim στα Decks (κρυφό by default για εξοικονόμηση χώρου).',
+          '✓ Επιλογή «Mark as played / Unmark» στο μενού δεξιού κλικ / long-press.',
+          '↩️ Κουμπί Undo στη λίστα + παραμετρικό Auto-Backup (στην εκκίνηση, κάθε Χ αλλαγές, ρυθμιζόμενο πλήθος αντιγράφων & επαναφορά από τα Settings).'
+        ]
+      },
+      {
+        version: 'v3.01.12',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔢 Αλλαγή σειράς παιξίματος με αριθμό: πάτημα πάνω στο νούμερο θέσης στη λίστα ή επιλογή «🔢 Αλλαγή σειράς (θέση)...» στο δεξί κλικ / long-press.',
           '🎚️ Αυτόματη εξισορρόπηση έντασης MP3 (Web Audio Compressor/Limiter) με διακόπτη στα Settings, ώστε σιγανά και δυνατά MP3 να παίζουν πιο ομοιόμορφα.',
@@ -10828,6 +11097,7 @@
       if (partyTopicId) startPartyPollingLoop();
       checkIncomingSharedPlaylistOnLoad();
       restoreDriveSessionOnLoad();
+      createAutoBackup('Εκκίνηση');
       scheduleBatchValidation();
       setTimeout(updateTouchScrollThumb, 120);
     }
