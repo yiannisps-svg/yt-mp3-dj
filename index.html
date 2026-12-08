@@ -1847,6 +1847,14 @@
         padding: 5px 8px;
         white-space: nowrap;
       }
+
+      .q-actions .deck-btn-full {
+        display: none;
+      }
+
+      .q-actions .deck-btn-short {
+        display: inline;
+      }
     }
 
     .queue-list {
@@ -2038,6 +2046,18 @@
       color: #a7f3d0;
     }
 
+    .q-cum-dur {
+      font-size: 0.68em;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #27272a;
+      color: #d4d4d8;
+      border: 1px solid #3f3f46;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
     .q-status-ok {
       font-size: 0.68em;
       font-weight: 800;
@@ -2103,6 +2123,10 @@
       white-space: nowrap;
       border-color: var(--accent-drive);
       color: #bae6fd;
+    }
+
+    .q-actions .deck-btn-short {
+      display: none;
     }
 
     .queue-list.hide-item-actions .q-actions {
@@ -2621,7 +2645,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.08)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.09)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2961,7 +2985,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.08</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.09</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3210,7 +3234,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.08';
+    const APP_VERSION = 'v3.01.09';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5115,6 +5139,15 @@
       return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
     }
 
+    function parseIsoDurationToSeconds(iso) {
+      if (!iso) return 0;
+      const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (!m) return 0;
+      return (parseInt(m[1] || '0', 10) * 3600)
+        + (parseInt(m[2] || '0', 10) * 60)
+        + parseInt(m[3] || '0', 10);
+    }
+
     function cleanTrackTitleForQuery(rawTitle) {
       if (!rawTitle) return '';
       return rawTitle
@@ -5813,6 +5846,7 @@
         title: res.title,
         cueIn: 0,
         cueOut: 0,
+        durationSec: res.durationSec || 0,
         embedStatus: res.embeddable ? 'ok' : 'blocked',
         played: false
       };
@@ -6953,14 +6987,18 @@
         return;
       }
 
-      const pending = [
+      const pendingStatus = [
         ...queue.filter(i => i.source === 'youtube' && (!i.embedStatus || i.embedStatus === 'checking')),
         ...ytHistory.filter(i => i.source === 'youtube' && (!i.embedStatus || i.embedStatus === 'checking'))
       ];
-      if (pending.length === 0) return;
+      const pendingDurationOnly = queue.filter(
+        i => i.source === 'youtube' && i.embedStatus && i.embedStatus !== 'checking' && !i.durationSec && !i.durationChecked
+      );
+      const pendingAll = [...new Set([...pendingStatus, ...pendingDurationOnly])];
+      if (pendingAll.length === 0) return;
 
       if (getAvailableYouTubeApiKeys().length === 0) {
-        pending.forEach(item => { item.embedStatus = 'ok'; });
+        pendingStatus.forEach(item => { item.embedStatus = 'ok'; });
         localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
         saveQueueAndSyncPlaylist(false);
         renderQueue();
@@ -6969,26 +7007,35 @@
 
       isValidatingYouTube = true;
       try {
-        const allUniqueIds = [...new Set(pending.map(i => i.uri).filter(Boolean))];
+        const allUniqueIds = [...new Set(pendingAll.map(i => i.uri).filter(Boolean))];
         const statusMap = {};
+        const durationMap = {};
 
         for (let offset = 0; offset < allUniqueIds.length; offset += 50) {
           const chunk = allUniqueIds.slice(offset, offset + 50);
           if (chunk.length === 0) continue;
           try {
             const data = await fetchYouTubeApiWithFailover(
-              key => `https://www.googleapis.com/youtube/v3/videos?part=status&id=${chunk.join(',')}&key=${encodeURIComponent(key)}`
+              key => `https://www.googleapis.com/youtube/v3/videos?part=status,contentDetails&id=${chunk.join(',')}&key=${encodeURIComponent(key)}`
             );
             (data.items || []).forEach(v => {
               statusMap[v.id] = (v.status && v.status.embeddable === false) ? 'blocked' : 'ok';
+              const dur = parseIsoDurationToSeconds(v.contentDetails && v.contentDetails.duration);
+              if (dur > 0) durationMap[v.id] = dur;
             });
           } catch (e) {
             // Keep results from any successful batches; unreturned/failed items safely default to 'ok'
           }
         }
 
-        pending.forEach(item => {
+        pendingStatus.forEach(item => {
           item.embedStatus = statusMap[item.uri] || 'ok';
+        });
+        pendingAll.forEach(item => {
+          if (durationMap[item.uri] > 0) {
+            item.durationSec = durationMap[item.uri];
+          }
+          item.durationChecked = true;
         });
 
         localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
@@ -9103,17 +9150,45 @@
           return item.title && item.title.toLowerCase().includes(listFilterQuery);
         });
 
-      const nonRadioCount = filteredEntries.filter(({ item }) => item.source !== 'radio').length;
-      const unplayedMusicCount = filteredEntries.filter(({ item }) => item.source !== 'radio' && !item.played).length;
-      const formatEstDur = (cnt) => {
-        const totalMin = Math.round(cnt * 3.6);
-        if (totalMin <= 0) return '';
-        const h = Math.floor(totalMin / 60);
-        const m = totalMin % 60;
-        return h > 0 ? ` • ~${h}ω ${m}λ` : ` • ~${m}λ`;
+      const getItemEffDur = (item) => {
+        if (!item || item.source === 'radio' || item.embedStatus === 'blocked') return { sec: 0, est: false };
+        const cueIn = Math.max(0, Number(item.cueIn) || 0);
+        const cueOut = Math.max(0, Number(item.cueOut) || 0);
+        if (cueOut > cueIn) return { sec: cueOut - cueIn, est: false };
+        if (item.durationSec && item.durationSec > 0) return { sec: Math.max(0, item.durationSec - cueIn), est: false };
+        return { sec: 216, est: true };
       };
-      const estDurationTag = (!isRadioPlaylist && nonRadioCount > 0)
-        ? formatEstDur(!viewingHistory && unplayedMusicCount < nonRadioCount ? unplayedMusicCount : nonRadioCount)
+      const formatCumDur = (totalSec, hasEst) => {
+        const s = Math.max(0, Math.round(totalSec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const remS = s % 60;
+        const p = hasEst ? '~' : '';
+        if (h > 0) return `${p}${h}ω ${String(m).padStart(2, '0')}λ`;
+        return `${p}${String(m).padStart(2, '0')}:${String(remS).padStart(2, '0')}`;
+      };
+
+      const cumDurationByIdx = [];
+      let runningSec = 0;
+      let runningHasEst = false;
+      let unplayedSec = 0;
+      let unplayedHasEst = false;
+      activeData.forEach((it, i) => {
+        const d = getItemEffDur(it);
+        if (d.sec > 0) {
+          runningSec += d.sec;
+          if (d.est) runningHasEst = true;
+          if (!it.played) {
+            unplayedSec += d.sec;
+            if (d.est) unplayedHasEst = true;
+          }
+        }
+        cumDurationByIdx[i] = !it.played ? { sec: unplayedSec, est: unplayedHasEst } : null;
+      });
+
+      const nonRadioCount = filteredEntries.filter(({ item }) => item.source !== 'radio').length;
+      const estDurationTag = (!isRadioPlaylist && !viewingHistory && nonRadioCount > 0 && runningSec > 0)
+        ? ` • ${formatCumDur(unplayedSec > 0 && unplayedSec < runningSec ? unplayedSec : runningSec, unplayedSec > 0 && unplayedSec < runningSec ? unplayedHasEst : runningHasEst)}`
         : '';
 
       const countDisplay = listFilterQuery
@@ -9170,6 +9245,10 @@
         const cueBadge = (!isRadio && (item.cueIn > 0 || item.cueOut > 0))
           ? `<span class="q-cue-tag">✂️ ${item.cueIn > 0 ? formatTime(item.cueIn) : '00:00'}→${item.cueOut > 0 ? formatTime(item.cueOut) : 'End'}</span>`
           : '';
+        const cumInfo = cumDurationByIdx[idx];
+        const cumDurBadge = (!viewingHistory && !isRadio && !isBlocked && !item.played && cumInfo && cumInfo.sec > 0)
+          ? `<span class="q-cum-dur" title="Προοδευτική διάρκεια από τα άπαιχτα κομμάτια">⏱ ${formatCumDur(cumInfo.sec, cumInfo.est)}</span>`
+          : '';
         const playedBadge = (!viewingHistory && !isRadio && item.played) ? '<span class="q-status-played">✓</span>' : '';
         const safeTitle = item.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
@@ -9197,6 +9276,7 @@
                 ${sourceTagHtml}
                 ${statusBadge}
                 ${cueBadge}
+                ${cumDurBadge}
                 ${playedBadge}
               </div>
               <span class="q-title">${item.title}</span>
@@ -9207,8 +9287,8 @@
             ${similarBtnHtml}
             ${isBlocked
               ? `<button class="btn-find" onclick="openYouTubeSearch('${safeTitle}')">🔎 Βρες άλλο</button>`
-              : `<button class="btn-deck-a" onclick="loadSpecificToDeck(${idx}, 'A')">→ Deck A</button>
-                 <button class="btn-deck-b" onclick="loadSpecificToDeck(${idx}, 'B')">→ Deck B</button>
+              : `<button class="btn-deck-a" onclick="loadSpecificToDeck(${idx}, 'A')"><span class="deck-btn-full">→ Deck A</span><span class="deck-btn-short">A</span></button>
+                 <button class="btn-deck-b" onclick="loadSpecificToDeck(${idx}, 'B')"><span class="deck-btn-full">→ Deck B</span><span class="deck-btn-short">B</span></button>
                  ${playNextBtnHtml}`
             }
             ${isLockedList ? '' : `<button class="btn-del" onclick="removeFromQueue(${idx})">✕</button>`}
@@ -9893,12 +9973,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.08';
+    const CURRENT_RELEASE_TAG = 'v3.01.09';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.08',
+        version: 'v3.01.09',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '⏱️ Προοδευτική διάρκεια (⏱) δίπλα σε κάθε άπαιχτο τραγούδι της λίστας, με αυτόματη άντληση ακριβούς διάρκειας YouTube και υπολογισμό Cue In / Out.',
+          '📱 Πιο συμπαγή κουμπιά «A» και «B» στη λίστα για κινητό (χωρίς τη λέξη Deck).'
+        ]
+      },
+      {
+        version: 'v3.01.08',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🧹 Αφαιρέθηκε το κουμπί «Καθαρισμός» από τις κανονικές λίστες (παραμένει μόνο στα «🎉 Αιτήματα Πάρτι») για αποφυγή τυχαίας διαγραφής κομματιών.',
           '▶ Ένδειξη «Τώρα Παίζει» στη λίστα & στο History: το κομμάτι που παίζει φωτίζεται στο χρώμα του Deck και το κουμπί «→ Deck A» / «→ Deck B» αναβοσβήνει ανάλογα.',
