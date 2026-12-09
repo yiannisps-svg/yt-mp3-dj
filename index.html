@@ -1682,20 +1682,24 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       margin: 14px 0 8px 0;
       font-weight: 800;
-      gap: 8px;
+      gap: 6px;
     }
 
     .header-mini-btns {
       display: flex;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-left: auto;
+      max-width: 100%;
     }
 
     .header-mini-btns button {
-      padding: 6px 10px;
-      font-size: 0.8em;
-      min-height: 36px;
+      padding: 5px 8px;
+      font-size: 0.78em;
+      min-height: 34px;
     }
 
     #btn-shuffle-list.active,
@@ -1904,7 +1908,7 @@
       }
 
       .q-top-row {
-        align-items: center;
+        align-items: flex-start;
         gap: 6px;
       }
 
@@ -1915,22 +1919,26 @@
 
       .q-info {
         display: flex;
-        align-items: center;
-        gap: 6px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
         min-width: 0;
+        flex: 1;
       }
 
       .q-badges {
-        flex-shrink: 0;
-        gap: 3px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
       }
 
       .q-title {
         margin-top: 0;
-        font-size: 0.88em;
-        line-height: 1.22;
+        font-size: 0.9em;
+        line-height: 1.25;
         -webkit-line-clamp: 2;
-        flex: 1;
+        width: 100%;
         min-width: 0;
       }
 
@@ -2813,7 +2821,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.22)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.23)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3189,7 +3197,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.22</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.23</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3351,6 +3359,7 @@
         </div>
         <div class="playlist-btns">
           <button class="btn-save-active" id="btn-update-pl" onclick="updateActivePlaylist()" style="display:none;">💾 Save</button>
+          <button id="btn-save-as-pl" onclick="saveQueueAsNewPlaylist()" title="Αποθήκευση της τρέχουσας λίστας ως νέα μόνιμη λίστα">💾 Save As</button>
           <button class="btn-convert-draft" id="btn-convert-draft-pl" onclick="convertDraftToPermanentPlaylist()" style="display:none;" title="Αποθήκευση της πρόχειρης λίστας ως κανονική μόνιμη λίστα">📌 Σε Κανονική</button>
           <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
           <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
@@ -3451,7 +3460,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.22';
+    const APP_VERSION = 'v3.01.23';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -11226,6 +11235,65 @@
       showToast(`✅ Δημιουργήθηκε νέα κενή λίστα: "${cleanName}"`);
     }
 
+    function saveQueueAsNewPlaylist() {
+      if (viewingHistory) toggleHistoryView(false);
+      if (activePlaylistId === RADIO_PLAYLIST_ID) {
+        showToast('📻 Δεν υποστηρίζεται στο Live Radio');
+        return;
+      }
+
+      const rawBase = (activePlaylistId && savedPlaylists[activePlaylistId]?.name)
+        ? savedPlaylists[activePlaylistId].name
+            .replace(/^Πρόχειρη λίστα Από\s+/i, '')
+            .replace(/^✨ AI:\s*/i, '')
+            .replace(/\s+\d+$/, '')
+            .trim()
+        : 'Νέα Λίστα';
+      const baseName = rawBase || 'Νέα Λίστα';
+
+      const existingNames = new Set(
+        Object.values(savedPlaylists)
+          .filter(p => p && p.name)
+          .map(p => p.name.trim().toLowerCase())
+      );
+      let num = 1;
+      let suggestedName = `${baseName} ${num}`;
+      while (existingNames.has(suggestedName.toLowerCase())) {
+        num++;
+        suggestedName = `${baseName} ${num}`;
+      }
+
+      const inputName = prompt('Όνομα νέας λίστας (Save As):', suggestedName);
+      if (!inputName || !inputName.trim()) return;
+      const cleanName = inputName.trim();
+
+      if (existingNames.has(cleanName.toLowerCase())) {
+        showToast(`⚠️ Υπάρχει ήδη λίστα με όνομα «${cleanName}»`);
+        return;
+      }
+
+      clearListFilter();
+      resetAiArrangeState();
+
+      const id = generatePlaylistId();
+      savedPlaylists[id] = {
+        id,
+        name: cleanName,
+        updatedAt: new Date().toISOString(),
+        items: getCleanQueueCopy(false)
+      };
+      activePlaylistId = id;
+
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      localStorage.setItem('dj_active_pl_id', activePlaylistId);
+      localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
+
+      renderQueue();
+      refreshPlaylistUI();
+      scheduleDrivePush();
+      showToast(`💾 Αποθηκεύτηκε ως νέα λίστα: "${cleanName}"`);
+    }
+
     function renameActivePlaylist() {
       if (activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID) return;
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
@@ -11586,12 +11654,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.22';
+    const CURRENT_RELEASE_TAG = 'v3.01.23';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.22',
+        version: 'v3.01.23',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📐 Κουμπιά πάνω από τη λίστα (PC Mode): τυλίγονται καθαρά μέσα στο πλαίσιο χωρίς να ξεχειλίζουν δεξιά.',
+          '💾 Κουμπί «💾 Save As» στις λίστες: σώζει αντίγραφο της τρέχουσας λίστας με προσυμπληρωμένο όνομα (Όνομα 1, 2, ...) και έλεγχο διπλού ονόματος.',
+          '📱 Mobile κάρτα κομματιού: 1η γραμμή εικονίδια + Cue + διάρκεια, 2η γραμμή ολόκληρη η περιγραφή/τίτλος πάνω από τα κουμπιά.'
+        ]
+      },
+      {
+        version: 'v3.01.22',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎨 Ουδέτερο στυλ στα κουμπιά Share & Drive MP3 (ίδιο σκούρο φόντο με τα υπόλοιπα κουμπιά).',
           '🇬🇷 Last.fm Greeklish Fallback: μετατρέπει αυτόματα ελληνικούς τίτλους σε greeklish όταν η ελληνική αναζήτηση επιστρέφει 0.',
