@@ -2725,6 +2725,9 @@
       <button class="list-picker-item" id="btn-track-rename" onclick="renameTrackFromModal()">
         <span>✏️ Μετονομασία (Alias)...</span><span>Aa</span>
       </button>
+      <button class="list-picker-item" id="btn-track-alt-version" onclick="findTrackAlternativeVersionFromModal()">
+        <span>🔁 Άλλη εκδοχή (Δημοφιλή πρώτα)...</span><span>🎬</span>
+      </button>
       <button class="list-picker-item" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
         <span>📦 Μετακίνηση στη λίστα...</span><span>→</span>
       </button>
@@ -2732,6 +2735,29 @@
         <span>📋 Αντιγραφή στη λίστα...</span><span>→</span>
       </button>
       <button onclick="closeTrackActionModal()" style="width:100%; margin-top:6px;">Άκυρο</button>
+    </div>
+  </div>
+
+  <!-- Bulk Alias / Title Cleanup Modal -->
+  <div class="modal-backdrop" id="alias-bulk-modal" onclick="if(event.target===this) closeBulkAliasModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>🏷️ Καθαρισμός / Alias Τίτλων Λίστας</span>
+        <button onclick="closeBulkAliasModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div style="font-size:0.84em; color:var(--text-muted); margin-bottom:12px;">
+        Ο αρχικός τίτλος κάθε κομματιού διατηρείται πάντα στο <code>originalTitle</code> και υποστηρίζεται Undo.
+      </div>
+      <button class="list-picker-item btn-save-active" onclick="applyBulkQuickAlias()">
+        <span>🧹 Γρήγορο Καθάρισμα (0 tokens)</span><span>⚡</span>
+      </button>
+      <button class="list-picker-item" id="btn-bulk-ai-alias" onclick="applyBulkAiAlias()">
+        <span>✨ Έξυπνο AI Alias (για δύσκολους τίτλους)</span><span>🤖</span>
+      </button>
+      <button class="list-picker-item" onclick="restoreBulkOriginalTitles()">
+        <span>↩️ Επαναφορά αρχικών τίτλων</span><span>↺</span>
+      </button>
+      <button onclick="closeBulkAliasModal()" style="width:100%; margin-top:6px;">Άκυρο</button>
     </div>
   </div>
 
@@ -2787,7 +2813,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.21)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.22)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3163,7 +3189,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.21</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.22</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3328,7 +3354,7 @@
           <button class="btn-convert-draft" id="btn-convert-draft-pl" onclick="convertDraftToPermanentPlaylist()" style="display:none;" title="Αποθήκευση της πρόχειρης λίστας ως κανονική μόνιμη λίστα">📌 Σε Κανονική</button>
           <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
           <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
-          <button class="btn-drive" id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
+          <button id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
           <button onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
           <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
           <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
@@ -3343,6 +3369,7 @@
           <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
           <button id="btn-ai-arrange" onclick="toggleAiArrange()" title="AI Arrange ON/OFF (προτεινόμενη σειρά στην ίδια λίστα)">✨ AI Arrange</button>
           <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
+          <button id="btn-alias-list" onclick="openBulkAliasModal()" title="Μαζικός καθαρισμός / Alias τίτλων">🏷️ Alias</button>
           <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων &amp; επανέλεγχος διαθεσιμότητας YouTube">🔄 Έλεγχος</button>
           <button id="btn-clear-list" onclick="clearCurrentList()" style="display:none;">Καθαρισμός</button>
         </div>
@@ -3393,7 +3420,7 @@
             <button onclick="smartPaste()">📋 Paste</button>
             <button onclick="toggleBulkBox()">📥 Μαζικά</button>
             <button onclick="document.getElementById('mp3-picker').click()">📁 + MP3</button>
-            <button class="btn-drive" onclick="openDriveBrowser()">☁️ Drive MP3</button>
+            <button onclick="openDriveBrowser()">☁️ Drive MP3</button>
             <input type="file" id="mp3-picker" accept="audio/*" multiple style="display:none" onchange="handleMP3Files(this.files)" />
           </div>
 
@@ -3424,7 +3451,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.21';
+    const APP_VERSION = 'v3.01.22';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5167,6 +5194,7 @@
     }
 
     function executeInAppSearch() {
+      pendingAltReplaceTarget = null;
       if (currentSearchMode === 'radio') {
         searchRadioStationsInApp();
       } else {
@@ -5303,6 +5331,7 @@
       const shufBtn = document.getElementById('btn-shuffle-list');
       const aiArrBtn = document.getElementById('btn-ai-arrange');
       const dedupBtn = document.getElementById('btn-dedup-list');
+      const aliasBtn = document.getElementById('btn-alias-list');
       const clearBtn = document.getElementById('btn-clear-list');
       const activeBadge = document.getElementById('active-pl-label');
 
@@ -5312,6 +5341,7 @@
         if (shufBtn) shufBtn.style.display = 'none';
         if (aiArrBtn) aiArrBtn.style.display = 'none';
         if (dedupBtn) dedupBtn.style.display = 'none';
+        if (aliasBtn) aliasBtn.style.display = 'none';
         if (clearBtn) clearBtn.style.display = 'none';
         activeBadge.textContent = '📜 Προβολή Ιστορικού (Όλες οι πηγές)';
       } else {
@@ -5321,6 +5351,7 @@
         if (shufBtn) shufBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (aiArrBtn) aiArrBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (dedupBtn) dedupBtn.style.display = 'inline-flex';
+        if (aliasBtn) aliasBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         refreshPlaylistUI();
       }
       renderQueue();
@@ -5580,6 +5611,27 @@
 
     let lastSimilarSourceBadge = '';
 
+    function greekToGreeklish(str) {
+      if (!str) return '';
+      const normalized = String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const digraphs = [
+        [/ου/gi, 'ou'], [/αι/gi, 'ai'], [/ει/gi, 'ei'], [/οι/gi, 'oi'],
+        [/υι/gi, 'yi'], [/αυ/gi, 'av'], [/ευ/gi, 'ev'], [/ηυ/gi, 'iv'],
+        [/μπ/gi, 'mp'], [/ντ/gi, 'nt'], [/γκ/gi, 'gk'], [/γγ/gi, 'ng'],
+        [/τσ/gi, 'ts'], [/τζ/gi, 'tz'], [/θ/gi, 'th'], [/χ/gi, 'ch'], [/ψ/gi, 'ps']
+      ];
+      let out = normalized;
+      for (const [re, rep] of digraphs) out = out.replace(re, rep);
+      const map = {
+        α:'a', β:'v', γ:'g', δ:'d', ε:'e', ζ:'z', η:'i', ι:'i', κ:'k', λ:'l',
+        μ:'m', ν:'n', ξ:'x', ο:'o', π:'p', ρ:'r', σ:'s', ς:'s', τ:'t', υ:'y',
+        φ:'f', ω:'o',
+        Α:'A', Β:'V', Γ:'G', Δ:'D', Ε:'E', Ζ:'Z', Η:'I', Ι:'I', Κ:'K', Λ:'L',
+        Μ:'M', Ν:'N', Ξ:'X', Ο:'O', Π:'P', Ρ:'R', Σ:'S', Τ:'T', Υ:'Y', Φ:'F', Ω:'O'
+      };
+      return out.replace(/[Α-Ωα-ωά-ώ]/g, ch => map[ch] || ch);
+    }
+
     async function resolveCanonicalLastFmTrack(seedTitle, lfmKey) {
       const cleaned = cleanTrackTitleForQuery(seedTitle)
         .replace(/official|video|audio|lyrics|release|full|hd|4k|hq|visualizer|clip/gi, ' ')
@@ -5589,21 +5641,34 @@
       let artistGuess = parts.length >= 2 ? parts[0].trim() : '';
       let trackGuess = parts.length >= 2 ? parts.slice(1).join(' ').trim() : cleaned;
 
-      // Use Last.fm track.search to resolve canonical artist & track (handles Greeklish, reversed order, etc.)
-      try {
-        const q = encodeURIComponent(cleaned);
-        const sUrl = `https://ws.audioscrobbler.com/2.0/?method=track.search&track=${q}&limit=3&api_key=${encodeURIComponent(lfmKey)}&format=json`;
-        const sRes = await fetch(sUrl);
-        const sData = await sRes.json();
-        const matches = sData?.results?.trackmatches?.track || [];
-        if (matches.length > 0 && matches[0].artist && matches[0].name) {
-          return {
-            artist: matches[0].artist.trim(),
-            track: matches[0].name.trim(),
-            rawArtist: artistGuess || matches[0].artist.trim()
-          };
+      const trySearch = async (queryText) => {
+        try {
+          const q = encodeURIComponent(queryText);
+          const sUrl = `https://ws.audioscrobbler.com/2.0/?method=track.search&track=${q}&limit=3&api_key=${encodeURIComponent(lfmKey)}&format=json`;
+          const sRes = await fetch(sUrl);
+          const sData = await sRes.json();
+          const matches = sData?.results?.trackmatches?.track || [];
+          if (matches.length > 0 && matches[0].artist && matches[0].name) {
+            return {
+              artist: matches[0].artist.trim(),
+              track: matches[0].name.trim(),
+              rawArtist: artistGuess || matches[0].artist.trim()
+            };
+          }
+        } catch (e) {}
+        return null;
+      };
+
+      const directMatch = await trySearch(cleaned);
+      if (directMatch) return directMatch;
+
+      if (/[\u0370-\u03FF]/.test(cleaned)) {
+        const greeklishCleaned = greekToGreeklish(cleaned);
+        if (greeklishCleaned && greeklishCleaned !== cleaned) {
+          const glMatch = await trySearch(greeklishCleaned);
+          if (glMatch) return glMatch;
         }
-      } catch (e) {}
+      }
 
       return {
         artist: artistGuess,
@@ -5943,6 +6008,7 @@
     }
 
     async function suggestSimilarForTitle(seedTitle, excludeUri = null) {
+      pendingAltReplaceTarget = null;
       if (!ensureYouTubeApiKey()) return;
       const panel = document.getElementById('yt-search-results');
       const listEl = document.getElementById('search-res-list');
@@ -6059,6 +6125,8 @@
       }
     }
 
+    let pendingAltReplaceTarget = null;
+
     function renderSearchResults() {
       const listEl = document.getElementById('search-res-list');
       listEl.innerHTML = '';
@@ -6115,6 +6183,7 @@
               </div>
             </div>
             <div class="sr-actions">
+              ${pendingAltReplaceTarget ? `<button class="btn-save-active" onclick="replaceQueueItemWithSearchResult(${idx})" title="Αντικατάσταση στη λίστα με αυτή την εκδοχή">🔁 Αντικατάσταση</button>` : ''}
               <button class="btn-deck-a" onclick="playSearchResultOnDeck(${idx}, 'A')">→ Deck A</button>
               <button class="btn-deck-b" onclick="playSearchResultOnDeck(${idx}, 'B')">→ Deck B</button>
               <button class="btn-drive" onclick="playNextSearchResult(${idx})" title="Φόρτωση σε άδειο Deck ή αμέσως επόμενο στη λίστα">⏭️ Next</button>
@@ -6127,6 +6196,7 @@
     }
 
     function closeSearchResults() {
+      pendingAltReplaceTarget = null;
       document.getElementById('yt-search-results').style.display = 'none';
     }
 
@@ -6187,6 +6257,8 @@
           ? '<span>↩️ Αφαίρεση Παιγμένου (Unmark)</span><span>↺</span>'
           : '<span>✓ Μαρκάρισμα ως Παιγμένο (Mark as played)</span><span>✓</span>';
       }
+      const altVerBtn = document.getElementById('btn-track-alt-version');
+      if (altVerBtn) altVerBtn.style.display = (!viewingHistory && !isRadioItem) ? 'flex' : 'none';
       document.getElementById('btn-track-move-to-list').style.display = (viewingHistory || lockedNow) ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
     }
@@ -6269,6 +6341,251 @@
       updateStickyPlayingBar();
       renderQueue();
       showToast(restored ? `↩️ Επαναφορά τίτλου: ${newTitle}` : `✏️ Μετονομάστηκε: ${newTitle}`);
+    }
+
+    async function findTrackAlternativeVersionFromModal() {
+      if (longPressTargetIndex === null || viewingHistory) return;
+      const idx = longPressTargetIndex;
+      closeTrackActionModal();
+      const item = queue[idx];
+      if (!item || item.source === 'radio') return;
+      if (!ensureYouTubeApiKey()) return;
+
+      const baseTitle = cleanTrackTitleForQuery(item.originalTitle || item.title || '') || item.title || '';
+      if (!baseTitle) return;
+
+      pendingAltReplaceTarget = { index: idx, uri: item.uri, title: item.title };
+      const panel = document.getElementById('yt-search-results');
+      const listEl = document.getElementById('search-res-list');
+      const labelEl = document.getElementById('search-res-label');
+      panel.style.display = 'block';
+      labelEl.textContent = `🔁 ΑΛΛΕΣ ΕΚΔΟΧΕΣ (ΔΗΜΟΦΙΛΗ): ${baseTitle.slice(0, 32)}`;
+      listEl.innerHTML = '';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      try {
+        const pool = await searchAndEnrichYouTubePool(baseTitle, item.uri, 25);
+        const sorted = [...pool]
+          .filter(r => r.uri !== item.uri)
+          .sort((a, b) => {
+            if (a.embeddable !== b.embeddable) return a.embeddable ? -1 : 1;
+            return (b.viewCountNum || 0) - (a.viewCountNum || 0);
+          });
+        if (sorted.length === 0) {
+          labelEl.textContent = 'ΔΕΝ ΒΡΕΘΗΚΑΝ ΑΛΛΕΣ ΕΚΔΟΧΕΣ';
+          return;
+        }
+        lastSearchResults = sorted.slice(0, 12);
+        labelEl.textContent = `🔁 ΕΚΔΟΧΕΣ ΓΙΑ #${idx + 1} (${lastSearchResults.length} • Δημοφιλή πρώτα)`;
+        renderSearchResults();
+      } catch (err) {
+        logAppError('AltVersion', err?.message || String(err));
+        labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ ΕΚΔΟΧΩΝ';
+        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
+      }
+    }
+
+    function replaceQueueItemWithSearchResult(resIdx) {
+      const res = lastSearchResults[resIdx];
+      if (!res || !pendingAltReplaceTarget) return;
+      const targetIdx = pendingAltReplaceTarget.index;
+      const oldItem = queue[targetIdx];
+      if (!oldItem || oldItem.uri !== pendingAltReplaceTarget.uri) {
+        showToast('⚠️ Η θέση του κομματιού άλλαξε — ξαναδοκίμασε από τη λίστα');
+        return;
+      }
+      if (!ensureDraftIfLockedWithConfirm()) return;
+      pushUndoSnapshot('αντικατάσταση εκδοχής κομματιού');
+
+      const nextTrack = buildTrackFromSearchResult(res);
+      nextTrack.played = Boolean(oldItem.played);
+      if (oldItem.cueIn) nextTrack.cueIn = oldItem.cueIn;
+      if (oldItem.cueOut) nextTrack.cueOut = oldItem.cueOut;
+      if (typeof oldItem.gain === 'number') nextTrack.gain = oldItem.gain;
+      queue[targetIdx] = nextTrack;
+
+      saveQueueAndSyncPlaylist(true);
+      renderQueue();
+      closeSearchResults();
+      showToast(`🔁 Αντικαταστάθηκε: ${nextTrack.title}`);
+    }
+
+    function openBulkAliasModal() {
+      if (viewingHistory) return;
+      if (activePlaylistId === RADIO_PLAYLIST_ID) {
+        showToast('📻 Δεν υποστηρίζεται στο Live Radio');
+        return;
+      }
+      if (!queue || queue.length === 0) {
+        showToast('⚠️ Η λίστα είναι άδεια');
+        return;
+      }
+      const aiBtn = document.getElementById('btn-bulk-ai-alias');
+      if (aiBtn) {
+        aiBtn.style.display = (aiFeatureMasterEnabled && hasAnyValidAiKey()) ? 'flex' : 'none';
+      }
+      document.getElementById('alias-bulk-modal').classList.add('open');
+    }
+
+    function closeBulkAliasModal() {
+      document.getElementById('alias-bulk-modal').classList.remove('open');
+    }
+
+    function syncLoadedDecksWithQueueTitles() {
+      ['A', 'B'].forEach(deckId => {
+        const dt = decks[deckId]?.track;
+        if (!dt) return;
+        const match = queue.find(q => q && q.source === dt.source && q.uri === dt.uri);
+        if (match) {
+          dt.title = match.title;
+          if (match.originalTitle) dt.originalTitle = match.originalTitle;
+          else delete dt.originalTitle;
+          const titleEl = document.getElementById(`title-${deckId.toLowerCase()}`);
+          if (titleEl) titleEl.textContent = match.title;
+        }
+      });
+      updateStickyPlayingBar();
+    }
+
+    function applyBulkQuickAlias() {
+      closeBulkAliasModal();
+      if (!queue || queue.length === 0) return;
+      if (!ensureDraftIfLockedWithConfirm()) return;
+
+      pushUndoSnapshot('καθαρισμός τίτλων (Alias)');
+      let changed = 0;
+      for (const item of queue) {
+        if (!item || item.source === 'radio') continue;
+        const cleaned = cleanTrackTitleForQuery(item.title || '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (cleaned && cleaned.length >= 3 && cleaned !== item.title) {
+          if (!item.originalTitle) item.originalTitle = item.title;
+          item.title = cleaned;
+          changed++;
+        }
+      }
+      if (changed === 0) {
+        showToast('ℹ️ Όλοι οι τίτλοι είναι ήδη καθαροί!');
+        return;
+      }
+      saveQueueAndSyncPlaylist(true);
+      syncLoadedDecksWithQueueTitles();
+      renderQueue();
+      showToast(`🧹 Καθαρίστηκαν ${changed} τίτλοι (διατηρήθηκαν τα originalTitle)`);
+    }
+
+    async function applyBulkAiAlias() {
+      closeBulkAliasModal();
+      if (!queue || queue.length === 0) return;
+      if (!hasAnyValidAiKey()) {
+        showToast('⚠️ Βάλε Gemini ή ChatGPT API Key στα Settings');
+        return;
+      }
+      if (!ensureDraftIfLockedWithConfirm()) return;
+
+      const btn = document.getElementById('btn-alias-list');
+      const prevHtml = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Alias...'; }
+
+      try {
+        const gemKey = getAiProviderKey('gemini');
+        const gptKey = getAiProviderKey('gpt');
+        const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
+        const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
+
+        const lines = queue.map((t, i) => `${i + 1}. ${t.originalTitle || t.title || ''}`).join('\n');
+        const promptText = [
+          `Clean and normalize these ${queue.length} song titles into "Artist - Song Title" format.`,
+          `Rules:`,
+          `- Remove YouTube noise (Official Video, Lyrics, HD, channel names, release years, emojis).`,
+          `- Fix reversed "Song - Artist" if obvious, and fix Greeklish artist/song names to clean Greek when appropriate.`,
+          `- Return ONLY a raw JSON array of [id, "Artist - Song Title"] pairs, e.g. [[1,"Νότης Σφακιανάκης - Σώμα μου"],[2,"Queen - Bohemian Rhapsody"]].`,
+          `Tracks:`,
+          lines
+        ].join('\n');
+
+        let rawOut = '';
+        if (useProvider === 'gemini') {
+          const gemRes = await callGeminiGenerateContent(activeKey, {
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+          }, false);
+          if (!gemRes.ok) {
+            showToast(`❌ Gemini: ${(gemRes.errorMessage || 'Error').slice(0, 90)}`);
+            return;
+          }
+          rawOut = gemRes.text || '';
+        } else {
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
+            body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.2 })
+          });
+          const data = await res.json();
+          if (!res.ok || data?.error) {
+            showToast(`❌ ChatGPT: ${(data?.error?.message || `HTTP ${res.status}`).slice(0, 90)}`);
+            return;
+          }
+          rawOut = data?.choices?.[0]?.message?.content || '';
+        }
+
+        const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+        const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          showToast('❌ Το AI δεν επέστρεψε έγκυρα alias');
+          return;
+        }
+
+        pushUndoSnapshot('AI Alias τίτλων');
+        let changed = 0;
+        for (const entry of parsed) {
+          const idNum = Array.isArray(entry) ? parseInt(entry[0], 10) : parseInt(entry?.id, 10);
+          const newTitle = String(Array.isArray(entry) ? entry[1] : (entry?.title || '')).trim();
+          const idx = idNum - 1;
+          if (Number.isInteger(idx) && idx >= 0 && idx < queue.length && newTitle.length >= 2) {
+            const item = queue[idx];
+            if (item && item.source !== 'radio' && newTitle !== item.title) {
+              if (!item.originalTitle) item.originalTitle = item.title;
+              item.title = newTitle;
+              changed++;
+            }
+          }
+        }
+        saveQueueAndSyncPlaylist(true);
+        syncLoadedDecksWithQueueTitles();
+        renderQueue();
+        showToast(`✨ Ενημερώθηκαν ${changed} τίτλοι με AI Alias!`);
+      } catch (err) {
+        logAppError('AiAlias', err?.message || String(err));
+        showToast('❌ Σφάλμα κατά το AI Alias');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+      }
+    }
+
+    function restoreBulkOriginalTitles() {
+      closeBulkAliasModal();
+      if (!queue || queue.length === 0) return;
+      const hasAny = queue.some(t => t && t.originalTitle);
+      if (!hasAny) {
+        showToast('ℹ️ Δεν υπάρχουν αποθηκευμένοι αρχικοί τίτλοι για επαναφορά');
+        return;
+      }
+      if (!ensureDraftIfLockedWithConfirm()) return;
+      pushUndoSnapshot('επαναφορά αρχικών τίτλων');
+      let restored = 0;
+      for (const item of queue) {
+        if (item && item.originalTitle) {
+          item.title = item.originalTitle;
+          delete item.originalTitle;
+          restored++;
+        }
+      }
+      saveQueueAndSyncPlaylist(true);
+      syncLoadedDecksWithQueueTitles();
+      renderQueue();
+      showToast(`↩️ Επαναφέρθηκαν ${restored} αρχικοί τίτλοι`);
     }
 
     function editQueueItemPosition(fromIdx) {
@@ -8460,7 +8777,10 @@
         .sort((a, b) => b[1] - a[1])
         .slice(0, 8)
         .map(([name]) => name);
-      const recentNames = getRecentPlayedEntries().slice(-15).map(e => e.normTitle).filter(Boolean);
+      const recentNames = Array.from(new Set([
+        ...getRecentPlayedEntries().slice(-15).map(e => e.normTitle),
+        ...(Array.isArray(queue) ? queue : []).slice(0, 20).map(q => cleanTrackTitleForQuery(q?.title || ''))
+      ])).filter(Boolean);
       const recentSetTracks = (Array.isArray(ytHistory) ? ytHistory : [])
         .slice(0, 5)
         .map(h => cleanTrackTitleForQuery(h?.title || ''))
@@ -8867,13 +9187,23 @@
       return null;
     }
 
+    function isTrackInCurrentQueue(uri, title) {
+      if (!Array.isArray(queue) || queue.length === 0) return false;
+      return queue.some(q => {
+        if (!q) return false;
+        if (uri && q.uri && q.uri === uri) return true;
+        if (title && q.title && isSameSongTitle(q.title, title)) return true;
+        return false;
+      });
+    }
+
     let similarRadioBuffer = [];
 
     async function fetchOneRadioTrack(seedTrack) {
       if (!seedTrack || !ensureYouTubeApiKey(true)) return null;
       try {
         similarRadioBuffer = similarRadioBuffer.filter(c =>
-          c && c.uri !== seedTrack.uri && !isTrackRecentlyPlayed(c.uri, c.title)
+          c && c.uri !== seedTrack.uri && !isTrackInCurrentQueue(c.uri, c.title) && !isTrackRecentlyPlayed(c.uri, c.title)
         );
         if (similarRadioBuffer.length > 0) {
           const nextCached = similarRadioBuffer.shift();
@@ -8881,8 +9211,9 @@
         }
 
         const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 35, true);
-        const fresh = candidates.filter(c => !isTrackRecentlyPlayed(c.uri, c.title));
-        const pool = fresh.length > 0 ? fresh : candidates;
+        const notInQueue = candidates.filter(c => !isTrackInCurrentQueue(c.uri, c.title));
+        const fresh = notInQueue.filter(c => !isTrackRecentlyPlayed(c.uri, c.title));
+        const pool = fresh.length > 0 ? fresh : notInQueue;
         if (pool.length === 0) return null;
 
         const pickIdx = Math.floor(Math.random() * Math.min(3, pool.length));
@@ -8943,9 +9274,11 @@
 
       if (autoDJ) {
         const seed = getSeedTrackForSimilar(targetDeckId);
-        const filled = await autoFillQueueWithSimilar(seed);
-        if (filled) {
-          return loadNextUnplayedToDeck(targetDeckId, autoPlay);
+        const radioTrack = await fetchOneRadioTrack(seed);
+        if (radioTrack) {
+          await loadTrackToDeck(targetDeckId, radioTrack, autoPlay);
+          showToast(`✨ Auto-Similar: ${radioTrack.title}`);
+          return true;
         }
       }
 
@@ -11253,12 +11586,24 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.21';
+    const CURRENT_RELEASE_TAG = 'v3.01.22';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.21',
+        version: 'v3.01.22',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎨 Ουδέτερο στυλ στα κουμπιά Share & Drive MP3 (ίδιο σκούρο φόντο με τα υπόλοιπα κουμπιά).',
+          '🇬🇷 Last.fm Greeklish Fallback: μετατρέπει αυτόματα ελληνικούς τίτλους σε greeklish όταν η ελληνική αναζήτηση επιστρέφει 0.',
+          '🏷️ Κουμπί «🏷️ Alias» στη λίστα: μαζικό Γρήγορο Καθάρισμα (0 tokens), Έξυπνο AI Alias και Επαναφορά αρχικών (με διατήρηση originalTitle & Undo).',
+          '🔁 «Άλλη εκδοχή (Δημοφιλή πρώτα)» στο δεξί κλικ / long-press για εύρεση & αντικατάσταση κομματιού.',
+          '🤖 Auto-DJ: όταν τελειώνει η λίστα, παίζει παρόμοια κομμάτια χωρίς να τα προσθέτει/αποθηκεύει στη λίστα σου και αποκλείει όσα υπάρχουν ήδη στη λίστα.'
+        ]
+      },
+      {
+        version: 'v3.01.21',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔧 Διόρθωση σφάλματος `hasAnyAiKey is not defined` (χρήση `hasAnyValidAiKey()`) στην αναζήτηση παρόμοιων.',
           '📋 Πλήρης καταγραφή στο Error Log: καταγράφονται πλέον αυτόματα και όλα τα `console.error` καθώς και τα σφάλματα αναζήτησης παρόμοιων.'
