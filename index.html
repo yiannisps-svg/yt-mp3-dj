@@ -2801,13 +2801,13 @@
         <span id="alias-preview-title">🏷️ Προεπισκόπηση Διόρθωσης Τίτλων</span>
         <button onclick="closeAliasPreviewModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
-      <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <div id="alias-preview-bulk-bar" style="display:flex; gap:8px; margin-bottom:10px;">
         <button onclick="toggleAllAliasPreview(true)" style="min-height:32px; padding:4px 10px; font-size:0.8em;">☑️ Επιλογή Όλων</button>
         <button onclick="toggleAllAliasPreview(false)" style="min-height:32px; padding:4px 10px; font-size:0.8em;">☐ Κανένα</button>
       </div>
       <div id="alias-preview-list" style="display:flex; flex-direction:column; gap:8px; max-height:55dvh; overflow-y:auto; margin-bottom:12px;"></div>
       <div class="drive-actions-grid">
-        <button class="btn-save-active" onclick="confirmAliasPreviewApply()">✅ Εφαρμογή επιλεγμένων</button>
+        <button class="btn-save-active" id="alias-preview-apply-btn" onclick="confirmAliasPreviewApply()">✅ Εφαρμογή επιλεγμένων</button>
         <button onclick="closeAliasPreviewModal()">Άκυρο</button>
       </div>
     </div>
@@ -2865,7 +2865,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.27)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.28)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3285,7 +3285,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.27</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.28</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3550,7 +3550,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.27';
+    const APP_VERSION = 'v3.01.28';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6595,26 +6595,100 @@
         showToast('ℹ️ Δεν βρέθηκαν τίτλοι που χρειάζονται αλλαγή!');
         return;
       }
+      const isSingle = proposals.length === 1;
       pendingAliasPreviewData = { undoLabel, items: proposals };
       const titleEl = document.getElementById('alias-preview-title');
-      if (titleEl) titleEl.textContent = `${modalTitle} (${proposals.length})`;
+      if (titleEl) titleEl.textContent = isSingle ? modalTitle : `${modalTitle} (${proposals.length})`;
+      const bulkBar = document.getElementById('alias-preview-bulk-bar');
+      if (bulkBar) bulkBar.style.display = isSingle ? 'none' : 'flex';
+      const applyBtn = document.getElementById('alias-preview-apply-btn');
+      if (applyBtn) applyBtn.textContent = isSingle ? '✅ Αποθήκευση' : '✅ Εφαρμογή επιλεγμένων';
       const listEl = document.getElementById('alias-preview-list');
       if (listEl) {
         const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         listEl.innerHTML = proposals.map((p, i) => `
-          <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; gap:5px;">
-            <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:0.78em; color:#94a3b8;">
-              <input type="checkbox" class="alias-prev-chk" data-pidx="${i}" checked style="margin-top:2px;" />
+          <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; gap:6px;">
+            <label style="display:flex; align-items:flex-start; gap:8px; cursor:${isSingle ? 'default' : 'pointer'}; font-size:0.78em; color:#94a3b8;">
+              <input type="checkbox" class="alias-prev-chk" data-pidx="${i}" checked style="margin-top:2px;${isSingle ? ' display:none;' : ''}" />
               <span>#${p.queueIdx + 1}: ${esc(p.currentTitle)}${p.originalTitle && p.originalTitle !== p.currentTitle ? ` <em style="color:#64748b;">(αρχικός: ${esc(p.originalTitle)})</em>` : ''}</span>
             </label>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <input type="text" class="alias-prev-inp" data-pidx="${i}" value="${esc(p.newTitle)}" style="flex:1; min-width:0; font-size:0.86em; padding:5px 8px;" />
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input type="text" class="alias-prev-inp" data-pidx="${i}" value="${esc(p.newTitle)}" style="flex:1 1 220px; min-width:0; font-size:0.86em; padding:5px 8px;" />
+              ${isSingle ? `<button type="button" id="alias-single-autoclean-btn-${i}" onclick="runSingleAliasAutoClean(${i})" title="Αυτόματος καθαρισμός τίτλου από τον αρχικό" style="min-height:30px; padding:4px 8px; font-size:0.76em; white-space:nowrap;">✨ Αυτόματη διόρθωση</button>` : ''}
               ${p.originalTitle ? `<button type="button" onclick="restoreAliasPreviewOriginal(${i})" title="Επαναφορά αρχικού τίτλου" style="min-height:30px; padding:4px 8px; font-size:0.76em; white-space:nowrap;">↩️ Αρχικός</button>` : ''}
             </div>
           </div>
         `).join('');
       }
       document.getElementById('alias-preview-modal').classList.add('open');
+    }
+
+    async function runSingleAliasAutoClean(pidx) {
+      const p = pendingAliasPreviewData?.items?.[pidx];
+      const inp = document.querySelector(`#alias-preview-list .alias-prev-inp[data-pidx="${pidx}"]`);
+      const btn = document.getElementById(`alias-single-autoclean-btn-${pidx}`);
+      if (!p || !inp) return;
+
+      const sourceTitle = p.originalTitle || p.currentTitle || '';
+      const quickClean = cleanTrackTitleForAlias(sourceTitle);
+      const currentVal = inp.value.trim();
+
+      if (quickClean && quickClean.length >= 3 && quickClean !== currentVal) {
+        inp.value = quickClean;
+        inp.focus();
+        showToast('✨ Εφαρμόστηκε αυτόματος καθαρισμός (πάτα Αποθήκευση)');
+        return;
+      }
+
+      if (aiFeatureMasterEnabled && hasAnyValidAiKey()) {
+        if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+        try {
+          const gemKey = getAiProviderKey('gemini');
+          const gptKey = getAiProviderKey('gpt');
+          const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
+          const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
+          const promptText = [
+            `Clean this single song title into "Artist - Song Title" format WITHOUT changing or inventing words.`,
+            `Keep (Live), (Remix), (Cover), feat./ft. if present. Only remove YouTube noise (Official Video/Audio, Lyrics, HD, 4K, emojis) and fix obvious reversed "Song - Artist".`,
+            `Return ONLY a JSON string like "Artist - Song Title".`,
+            `Title: ${sourceTitle}`
+          ].join('\n');
+          let rawOut = '';
+          if (useProvider === 'gemini') {
+            const r = await callGeminiGenerateContent(activeKey, {
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+            }, true);
+            if (!r.ok) {
+              showToast(`❌ Gemini: ${(r.errorMessage || 'Error').slice(0, 80)}`);
+              return;
+            }
+            rawOut = r.text || '';
+          } else {
+            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
+              body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.1 })
+            });
+            const d = await res.json();
+            rawOut = d?.choices?.[0]?.message?.content || '';
+          }
+          let cleaned = rawOut.trim();
+          try { const parsed = JSON.parse(cleaned); if (typeof parsed === 'string') cleaned = parsed.trim(); } catch (_) {}
+          if (cleaned && cleaned.length >= 3 && cleaned !== currentVal) {
+            inp.value = cleaned;
+            inp.focus();
+            showToast('✨ Εφαρμόστηκε AI διόρθωση (πάτα Αποθήκευση)');
+            return;
+          }
+        } catch (err) {
+          logAppError('SingleAiAlias', err?.message || String(err));
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '✨ Αυτόματη διόρθωση'; }
+        }
+      }
+
+      showToast('ℹ️ Δεν βρέθηκε άλλη αυτόματη διόρθωση — μπορείς να τον αλλάξεις χειροκίνητα');
     }
 
     function restoreAliasPreviewOriginal(pidx) {
@@ -12440,12 +12514,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.27';
+    const CURRENT_RELEASE_TAG = 'v3.01.28';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.27',
+        version: 'v3.01.28',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🏷️ Καθαρότερο παράθυρο Διόρθωσης Τίτλου για 1 κομμάτι: απόκρυψη «Επιλογή Όλων / Κανένα» & checkbox, κουμπί «✅ Αποθήκευση» και ενσωματωμένο κουμπί «✨ Αυτόματη διόρθωση».'
+        ]
+      },
+      {
+        version: 'v3.01.27',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '⬇️ PC Bridge (`offline_bridge.py`): προστέθηκαν `-f "bestaudio/best"` και `--remote-components ejs:github` για συμβατότητα με `yt-dlp` 2026 + Deno JS runtime.',
           '🏷️ Ενοποίηση Alias κομματιού: αφαίρεση διπλής Μετονομασίας, το «🏷️ Διόρθωση Τίτλου / Alias» ανοίγει πάντα προεπισκόπηση με επεξεργάσιμο πεδίο, Save & κουμπί «↩️ Αρχικός».',
