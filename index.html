@@ -2745,11 +2745,17 @@
       <button class="list-picker-item" id="btn-track-rename" onclick="renameTrackFromModal()">
         <span>✏️ Μετονομασία (Alias)...</span><span>Aa</span>
       </button>
+      <button class="list-picker-item" id="btn-track-auto-alias" onclick="autoAliasTrackFromModal()">
+        <span>✨ Διόρθωση Τίτλου (από αρχικό)</span><span>🧹</span>
+      </button>
       <button class="list-picker-item" id="btn-track-alt-version" onclick="findTrackAlternativeVersionFromModal()">
         <span>🔁 Άλλη εκδοχή (Δημοφιλή πρώτα)...</span><span>🎬</span>
       </button>
       <button class="list-picker-item" id="btn-track-offline-dl" onclick="downloadTrackOfflineFromModal()">
         <span>⬇️ Κατέβασμα Offline (MP3)</span><span>💾</span>
+      </button>
+      <button class="list-picker-item" id="btn-track-recheck" onclick="recheckSingleTrackFromModal()">
+        <span>🔍 Έλεγχος YouTube (Διαθεσιμότητα)</span><span>✓</span>
       </button>
       <button class="list-picker-item" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
         <span>📦 Μετακίνηση στη λίστα...</span><span>→</span>
@@ -2769,18 +2775,37 @@
         <button onclick="closeBulkAliasModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div style="font-size:0.84em; color:var(--text-muted); margin-bottom:12px;">
-        Ο αρχικός τίτλος κάθε κομματιού διατηρείται πάντα στο <code>originalTitle</code> και υποστηρίζεται Undo.
+        Διαβάζει πάντα από τον αρχικό τίτλο (<code>originalTitle</code>) και ανοίγει προεπισκόπηση πριν αλλάξει οτιδήποτε.
       </div>
       <button class="list-picker-item btn-save-active" onclick="applyBulkQuickAlias()">
-        <span>🧹 Γρήγορο Καθάρισμα (0 tokens)</span><span>⚡</span>
+        <span>🧹 Γρήγορο Καθάρισμα (0 tokens • Κρατάει Live/Remix)</span><span>⚡</span>
       </button>
       <button class="list-picker-item" id="btn-bulk-ai-alias" onclick="applyBulkAiAlias()">
-        <span>✨ Έξυπνο AI Alias (για δύσκολους τίτλους)</span><span>🤖</span>
+        <span>✨ Έξυπνο AI Alias (Με Προεπισκόπηση)</span><span>🤖</span>
       </button>
       <button class="list-picker-item" onclick="restoreBulkOriginalTitles()">
         <span>↩️ Επαναφορά αρχικών τίτλων</span><span>↺</span>
       </button>
       <button onclick="closeBulkAliasModal()" style="width:100%; margin-top:6px;">Άκυρο</button>
+    </div>
+  </div>
+
+  <!-- Alias Preview & Approval Modal -->
+  <div class="modal-backdrop" id="alias-preview-modal" onclick="if(event.target===this) closeAliasPreviewModal()">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-header">
+        <span id="alias-preview-title">🏷️ Προεπισκόπηση Διόρθωσης Τίτλων</span>
+        <button onclick="closeAliasPreviewModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button onclick="toggleAllAliasPreview(true)" style="min-height:32px; padding:4px 10px; font-size:0.8em;">☑️ Επιλογή Όλων</button>
+        <button onclick="toggleAllAliasPreview(false)" style="min-height:32px; padding:4px 10px; font-size:0.8em;">☐ Κανένα</button>
+      </div>
+      <div id="alias-preview-list" style="display:flex; flex-direction:column; gap:8px; max-height:55dvh; overflow-y:auto; margin-bottom:12px;"></div>
+      <div class="drive-actions-grid">
+        <button class="btn-save-active" onclick="confirmAliasPreviewApply()">✅ Εφαρμογή επιλεγμένων</button>
+        <button onclick="closeAliasPreviewModal()">Άκυρο</button>
+      </div>
     </div>
   </div>
 
@@ -2836,7 +2861,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.25)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.26)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3211,8 +3236,11 @@
         <div class="pin-controls-row" style="margin-bottom:5px;">
           <input type="text" id="offline-ytdlp-input" placeholder="yt-dlp.exe (π.χ. C:\tools\yt-dlp.exe)" onchange="saveOfflineSettings()" />
         </div>
-        <div class="pin-controls-row" style="margin-bottom:8px;">
+        <div class="pin-controls-row" style="margin-bottom:5px;">
           <input type="text" id="offline-ffmpeg-input" placeholder="ffmpeg.exe (π.χ. C:\tools\ffmpeg.exe)" onchange="saveOfflineSettings()" />
+        </div>
+        <div class="pin-controls-row" style="margin-bottom:8px;">
+          <input type="text" id="offline-cookies-input" placeholder="Cookies (π.χ. firefox, edge, chrome ή cookies.txt)" onchange="saveOfflineSettings()" />
           <button class="btn-save-active" onclick="saveOfflineSettings(true)">💾 Save</button>
         </div>
         <button class="btn-drive" onclick="scanOfflineBridgeFolder(true)" style="width:100%; margin-bottom:10px;">
@@ -3253,7 +3281,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.25</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.26</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3436,7 +3464,8 @@
           <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
           <button id="btn-alias-list" onclick="openBulkAliasModal()" title="Μαζικός καθαρισμός / Alias τίτλων">🏷️ Alias</button>
           <button id="btn-offline-dl-list" onclick="downloadQueueOfflineBatch()" title="Κατέβασμα λίστας σε Offline MP3 (μέσω PC Bridge)">⬇️ Offline</button>
-          <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων &amp; επανέλεγχος διαθεσιμότητας YouTube">🔄 Έλεγχος</button>
+          <button id="btn-unmark-played" onclick="resetPlayedMarksOnly()" title="Μηδενισμός όλων των παιγμένων (χωρίς επανέλεγχο YouTube)">↩️ Άπαιχτα</button>
+          <button id="btn-reset-played" onclick="recheckYouTubeQueue()" title="Επανέλεγχος διαθεσιμότητας YouTube (διατηρεί τα παιγμένα)">🔄 Έλεγχος</button>
           <button id="btn-clear-list" onclick="clearCurrentList()" style="display:none;">Καθαρισμός</button>
         </div>
       </div>
@@ -3517,7 +3546,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.25';
+    const APP_VERSION = 'v3.01.26';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5394,6 +5423,7 @@
       viewingHistory = (forceState !== null) ? forceState : !viewingHistory;
       const btn = document.getElementById('btn-history-toggle');
       const resetBtn = document.getElementById('btn-reset-played');
+      const unmarkBtn = document.getElementById('btn-unmark-played');
       const shufBtn = document.getElementById('btn-shuffle-list');
       const aiArrBtn = document.getElementById('btn-ai-arrange');
       const dedupBtn = document.getElementById('btn-dedup-list');
@@ -5405,6 +5435,7 @@
       if (viewingHistory) {
         btn.classList.add('active');
         resetBtn.style.display = 'none';
+        if (unmarkBtn) unmarkBtn.style.display = 'none';
         if (shufBtn) shufBtn.style.display = 'none';
         if (aiArrBtn) aiArrBtn.style.display = 'none';
         if (dedupBtn) dedupBtn.style.display = 'none';
@@ -5416,6 +5447,7 @@
         btn.classList.remove('active');
         const isRadPl = activePlaylistId === RADIO_PLAYLIST_ID;
         resetBtn.style.display = isRadPl ? 'none' : 'inline-flex';
+        if (unmarkBtn) unmarkBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (shufBtn) shufBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (aiArrBtn) aiArrBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (dedupBtn) dedupBtn.style.display = 'inline-flex';
@@ -5525,6 +5557,19 @@
         .replace(/\(live.*?\)|\[live.*?\]|\(remix.*?\)|\[remix.*?\]|\(cover.*?\)|\[cover.*?\]/gi, '')
         .replace(/ft\.|feat\./gi, '')
         .replace(/[|•]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function cleanTrackTitleForAlias(rawTitle) {
+      if (!rawTitle) return '';
+      return String(rawTitle)
+        .replace(/\(official[^)]*\)|\[official[^\]]*\]|\(lyrics[^)]*\)|\[lyrics[^\]]*\]|\(audio[^)]*\)|\[audio[^\]]*\]|\(visualizer[^)]*\)|\[visualizer[^\]]*\]|\(music video[^)]*\)|\[music video[^\]]*\]|\(full[^)]*\)|\[full[^\]]*\]|\(hd\)|\[hd\]|\(4k\)|\[4k\]|\(hq\)|\[hq\]/gi, '')
+        .replace(/\b(official\s+(music\s+)?video|official\s+audio|official\s+lyric\s+video|lyrics\s+video)\b/gi, '')
+        .replace(/\s*[|•]\s*(official.*|hd|4k|hq|lyrics.*)?$/gi, '')
+        .replace(/[|•]/g, ' - ')
+        .replace(/\s+-\s+-/g, ' -')
+        .replace(/[-\s]+$/g, '')
         .replace(/\s+/g, ' ')
         .trim();
     }
@@ -6326,10 +6371,14 @@
           ? '<span>↩️ Αφαίρεση Παιγμένου (Unmark)</span><span>↺</span>'
           : '<span>✓ Μαρκάρισμα ως Παιγμένο (Mark as played)</span><span>✓</span>';
       }
+      const autoAliasBtn = document.getElementById('btn-track-auto-alias');
+      if (autoAliasBtn) autoAliasBtn.style.display = (!viewingHistory && !isRadioItem) ? 'flex' : 'none';
       const altVerBtn = document.getElementById('btn-track-alt-version');
       if (altVerBtn) altVerBtn.style.display = (!viewingHistory && !isRadioItem) ? 'flex' : 'none';
       const offDlBtn = document.getElementById('btn-track-offline-dl');
       if (offDlBtn) offDlBtn.style.display = (!viewingHistory && item.source === 'youtube') ? 'flex' : 'none';
+      const recheckBtn = document.getElementById('btn-track-recheck');
+      if (recheckBtn) recheckBtn.style.display = (!viewingHistory && item.source === 'youtube') ? 'flex' : 'none';
       document.getElementById('btn-track-move-to-list').style.display = (viewingHistory || lockedNow) ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
     }
@@ -6344,6 +6393,20 @@
       saveQueueAndSyncPlaylist(false);
       renderQueue();
       showToast(item.played ? `✓ Παιγμένο: ${item.title}` : `↩️ Άπαιχτο: ${item.title}`);
+    }
+
+    function recheckSingleTrackFromModal() {
+      if (longPressTargetIndex === null || viewingHistory) return;
+      const idx = longPressTargetIndex;
+      closeTrackActionModal();
+      const item = queue[idx];
+      if (!item || item.source !== 'youtube') return;
+      item.embedStatus = 'checking';
+      item.durationChecked = false;
+      saveQueueAndSyncPlaylist(false);
+      renderQueue();
+      scheduleBatchValidation();
+      showToast(`🔍 Έλεγχος YouTube: ${item.title}`);
     }
 
     function renameTrackFromModal() {
@@ -6388,7 +6451,10 @@
       }
       if (newTitle === targetItem.originalTitle) {
         delete targetItem.originalTitle;
+        delete targetItem.customAlias;
         restored = true;
+      } else {
+        targetItem.customAlias = true;
       }
       targetItem.title = newTitle;
 
@@ -6518,32 +6584,172 @@
       updateStickyPlayingBar();
     }
 
-    function applyBulkQuickAlias() {
-      closeBulkAliasModal();
-      if (!queue || queue.length === 0) return;
-      if (!ensureDraftIfLockedWithConfirm()) return;
+    let pendingAliasPreviewData = { undoLabel: '', items: [] };
 
-      pushUndoSnapshot('καθαρισμός τίτλων (Alias)');
-      let changed = 0;
-      for (const item of queue) {
-        if (!item || item.source === 'radio') continue;
-        const cleaned = cleanTrackTitleForQuery(item.title || '')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (cleaned && cleaned.length >= 3 && cleaned !== item.title) {
-          if (!item.originalTitle) item.originalTitle = item.title;
-          item.title = cleaned;
-          changed++;
-        }
-      }
-      if (changed === 0) {
-        showToast('ℹ️ Όλοι οι τίτλοι είναι ήδη καθαροί!');
+    function openAliasPreviewModal(proposals, undoLabel, modalTitle = '🏷️ Προεπισκόπηση Διόρθωσης Τίτλων') {
+      if (!proposals || proposals.length === 0) {
+        showToast('ℹ️ Δεν βρέθηκαν τίτλοι που χρειάζονται αλλαγή!');
         return;
       }
+      pendingAliasPreviewData = { undoLabel, items: proposals };
+      const titleEl = document.getElementById('alias-preview-title');
+      if (titleEl) titleEl.textContent = `${modalTitle} (${proposals.length})`;
+      const listEl = document.getElementById('alias-preview-list');
+      if (listEl) {
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        listEl.innerHTML = proposals.map((p, i) => `
+          <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; gap:5px;">
+            <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:0.78em; color:#94a3b8;">
+              <input type="checkbox" class="alias-prev-chk" data-pidx="${i}" checked style="margin-top:2px;" />
+              <span>#${p.queueIdx + 1}: ${esc(p.currentTitle)}${p.originalTitle && p.originalTitle !== p.currentTitle ? ` <em style="color:#64748b;">(αρχικός: ${esc(p.originalTitle)})</em>` : ''}</span>
+            </label>
+            <input type="text" class="alias-prev-inp" data-pidx="${i}" value="${esc(p.newTitle)}" style="width:100%; font-size:0.86em; padding:5px 8px;" />
+          </div>
+        `).join('');
+      }
+      document.getElementById('alias-preview-modal').classList.add('open');
+    }
+
+    function closeAliasPreviewModal() {
+      document.getElementById('alias-preview-modal').classList.remove('open');
+      pendingAliasPreviewData = { undoLabel: '', items: [] };
+    }
+
+    function toggleAllAliasPreview(checked) {
+      document.querySelectorAll('#alias-preview-list .alias-prev-chk').forEach(chk => {
+        chk.checked = Boolean(checked);
+      });
+    }
+
+    function confirmAliasPreviewApply() {
+      const { undoLabel, items } = pendingAliasPreviewData;
+      if (!items || items.length === 0) { closeAliasPreviewModal(); return; }
+      if (!ensureDraftIfLockedWithConfirm()) return;
+
+      const chks = Array.from(document.querySelectorAll('#alias-preview-list .alias-prev-chk'));
+      const inps = Array.from(document.querySelectorAll('#alias-preview-list .alias-prev-inp'));
+      const chosen = [];
+      chks.forEach((chk, i) => {
+        if (!chk.checked) return;
+        const p = items[i];
+        const val = (inps[i]?.value || '').trim();
+        if (p && val.length >= 2) {
+          chosen.push({ queueIdx: p.queueIdx, newTitle: val, userEdited: val !== p.newTitle });
+        }
+      });
+
+      closeAliasPreviewModal();
+      if (chosen.length === 0) return;
+
+      pushUndoSnapshot(undoLabel || 'διόρθωση τίτλων');
+      let applied = 0;
+      for (const c of chosen) {
+        const item = queue[c.queueIdx];
+        if (!item || item.source === 'radio') continue;
+        if (c.newTitle === item.title) continue;
+        if (!item.originalTitle) item.originalTitle = item.title;
+        if (c.newTitle === item.originalTitle) {
+          delete item.originalTitle;
+          delete item.customAlias;
+        } else if (c.userEdited) {
+          item.customAlias = true;
+        }
+        item.title = c.newTitle;
+        applied++;
+      }
+      if (applied === 0) return;
       saveQueueAndSyncPlaylist(true);
       syncLoadedDecksWithQueueTitles();
       renderQueue();
-      showToast(`🧹 Καθαρίστηκαν ${changed} τίτλοι (διατηρήθηκαν τα originalTitle)`);
+      showToast(`✅ Ενημερώθηκαν ${applied} τίτλοι (υποστηρίζεται Undo)`);
+    }
+
+    async function autoAliasTrackFromModal() {
+      if (longPressTargetIndex === null || viewingHistory) return;
+      const idx = longPressTargetIndex;
+      closeTrackActionModal();
+      const item = queue[idx];
+      if (!item || item.source === 'radio') return;
+
+      const sourceTitle = item.originalTitle || item.title || '';
+      const quickClean = cleanTrackTitleForAlias(sourceTitle);
+
+      if (quickClean && quickClean.length >= 3 && quickClean !== item.title) {
+        openAliasPreviewModal(
+          [{ queueIdx: idx, currentTitle: item.title, originalTitle: item.originalTitle || '', newTitle: quickClean }],
+          'διόρθωση τίτλου',
+          '✨ Διόρθωση Τίτλου'
+        );
+        return;
+      }
+
+      if (aiFeatureMasterEnabled && hasAnyValidAiKey()) {
+        showToast('⏳ Έλεγχος τίτλου με AI...');
+        try {
+          const gemKey = getAiProviderKey('gemini');
+          const gptKey = getAiProviderKey('gpt');
+          const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
+          const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
+          const promptText = [
+            `Clean this single song title into "Artist - Song Title" format WITHOUT changing or inventing words.`,
+            `Keep (Live), (Remix), (Cover), feat./ft. if present. Only remove YouTube noise (Official Video/Audio, Lyrics, HD, 4K, emojis) and fix obvious reversed "Song - Artist".`,
+            `Return ONLY a JSON string like "Artist - Song Title".`,
+            `Title: ${sourceTitle}`
+          ].join('\n');
+          let rawOut = '';
+          if (useProvider === 'gemini') {
+            const r = await callGeminiGenerateContent(activeKey, {
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+            }, true);
+            if (!r.ok) { showToast(`❌ Gemini: ${(r.errorMessage || 'Error').slice(0, 80)}`); return; }
+            rawOut = r.text || '';
+          } else {
+            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
+              body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.1 })
+            });
+            const d = await res.json();
+            rawOut = d?.choices?.[0]?.message?.content || '';
+          }
+          let cleaned = rawOut.trim();
+          try { const p = JSON.parse(cleaned); if (typeof p === 'string') cleaned = p.trim(); } catch (_) {}
+          if (cleaned && cleaned.length >= 3 && cleaned !== item.title) {
+            openAliasPreviewModal(
+              [{ queueIdx: idx, currentTitle: item.title, originalTitle: item.originalTitle || '', newTitle: cleaned }],
+              'AI διόρθωση τίτλου',
+              '✨ Διόρθωση Τίτλου (AI)'
+            );
+            return;
+          }
+        } catch (err) {
+          logAppError('SingleAiAlias', err?.message || String(err));
+        }
+      }
+
+      showToast('ℹ️ Ο τίτλος είναι ήδη καθαρός — χρησιμοποίησε «✏️ Μετονομασία» αν θέλεις χειροκίνητα');
+    }
+
+    function applyBulkQuickAlias() {
+      closeBulkAliasModal();
+      if (!queue || queue.length === 0) return;
+
+      const proposals = [];
+      queue.forEach((item, idx) => {
+        if (!item || item.source === 'radio' || item.customAlias) return;
+        const baseTitle = item.originalTitle || item.title || '';
+        const cleaned = cleanTrackTitleForAlias(baseTitle);
+        if (cleaned && cleaned.length >= 3 && cleaned !== item.title) {
+          proposals.push({
+            queueIdx: idx,
+            currentTitle: item.title,
+            originalTitle: item.originalTitle || '',
+            newTitle: cleaned
+          });
+        }
+      });
+      openAliasPreviewModal(proposals, 'καθαρισμός τίτλων (Alias)', '🧹 Προεπισκόπηση Γρήγορου Καθαρισμού');
     }
 
     async function applyBulkAiAlias() {
@@ -6553,7 +6759,13 @@
         showToast('⚠️ Βάλε Gemini ή ChatGPT API Key στα Settings');
         return;
       }
-      if (!ensureDraftIfLockedWithConfirm()) return;
+      const eligible = queue
+        .map((t, i) => ({ t, i }))
+        .filter(({ t }) => t && t.source !== 'radio' && !t.customAlias);
+      if (eligible.length === 0) {
+        showToast('ℹ️ Όλα τα κομμάτια έχουν ήδη χειροκίνητο Alias');
+        return;
+      }
 
       const btn = document.getElementById('btn-alias-list');
       const prevHtml = btn ? btn.innerHTML : '';
@@ -6565,13 +6777,15 @@
         const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
         const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
 
-        const lines = queue.map((t, i) => `${i + 1}. ${t.originalTitle || t.title || ''}`).join('\n');
+        const lines = eligible.map(({ t, i }) => `${i + 1}. ${t.originalTitle || t.title || ''}`).join('\n');
         const promptText = [
-          `Clean and normalize these ${queue.length} song titles into "Artist - Song Title" format.`,
-          `Rules:`,
-          `- Remove YouTube noise (Official Video, Lyrics, HD, channel names, release years, emojis).`,
-          `- Fix reversed "Song - Artist" if obvious, and fix Greeklish artist/song names to clean Greek when appropriate.`,
-          `- Return ONLY a raw JSON array of [id, "Artist - Song Title"] pairs, e.g. [[1,"Νότης Σφακιανάκης - Σώμα μου"],[2,"Queen - Bohemian Rhapsody"]].`,
+          `Clean these ${eligible.length} song titles into "Artist - Song Title" format WITHOUT guessing or inventing new words.`,
+          `Strict Rules:`,
+          `- NEVER change or translate the actual song title unless it is obvious Greeklish.`,
+          `- PRESERVE tags like (Live), (Remix), (Cover), feat./ft.`,
+          `- ONLY remove YouTube upload noise (Official Video, Official Audio, Lyrics, HD, 4K, channel promos, emojis) and fix obvious reversed "Song - Artist".`,
+          `- If a title is already clean or you are unsure, keep it unchanged.`,
+          `- Return ONLY a raw JSON array of [id, "Artist - Song Title"] pairs.`,
           `Tracks:`,
           lines
         ].join('\n');
@@ -6580,8 +6794,8 @@
         if (useProvider === 'gemini') {
           const gemRes = await callGeminiGenerateContent(activeKey, {
             contents: [{ parts: [{ text: promptText }] }],
-            generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-          }, false);
+            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+          }, true);
           if (!gemRes.ok) {
             showToast(`❌ Gemini: ${(gemRes.errorMessage || 'Error').slice(0, 90)}`);
             return;
@@ -6591,7 +6805,7 @@
           const res = await fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
-            body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.2 })
+            body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.1 })
           });
           const data = await res.json();
           if (!res.ok || data?.error) {
@@ -6608,25 +6822,24 @@
           return;
         }
 
-        pushUndoSnapshot('AI Alias τίτλων');
-        let changed = 0;
+        const proposals = [];
         for (const entry of parsed) {
           const idNum = Array.isArray(entry) ? parseInt(entry[0], 10) : parseInt(entry?.id, 10);
           const newTitle = String(Array.isArray(entry) ? entry[1] : (entry?.title || '')).trim();
           const idx = idNum - 1;
           if (Number.isInteger(idx) && idx >= 0 && idx < queue.length && newTitle.length >= 2) {
             const item = queue[idx];
-            if (item && item.source !== 'radio' && newTitle !== item.title) {
-              if (!item.originalTitle) item.originalTitle = item.title;
-              item.title = newTitle;
-              changed++;
+            if (item && item.source !== 'radio' && !item.customAlias && newTitle !== item.title) {
+              proposals.push({
+                queueIdx: idx,
+                currentTitle: item.title,
+                originalTitle: item.originalTitle || '',
+                newTitle
+              });
             }
           }
         }
-        saveQueueAndSyncPlaylist(true);
-        syncLoadedDecksWithQueueTitles();
-        renderQueue();
-        showToast(`✨ Ενημερώθηκαν ${changed} τίτλοι με AI Alias!`);
+        openAliasPreviewModal(proposals, 'AI Alias τίτλων', '✨ Προεπισκόπηση AI Alias');
       } catch (err) {
         logAppError('AiAlias', err?.message || String(err));
         showToast('❌ Σφάλμα κατά το AI Alias');
@@ -6650,6 +6863,7 @@
         if (item && item.originalTitle) {
           item.title = item.originalTitle;
           delete item.originalTitle;
+          delete item.customAlias;
           restored++;
         }
       }
@@ -6664,6 +6878,7 @@
     let offlineFolderPath = localStorage.getItem('dj_offline_folder_path') || '';
     let offlineYtDlpPath = localStorage.getItem('dj_offline_ytdlp_path') || 'yt-dlp.exe';
     let offlineFfmpegPath = localStorage.getItem('dj_offline_ffmpeg_path') || 'ffmpeg.exe';
+    let offlineCookiesSource = localStorage.getItem('dj_offline_cookies') || '';
     let offlinePreferLocal = localStorage.getItem('dj_offline_prefer_local') === '1';
     let offlineMobileIdbEnabled = localStorage.getItem('dj_offline_mobile_idb') !== '0';
 
@@ -6709,6 +6924,7 @@
       const fEl = document.getElementById('offline-folder-input');
       const yEl = document.getElementById('offline-ytdlp-input');
       const ffEl = document.getElementById('offline-ffmpeg-input');
+      const ckEl = document.getElementById('offline-cookies-input');
       const idbChk = document.getElementById('offline-mobile-idb-chk');
       const prefBtn = document.getElementById('btn-offline-prefer');
       const statusEl = document.getElementById('offline-status-text');
@@ -6718,6 +6934,7 @@
       if (fEl) fEl.value = offlineFolderPath;
       if (yEl) yEl.value = offlineYtDlpPath;
       if (ffEl) ffEl.value = offlineFfmpegPath;
+      if (ckEl) ckEl.value = offlineCookiesSource;
       if (idbChk) idbChk.checked = offlineMobileIdbEnabled;
       if (prefBtn) {
         prefBtn.textContent = offlinePreferLocal
@@ -6741,18 +6958,21 @@
       const fEl = document.getElementById('offline-folder-input');
       const yEl = document.getElementById('offline-ytdlp-input');
       const ffEl = document.getElementById('offline-ffmpeg-input');
+      const ckEl = document.getElementById('offline-cookies-input');
       const idbChk = document.getElementById('offline-mobile-idb-chk');
 
       if (uEl) offlineBridgeUrl = (uEl.value || 'http://127.0.0.1:8765').trim().replace(/\/+$/, '');
       if (fEl) offlineFolderPath = fEl.value.trim();
       if (yEl) offlineYtDlpPath = (yEl.value || 'yt-dlp.exe').trim();
       if (ffEl) offlineFfmpegPath = (ffEl.value || 'ffmpeg.exe').trim();
+      if (ckEl) offlineCookiesSource = ckEl.value.trim();
       if (idbChk) offlineMobileIdbEnabled = Boolean(idbChk.checked);
 
       localStorage.setItem('dj_offline_bridge_url', offlineBridgeUrl);
       localStorage.setItem('dj_offline_folder_path', offlineFolderPath);
       localStorage.setItem('dj_offline_ytdlp_path', offlineYtDlpPath);
       localStorage.setItem('dj_offline_ffmpeg_path', offlineFfmpegPath);
+      localStorage.setItem('dj_offline_cookies', offlineCookiesSource);
       localStorage.setItem('dj_offline_mobile_idb', offlineMobileIdbEnabled ? '1' : '0');
       refreshOfflineSettingsUI();
       if (notify) showToast('💾 Αποθηκεύτηκαν οι ρυθμίσεις Offline MP3');
@@ -6787,7 +7007,7 @@
         const res = await fetch(`${offlineBridgeUrl}/scan`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ folder: offlineFolderPath })
+          body: JSON.stringify({ folder: offlineFolderPath, ytDlpPath: offlineYtDlpPath })
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -6902,7 +7122,8 @@
           title: track.title || track.originalTitle || 'Track',
           folder: offlineFolderPath,
           ytDlpPath: offlineYtDlpPath,
-          ffmpegPath: offlineFfmpegPath
+          ffmpegPath: offlineFfmpegPath,
+          cookiesSource: offlineCookiesSource
         })
       });
       const data = await res.json();
@@ -10584,21 +10805,32 @@
       showToast(`🧹 Αφαιρέθηκαν ${removedCount} διπλότυπα κομμάτια!`);
     }
 
-    function resetPlayedMarks() {
+    function resetPlayedMarksOnly() {
       queue.forEach(item => {
-        item.played = false;
-        if (item.source === 'youtube') item.embedStatus = 'checking';
-      });
-      ytHistory.forEach(item => {
-        if (item.source === 'youtube' && item.embedStatus === 'blocked') {
-          item.embedStatus = 'checking';
-        }
+        if (item) item.played = false;
       });
       clearRecentPlayedHistory();
       saveQueueAndSyncPlaylist(false);
       renderQueue();
+      showToast('↩️ Μηδενίστηκαν τα παιγμένα (όλα άπαιχτα)');
+    }
+
+    function recheckYouTubeQueue() {
+      queue.forEach(item => {
+        if (item && item.source === 'youtube') {
+          item.embedStatus = 'checking';
+          item.durationChecked = false;
+        }
+      });
+      ytHistory.forEach(item => {
+        if (item && item.source === 'youtube' && item.embedStatus === 'blocked') {
+          item.embedStatus = 'checking';
+        }
+      });
+      saveQueueAndSyncPlaylist(false);
+      renderQueue();
       scheduleBatchValidation();
-      showToast('🔄 Μηδενίστηκαν τα παιγμένα & επανέλεγχος όλων των YouTube κομματιών');
+      showToast('🔄 Επανέλεγχος διαθεσιμότητας YouTube (διατηρήθηκαν τα παιγμένα)');
     }
 
     function clearCurrentList() {
@@ -12077,12 +12309,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.25';
+    const CURRENT_RELEASE_TAG = 'v3.01.26';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.25',
+        version: 'v3.01.26',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '⬇️ PC Bridge (`offline_bridge.py`): αυτόματος έλεγχος αναβάθμισης `yt-dlp -U` στην εκκίνηση & κάθε 24 ώρες, πεδίο Cookies (browser/cookies.txt) στα Settings, UTF-8 ασφάλεια & εκτύπωση σφαλμάτων.',
+          '🏷️ Ασφαλές Alias & Προεπισκόπηση: κρατάει (Live)/(Remix)/(Cover)/feat., προσθέτει «✨ Διόρθωση Τίτλου» στο μενού κάθε κομματιού, δείχνει προεπισκόπηση με checkboxes πριν εφαρμοστεί, και προστατεύει τα χειροκίνητα Alias (`customAlias`).',
+          '🔄 Διαχωρισμός «↩️ Άπαιχτα» (μόνο μηδενισμός παιγμένων) και «🔄 Έλεγχος» (μόνο έλεγχος YouTube) + «🔍 Έλεγχος YouTube» στο μενού κάθε κομματιού.'
+        ]
+      },
+      {
+        version: 'v3.01.25',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔊 Διόρθωση ήχου Offline MP3 από PC Bridge: προστέθηκε `crossOrigin = "anonymous"` στα Deck A/B audio elements ώστε να ακούγεται κανονικά ο ήχος μέσω Web Audio API.'
         ]

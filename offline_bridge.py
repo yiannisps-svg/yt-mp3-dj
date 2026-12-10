@@ -13,6 +13,8 @@ import os
 import re
 import subprocess
 import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -20,6 +22,60 @@ HOST = "127.0.0.1"
 PORT = int(os.environ.get("SHDJ_BRIDGE_PORT", sys.argv[1] if len(sys.argv) > 1 else 8765))
 AUDIO_EXTS = {".mp3", ".m4a", ".opus", ".wav", ".ogg", ".aac"}
 YT_ID_RE = re.compile(r"\[([A-Za-z0-9_-]{11})\]")
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bridge_config.json")
+
+
+def load_bridge_config() -> dict:
+    try:
+        if os.path.isfile(CONFIG_FILE):
+            with open(CONFIG_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
+    except Exception:
+        pass
+    return {}
+
+
+def save_bridge_config(cfg: dict):
+    try:
+        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def run_ytdlp_update():
+    cfg = load_bridge_config()
+    yt_dlp = str(cfg.get("ytDlpPath") or "yt-dlp").strip()
+    if not yt_dlp:
+        yt_dlp = "yt-dlp"
+    try:
+        print(f"[Bridge] Checking yt-dlp update ({yt_dlp} -U)...", flush=True)
+        proc = subprocess.run(
+            [yt_dlp, "-U"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=90,
+        )
+        out = (proc.stdout or proc.stderr or "").strip().splitlines()
+        summary = out[-1] if out else f"exit={proc.returncode}"
+        print(f"[Bridge] yt-dlp -U: {summary}", flush=True)
+    except FileNotFoundError:
+        print(f"[Bridge] yt-dlp update skipped (not found: {yt_dlp})", flush=True)
+    except Exception as exc:
+        print(f"[Bridge] yt-dlp update error: {exc}", flush=True)
+
+
+def start_daily_ytdlp_updater():
+    def _loop():
+        while True:
+            run_ytdlp_update()
+            time.sleep(86400)  # 24 hours
+
+    t = threading.Thread(target=_loop, daemon=True)
+    t.start()
 
 
 def sanitize_filename(name: str) -> str:
@@ -91,7 +147,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/ping":
             self._send_json(200, {
                 "ok": True,
-                "version": "1.0",
+                "version": "1.1",
                 "cwd": os.getcwd(),
             })
             return
@@ -160,6 +216,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/scan":
             folder = str(data.get("folder") or "").strip()
+            yt_dlp = str(data.get("ytDlpPath") or "").strip()
+            if yt_dlp:
+                cfg = load_bridge_config()
+                if cfg.get("ytDlpPath") != yt_dlp:
+                    cfg["ytDlpPath"] = yt_dlp
+                    save_bridge_config(cfg)
             if not folder:
                 self._send_json(400, {"ok": False, "error": "Folder path is required"})
                 return
@@ -174,6 +236,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
             folder = str(data.get("folder") or "").strip()
             yt_dlp = str(data.get("ytDlpPath") or "yt-dlp").strip()
             ffmpeg = str(data.get("ffmpegPath") or "").strip()
+            cookies_src = str(data.get("cookiesSource") or "").strip()
+
+            if yt_dlp:
+                cfg = load_bridge_config()
+                if cfg.get("ytDlpPath") != yt_dlp:
+                    cfg["ytDlpPath"] = yt_dlp
+                    save_bridge_config(cfg)
 
             if not video_id or not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
                 self._send_json(400, {"ok": False, "error": "Invalid videoId"})
@@ -206,19 +275,37 @@ class BridgeHandler(BaseHTTPRequestHandler):
             ]
             if ffmpeg:
                 cmd.extend(["--ffmpeg-location", ffmpeg])
+            if cookies_src:
+                if os.path.isfile(cookies_src) or cookies_src.lower().endswith(".txt"):
+                    cmd.extend(["--cookies", cookies_src])
+                else:
+                    cmd.extend(["--cookies-from-browser", cookies_src])
             cmd.append(url)
 
             try:
-                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=240,
+                )
             except FileNotFoundError:
-                self._send_json(500, {"ok": False, "error": f"Executable not found: {yt_dlp}"})
+                err_msg = f"Executable not found: {yt_dlp}"
+                print(f"[Bridge ERROR] {err_msg}", flush=True)
+                self._send_json(500, {"ok": False, "error": err_msg})
                 return
             except subprocess.TimeoutExpired:
-                self._send_json(504, {"ok": False, "error": "Download timed out"})
+                err_msg = "Download timed out"
+                print(f"[Bridge ERROR] {err_msg}", flush=True)
+                self._send_json(504, {"ok": False, "error": err_msg})
                 return
 
             if proc.returncode != 0:
-                err_tail = (proc.stderr or proc.stdout or "yt-dlp failed").strip().splitlines()[-1]
+                lines = (proc.stderr or proc.stdout or "yt-dlp failed").strip().splitlines()
+                err_tail = lines[-1] if lines else "yt-dlp failed"
+                print(f"[Bridge ERROR] {video_id}: {err_tail}", flush=True)
                 self._send_json(500, {"ok": False, "error": err_tail[:300]})
                 return
 
@@ -237,6 +324,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Single Hand DJ Offline Bridge listening on http://{HOST}:{PORT}", flush=True)
+    start_daily_ytdlp_updater()
     server = ThreadingHTTPServer((HOST, PORT), BridgeHandler)
     try:
         server.serve_forever()
