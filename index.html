@@ -2142,6 +2142,18 @@
       color: #ede9fe;
     }
 
+    .q-badge-offline {
+      font-size: 0.66em;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #064e3b;
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
     .q-cue-tag {
       font-size: 0.66em;
       font-weight: 800;
@@ -2736,6 +2748,9 @@
       <button class="list-picker-item" id="btn-track-alt-version" onclick="findTrackAlternativeVersionFromModal()">
         <span>🔁 Άλλη εκδοχή (Δημοφιλή πρώτα)...</span><span>🎬</span>
       </button>
+      <button class="list-picker-item" id="btn-track-offline-dl" onclick="downloadTrackOfflineFromModal()">
+        <span>⬇️ Κατέβασμα Offline (MP3)</span><span>💾</span>
+      </button>
       <button class="list-picker-item" id="btn-track-move-to-list" onclick="executeTrackListTransfer('move')">
         <span>📦 Μετακίνηση στη λίστα...</span><span>→</span>
       </button>
@@ -2821,7 +2836,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.23)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.24)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3175,6 +3190,47 @@
         <div id="auto-backup-list" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
       </div>
 
+      <!-- 7. Offline MP3 & Local Bridge (PC / Mobile) -->
+      <div class="modal-section">
+        <div class="modal-section-title">7. Offline MP3 & Local Bridge (PC / Mobile)</div>
+        <div class="drive-info-box" style="font-size:0.8em; margin-bottom:8px;">
+          <div>Κατάσταση: <strong id="offline-status-text" style="color:var(--text-muted);">Χωρίς σάρωση</strong></div>
+          <div id="offline-count-text" style="font-size:0.9em; color:var(--text-muted); margin-top:2px;">0 offline κομμάτια (PC Bridge + Mobile Cache)</div>
+        </div>
+        <button id="btn-offline-prefer" class="autostart-btn" onclick="toggleOfflinePreferSetting()" style="width:100%; margin-bottom:8px;">
+          💾 Προτίμηση Offline MP3 όταν υπάρχει: OFF
+        </button>
+
+        <div style="font-size:0.82em; font-weight:700; color:var(--accent-drive); margin:6px 0 4px 0;">🖥️ PC Bridge (yt-dlp + ffmpeg)</div>
+        <div class="pin-controls-row" style="margin-bottom:5px;">
+          <input type="text" id="offline-bridge-url-input" placeholder="Bridge URL (http://127.0.0.1:8765)" onchange="saveOfflineSettings()" />
+        </div>
+        <div class="pin-controls-row" style="margin-bottom:5px;">
+          <input type="text" id="offline-folder-input" placeholder="Φάκελος Offline MP3 (π.χ. C:\DJ-Offline)" onchange="saveOfflineSettings()" />
+        </div>
+        <div class="pin-controls-row" style="margin-bottom:5px;">
+          <input type="text" id="offline-ytdlp-input" placeholder="yt-dlp.exe (π.χ. C:\tools\yt-dlp.exe)" onchange="saveOfflineSettings()" />
+        </div>
+        <div class="pin-controls-row" style="margin-bottom:8px;">
+          <input type="text" id="offline-ffmpeg-input" placeholder="ffmpeg.exe (π.χ. C:\tools\ffmpeg.exe)" onchange="saveOfflineSettings()" />
+          <button class="btn-save-active" onclick="saveOfflineSettings(true)">💾 Save</button>
+        </div>
+        <button class="btn-drive" onclick="scanOfflineBridgeFolder(true)" style="width:100%; margin-bottom:10px;">
+          🔌 Έλεγχος Bridge & Σάρωση Φακέλου (PC)
+        </button>
+
+        <div style="font-size:0.82em; font-weight:700; color:var(--accent-auto); margin:6px 0 4px 0;">📱 Κινητό / Browser Offline Φάκελος</div>
+        <label class="flag-label" style="font-size:0.8em; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="offline-mobile-idb-chk" checked onchange="saveOfflineSettings()" />
+          <span>Αποθήκευση επιλεγμένων MP3 μόνιμα στη μνήμη (IndexedDB)</span>
+        </label>
+        <div class="drive-actions-grid">
+          <button onclick="document.getElementById('offline-folder-picker').click()">📱 Επιλογή Φακέλου / MP3</button>
+          <button class="btn-del" onclick="clearOfflineMobileCache()">🗑️ Καθαρισμός Cache</button>
+        </div>
+        <input type="file" id="offline-folder-picker" webkitdirectory multiple accept="audio/*" style="display:none" onchange="handleOfflineFolderFiles(this.files)" />
+      </div>
+
       </div>
 
       <div class="settings-footer-actions">
@@ -3197,7 +3253,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.23</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.24</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3379,6 +3435,7 @@
           <button id="btn-ai-arrange" onclick="toggleAiArrange()" title="AI Arrange ON/OFF (προτεινόμενη σειρά στην ίδια λίστα)">✨ AI Arrange</button>
           <button id="btn-dedup-list" onclick="removeDuplicateTracksFromQueue()" title="Αφαίρεση διπλοτύπων">🧹 Διπλά</button>
           <button id="btn-alias-list" onclick="openBulkAliasModal()" title="Μαζικός καθαρισμός / Alias τίτλων">🏷️ Alias</button>
+          <button id="btn-offline-dl-list" onclick="downloadQueueOfflineBatch()" title="Κατέβασμα λίστας σε Offline MP3 (μέσω PC Bridge)">⬇️ Offline</button>
           <button id="btn-reset-played" onclick="resetPlayedMarks()" title="Επαναφορά παιγμένων &amp; επανέλεγχος διαθεσιμότητας YouTube">🔄 Έλεγχος</button>
           <button id="btn-clear-list" onclick="clearCurrentList()" style="display:none;">Καθαρισμός</button>
         </div>
@@ -3460,7 +3517,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.23';
+    const APP_VERSION = 'v3.01.24';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5341,6 +5398,7 @@
       const aiArrBtn = document.getElementById('btn-ai-arrange');
       const dedupBtn = document.getElementById('btn-dedup-list');
       const aliasBtn = document.getElementById('btn-alias-list');
+      const offDlBtn = document.getElementById('btn-offline-dl-list');
       const clearBtn = document.getElementById('btn-clear-list');
       const activeBadge = document.getElementById('active-pl-label');
 
@@ -5351,6 +5409,7 @@
         if (aiArrBtn) aiArrBtn.style.display = 'none';
         if (dedupBtn) dedupBtn.style.display = 'none';
         if (aliasBtn) aliasBtn.style.display = 'none';
+        if (offDlBtn) offDlBtn.style.display = 'none';
         if (clearBtn) clearBtn.style.display = 'none';
         activeBadge.textContent = '📜 Προβολή Ιστορικού (Όλες οι πηγές)';
       } else {
@@ -5361,6 +5420,7 @@
         if (aiArrBtn) aiArrBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         if (dedupBtn) dedupBtn.style.display = 'inline-flex';
         if (aliasBtn) aliasBtn.style.display = isRadPl ? 'none' : 'inline-flex';
+        if (offDlBtn) offDlBtn.style.display = isRadPl ? 'none' : 'inline-flex';
         refreshPlaylistUI();
       }
       renderQueue();
@@ -6268,6 +6328,8 @@
       }
       const altVerBtn = document.getElementById('btn-track-alt-version');
       if (altVerBtn) altVerBtn.style.display = (!viewingHistory && !isRadioItem) ? 'flex' : 'none';
+      const offDlBtn = document.getElementById('btn-track-offline-dl');
+      if (offDlBtn) offDlBtn.style.display = (!viewingHistory && item.source === 'youtube') ? 'flex' : 'none';
       document.getElementById('btn-track-move-to-list').style.display = (viewingHistory || lockedNow) ? 'none' : 'flex';
       document.getElementById('track-action-modal').classList.add('open');
     }
@@ -6595,6 +6657,339 @@
       syncLoadedDecksWithQueueTitles();
       renderQueue();
       showToast(`↩️ Επαναφέρθηκαν ${restored} αρχικοί τίτλοι`);
+    }
+
+    // --- OFFLINE MP3 & LOCAL BRIDGE (PC + MOBILE INDEXEDDB) ---
+    let offlineBridgeUrl = localStorage.getItem('dj_offline_bridge_url') || 'http://127.0.0.1:8765';
+    let offlineFolderPath = localStorage.getItem('dj_offline_folder_path') || '';
+    let offlineYtDlpPath = localStorage.getItem('dj_offline_ytdlp_path') || 'yt-dlp.exe';
+    let offlineFfmpegPath = localStorage.getItem('dj_offline_ffmpeg_path') || 'ffmpeg.exe';
+    let offlinePreferLocal = localStorage.getItem('dj_offline_prefer_local') === '1';
+    let offlineMobileIdbEnabled = localStorage.getItem('dj_offline_mobile_idb') !== '0';
+
+    const offlineBridgeById = new Map();
+    const offlineBridgeByTitle = new Map();
+    const offlineMobileById = new Map();
+    const offlineMobileByTitle = new Map();
+    let offlineBridgeConnected = false;
+
+    const OFFLINE_IDB_NAME = 'shdj_offline_mp3_db';
+    const OFFLINE_IDB_STORE = 'files';
+
+    function openOfflineIdb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
+        const req = indexedDB.open(OFFLINE_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(OFFLINE_IDB_STORE)) {
+            db.createObjectStore(OFFLINE_IDB_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function normalizeOfflineTitleKey(name) {
+      return normalizeComparisonStr(
+        String(name || '')
+          .replace(/\.[a-z0-9]{2,5}$/i, '')
+          .replace(/\[[A-Za-z0-9_-]{11}\]/g, '')
+      );
+    }
+
+    function extractYtIdFromFilename(name) {
+      const m = String(name || '').match(/\[([A-Za-z0-9_-]{11})\]/);
+      return m ? m[1] : '';
+    }
+
+    function refreshOfflineSettingsUI() {
+      const uEl = document.getElementById('offline-bridge-url-input');
+      const fEl = document.getElementById('offline-folder-input');
+      const yEl = document.getElementById('offline-ytdlp-input');
+      const ffEl = document.getElementById('offline-ffmpeg-input');
+      const idbChk = document.getElementById('offline-mobile-idb-chk');
+      const prefBtn = document.getElementById('btn-offline-prefer');
+      const statusEl = document.getElementById('offline-status-text');
+      const countEl = document.getElementById('offline-count-text');
+
+      if (uEl) uEl.value = offlineBridgeUrl;
+      if (fEl) fEl.value = offlineFolderPath;
+      if (yEl) yEl.value = offlineYtDlpPath;
+      if (ffEl) ffEl.value = offlineFfmpegPath;
+      if (idbChk) idbChk.checked = offlineMobileIdbEnabled;
+      if (prefBtn) {
+        prefBtn.textContent = offlinePreferLocal
+          ? '💾 Προτίμηση Offline MP3 όταν υπάρχει: ON'
+          : '💾 Προτίμηση Offline MP3 όταν υπάρχει: OFF';
+        prefBtn.classList.toggle('on', offlinePreferLocal);
+      }
+      if (statusEl) {
+        statusEl.textContent = offlineBridgeConnected ? 'PC Bridge Συνδεδεμένο' : 'Τοπική Μνήμη / Bridge ανενεργό';
+        statusEl.style.color = offlineBridgeConnected ? 'var(--accent-save)' : 'var(--text-muted)';
+      }
+      if (countEl) {
+        const pcCount = offlineBridgeById.size + offlineBridgeByTitle.size;
+        const mobCount = offlineMobileById.size + offlineMobileByTitle.size;
+        countEl.textContent = `PC Bridge: ${offlineBridgeByTitle.size} αρχεία • Mobile/Browser: ${offlineMobileByTitle.size} αρχεία`;
+      }
+    }
+
+    function saveOfflineSettings(notify = false) {
+      const uEl = document.getElementById('offline-bridge-url-input');
+      const fEl = document.getElementById('offline-folder-input');
+      const yEl = document.getElementById('offline-ytdlp-input');
+      const ffEl = document.getElementById('offline-ffmpeg-input');
+      const idbChk = document.getElementById('offline-mobile-idb-chk');
+
+      if (uEl) offlineBridgeUrl = (uEl.value || 'http://127.0.0.1:8765').trim().replace(/\/+$/, '');
+      if (fEl) offlineFolderPath = fEl.value.trim();
+      if (yEl) offlineYtDlpPath = (yEl.value || 'yt-dlp.exe').trim();
+      if (ffEl) offlineFfmpegPath = (ffEl.value || 'ffmpeg.exe').trim();
+      if (idbChk) offlineMobileIdbEnabled = Boolean(idbChk.checked);
+
+      localStorage.setItem('dj_offline_bridge_url', offlineBridgeUrl);
+      localStorage.setItem('dj_offline_folder_path', offlineFolderPath);
+      localStorage.setItem('dj_offline_ytdlp_path', offlineYtDlpPath);
+      localStorage.setItem('dj_offline_ffmpeg_path', offlineFfmpegPath);
+      localStorage.setItem('dj_offline_mobile_idb', offlineMobileIdbEnabled ? '1' : '0');
+      refreshOfflineSettingsUI();
+      if (notify) showToast('💾 Αποθηκεύτηκαν οι ρυθμίσεις Offline MP3');
+    }
+
+    function toggleOfflinePreferSetting() {
+      offlinePreferLocal = !offlinePreferLocal;
+      localStorage.setItem('dj_offline_prefer_local', offlinePreferLocal ? '1' : '0');
+      refreshOfflineSettingsUI();
+      showToast(offlinePreferLocal ? '💾 Προτίμηση Offline MP3: ON' : '🌐 Προτίμηση YouTube Online');
+    }
+
+    function getOfflineTrackEntry(track) {
+      if (!track || track.source !== 'youtube') return null;
+      const vid = track.uri || '';
+      const normTitle = normalizeOfflineTitleKey(track.originalTitle || track.title || '');
+
+      if (vid && offlineMobileById.has(vid)) return offlineMobileById.get(vid);
+      if (vid && offlineBridgeById.has(vid)) return offlineBridgeById.get(vid);
+      if (normTitle && offlineMobileByTitle.has(normTitle)) return offlineMobileByTitle.get(normTitle);
+      if (normTitle && offlineBridgeByTitle.has(normTitle)) return offlineBridgeByTitle.get(normTitle);
+      return null;
+    }
+
+    async function scanOfflineBridgeFolder(notify = false) {
+      saveOfflineSettings(false);
+      if (!offlineFolderPath) {
+        if (notify) showToast('⚠️ Όρισε πρώτα τον Φάκελο Offline MP3 στα Settings');
+        return false;
+      }
+      try {
+        const res = await fetch(`${offlineBridgeUrl}/scan`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder: offlineFolderPath })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        offlineBridgeConnected = true;
+        offlineBridgeById.clear();
+        offlineBridgeByTitle.clear();
+        (data.files || []).forEach(f => {
+          const url = `${offlineBridgeUrl}/file?folder=${encodeURIComponent(data.folder)}&name=${encodeURIComponent(f.name)}`;
+          const entry = { kind: 'bridge', name: f.name, videoId: f.videoId || '', url };
+          if (f.videoId) offlineBridgeById.set(f.videoId, entry);
+          const tk = normalizeOfflineTitleKey(f.name);
+          if (tk) offlineBridgeByTitle.set(tk, entry);
+        });
+        refreshOfflineSettingsUI();
+        if (!viewingHistory) renderQueue();
+        if (notify) showToast(`🔌 Σύνδεση OK! Βρέθηκαν ${(data.files || []).length} offline MP3`);
+        return true;
+      } catch (err) {
+        offlineBridgeConnected = false;
+        refreshOfflineSettingsUI();
+        if (notify) showToast(`❌ PC Bridge δεν βρέθηκε (${offlineBridgeUrl}) — τρέξε το start_offline_bridge.bat`);
+        return false;
+      }
+    }
+
+    async function loadOfflineMobileFilesFromIdb() {
+      try {
+        const db = await openOfflineIdb();
+        const tx = db.transaction(OFFLINE_IDB_STORE, 'readonly');
+        const store = tx.objectStore(OFFLINE_IDB_STORE);
+        const all = await new Promise((resolve, reject) => {
+          const req = store.getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+        offlineMobileById.clear();
+        offlineMobileByTitle.clear();
+        all.forEach(rec => {
+          if (!rec || !rec.blob) return;
+          const entry = { kind: 'mobile', name: rec.name, videoId: rec.videoId || '', blob: rec.blob };
+          if (rec.videoId) offlineMobileById.set(rec.videoId, entry);
+          const tk = normalizeOfflineTitleKey(rec.name);
+          if (tk) offlineMobileByTitle.set(tk, entry);
+        });
+        refreshOfflineSettingsUI();
+        if (!viewingHistory && all.length > 0) renderQueue();
+      } catch (_) {}
+    }
+
+    async function handleOfflineFolderFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => /\.(mp3|m4a|opus|wav|ogg|aac)$/i.test(f.name));
+      if (files.length === 0) {
+        showToast('⚠️ Δεν βρέθηκαν αρχεία ήχου στον φάκελο');
+        return;
+      }
+      let savedCount = 0;
+      let db = null;
+      if (offlineMobileIdbEnabled) {
+        try { db = await openOfflineIdb(); } catch (_) {}
+      }
+
+      for (const file of files) {
+        const videoId = extractYtIdFromFilename(file.name);
+        const entry = { kind: 'mobile', name: file.name, videoId, blob: file };
+        if (videoId) offlineMobileById.set(videoId, entry);
+        const tk = normalizeOfflineTitleKey(file.name);
+        if (tk) offlineMobileByTitle.set(tk, entry);
+        savedCount++;
+
+        if (db) {
+          try {
+            const tx = db.transaction(OFFLINE_IDB_STORE, 'readwrite');
+            tx.objectStore(OFFLINE_IDB_STORE).put({
+              key: videoId || tk || file.name,
+              name: file.name,
+              videoId,
+              blob: file
+            });
+          } catch (_) {}
+        }
+      }
+      refreshOfflineSettingsUI();
+      if (!viewingHistory) renderQueue();
+      showToast(`📱 Φορτώθηκαν ${savedCount} offline αρχεία${db ? ' (αποθηκεύτηκαν στη μνήμη)' : ''}`);
+    }
+
+    async function clearOfflineMobileCache() {
+      offlineMobileById.clear();
+      offlineMobileByTitle.clear();
+      try {
+        const db = await openOfflineIdb();
+        const tx = db.transaction(OFFLINE_IDB_STORE, 'readwrite');
+        tx.objectStore(OFFLINE_IDB_STORE).clear();
+      } catch (_) {}
+      refreshOfflineSettingsUI();
+      if (!viewingHistory) renderQueue();
+      showToast('🗑️ Καθαρίστηκε η Offline Mobile Cache');
+    }
+
+    async function downloadSingleTrackViaBridge(track) {
+      if (!track || track.source !== 'youtube') return { ok: false, error: 'Μόνο YouTube κομμάτια' };
+      if (!offlineFolderPath) {
+        showToast('⚠️ Όρισε Φάκελο Offline MP3 στα ⚙️ Settings');
+        return { ok: false, error: 'Missing folder' };
+      }
+      const res = await fetch(`${offlineBridgeUrl}/download`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videoId: track.uri,
+          title: track.title || track.originalTitle || 'Track',
+          folder: offlineFolderPath,
+          ytDlpPath: offlineYtDlpPath,
+          ffmpegPath: offlineFfmpegPath
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      const url = `${offlineBridgeUrl}/file?folder=${encodeURIComponent(offlineFolderPath)}&name=${encodeURIComponent(data.filename)}`;
+      const entry = { kind: 'bridge', name: data.filename, videoId: track.uri, url };
+      offlineBridgeById.set(track.uri, entry);
+      const tk = normalizeOfflineTitleKey(data.filename);
+      if (tk) offlineBridgeByTitle.set(tk, entry);
+      return data;
+    }
+
+    async function downloadTrackOfflineFromModal() {
+      if (longPressTargetIndex === null || viewingHistory) return;
+      const idx = longPressTargetIndex;
+      closeTrackActionModal();
+      const item = queue[idx];
+      if (!item || item.source !== 'youtube') return;
+      if (!offlineFolderPath) {
+        showToast('⚠️ Όρισε Φάκελο Offline MP3 στα ⚙️ Settings');
+        return;
+      }
+      showToast(`⬇️ Κατέβασμα Offline: ${item.title}...`);
+      try {
+        const data = await downloadSingleTrackViaBridge(item);
+        offlineBridgeConnected = true;
+        refreshOfflineSettingsUI();
+        renderQueue();
+        showToast(data.skipped ? `💾 Υπάρχει ήδη offline: ${item.title}` : `✅ Κατέβηκε Offline: ${item.title}`);
+      } catch (err) {
+        logAppError('OfflineBridge', err?.message || String(err));
+        showToast(`❌ Offline download: ${(err?.message || 'Error').slice(0, 80)}`);
+      }
+    }
+
+    let offlineBatchRunning = false;
+
+    async function downloadQueueOfflineBatch() {
+      if (viewingHistory) return;
+      if (!offlineFolderPath) {
+        showToast('⚠️ Όρισε Φάκελο Offline MP3 & Bridge στα ⚙️ Settings');
+        return;
+      }
+      if (offlineBatchRunning) {
+        offlineBatchRunning = false;
+        showToast('⏹️ Ακύρωση μαζικού offline download...');
+        return;
+      }
+      const targets = queue.filter(t => t && t.source === 'youtube' && !getOfflineTrackEntry(t));
+      if (targets.length === 0) {
+        showToast('✅ Όλα τα YouTube κομμάτια της λίστας υπάρχουν ήδη Offline!');
+        return;
+      }
+      if (!confirm(`⬇️ Να κατέβουν ${targets.length} κομμάτια σε Offline MP3 στον φάκελο:\n${offlineFolderPath};`)) return;
+
+      offlineBatchRunning = true;
+      const btn = document.getElementById('btn-offline-dl-list');
+      const prevHtml = btn ? btn.innerHTML : '';
+      let done = 0;
+      let okCount = 0;
+      try {
+        for (const track of targets) {
+          if (!offlineBatchRunning) break;
+          done++;
+          if (btn) btn.innerHTML = `⏳ ${done}/${targets.length}`;
+          showToast(`⬇️ Offline ${done}/${targets.length}: ${track.title.slice(0, 32)}`);
+          try {
+            await downloadSingleTrackViaBridge(track);
+            okCount++;
+            offlineBridgeConnected = true;
+            renderQueue();
+          } catch (err) {
+            logAppError('OfflineBatch', `${track.title}: ${err?.message || err}`);
+          }
+        }
+        refreshOfflineSettingsUI();
+        showToast(`💾 Ολοκληρώθηκε: ${okCount}/${targets.length} offline MP3`);
+      } finally {
+        offlineBatchRunning = false;
+        if (btn) btn.innerHTML = prevHtml;
+      }
+    }
+
+    // Load mobile IndexedDB offline files & silently scan PC bridge on startup
+    loadOfflineMobileFilesFromIdb();
+    if (offlineFolderPath) {
+      setTimeout(() => { scanOfflineBridgeFolder(false); }, 1200);
     }
 
     function editQueueItemPosition(fromIdx) {
@@ -7021,6 +7416,7 @@
       renderAutoBackupListUI();
       refreshYouTubeApiKeyUI();
       updateErrorLogBadge();
+      refreshOfflineSettingsUI();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
       document.getElementById('pin-new-input').value = '';
@@ -8231,7 +8627,28 @@
 
       const overlay = document.getElementById(`overlay-${id.toLowerCase()}`);
 
-      if (track.source === 'youtube') {
+      const offlineEntry = track.source === 'youtube' ? getOfflineTrackEntry(track) : null;
+      const useOfflineAudio = Boolean(offlineEntry && (offlinePreferLocal || !navigator.onLine));
+
+      if (useOfflineAudio) {
+        d.source = 'mp3';
+        overlay.style.display = 'flex';
+        overlay.textContent = `💾 Offline MP3: ${track.title}`;
+        const playUrl = offlineEntry.blob
+          ? URL.createObjectURL(offlineEntry.blob)
+          : offlineEntry.url;
+        ensureMp3AudioLevelerForDeck(id);
+        d.audioEl.src = playUrl;
+        if (track.cueIn > 0) {
+          d.audioEl.currentTime = track.cueIn;
+          d.appliedCueIn = true;
+        }
+        if (autoPlay) {
+          d.audioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση Offline MP3'));
+        } else {
+          d.readyToPlay = true;
+        }
+      } else if (track.source === 'youtube') {
         overlay.style.display = 'none';
         if (d.ytReady) {
           const startSec = track.cueIn || 0;
@@ -10897,6 +11314,9 @@
         const playNextBtnHtml = (!isRadio && !isBlocked)
           ? `<button class="btn-play-next-item" onclick="playNextQueueItem(${idx})" title="Επόμενο στη σειρά (Play Next)">⏭️ Next</button>`
           : '';
+        const offlineBadge = (!isRadio && getOfflineTrackEntry(item))
+          ? '<span class="q-badge-offline" title="Διαθέσιμο Offline">💾 Offline</span>'
+          : '';
 
         li.innerHTML = `
           <div class="q-top-row">
@@ -10905,6 +11325,7 @@
               <div class="q-badges">
                 ${sourceTagHtml}
                 ${statusBadge}
+                ${offlineBadge}
                 ${cueBadge}
                 ${playedBadge}
               </div>
@@ -11654,12 +12075,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.23';
+    const CURRENT_RELEASE_TAG = 'v3.01.24';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.23',
+        version: 'v3.01.24',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '💾 Offline MP3 & Local Bridge (`offline_bridge.py` + `start_offline_bridge.bat`): 1-κλικ κατέβασμα σε MP3 με `yt-dlp` & `ffmpeg` σε συγκεκριμένο φάκελο, badge «💾 Offline» στα διαθέσιμα κομμάτια και αυτόματη offline αναπαραγωγή (κρατώντας cues, gain & alias).',
+          '📱 Mobile Offline Φάκελος (IndexedDB): επιλογή φακέλου/αρχείων MP3 με μόνιμη αποθήκευση στη μνήμη του browser ώστε να μη χάνονται με refresh ή κλείσιμο.'
+        ]
+      },
+      {
+        version: 'v3.01.23',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📐 Κουμπιά πάνω από τη λίστα (PC Mode): τυλίγονται καθαρά μέσα στο πλαίσιο χωρίς να ξεχειλίζουν δεξιά.',
           '💾 Κουμπί «💾 Save As» στις λίστες: σώζει αντίγραφο της τρέχουσας λίστας με προσυμπληρωμένο όνομα (Όνομα 1, 2, ...) και έλεγχο διπλού ονόματος.',
