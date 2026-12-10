@@ -267,6 +267,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
             url = f"https://www.youtube.com/watch?v={video_id}"
             cmd = [
                 yt_dlp,
+                "-f", "bestaudio/best",
+                "--remote-components", "ejs:github",
                 "-x",
                 "--audio-format", "mp3",
                 "--audio-quality", "0",

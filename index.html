@@ -2016,8 +2016,15 @@
       background: #1e293b;
     }
 
-    .queue-item.drag-over-target {
+    .queue-item.drag-over-target,
+    .queue-item.drag-over-top {
       border-top: 3px solid var(--accent-auto);
+      box-shadow: inset 0 2px 0 var(--accent-auto);
+    }
+
+    .queue-item.drag-over-bottom {
+      border-bottom: 3px solid var(--accent-auto);
+      box-shadow: inset 0 -2px 0 var(--accent-auto);
     }
 
     .queue-item.blocked-item {
@@ -2742,11 +2749,8 @@
       <button class="list-picker-item" id="btn-track-toggle-played" onclick="toggleTrackPlayedFromModal()">
         <span>✓ Mark as played</span><span>✓</span>
       </button>
-      <button class="list-picker-item" id="btn-track-rename" onclick="renameTrackFromModal()">
-        <span>✏️ Μετονομασία (Alias)...</span><span>Aa</span>
-      </button>
       <button class="list-picker-item" id="btn-track-auto-alias" onclick="autoAliasTrackFromModal()">
-        <span>✨ Διόρθωση Τίτλου (από αρχικό)</span><span>🧹</span>
+        <span>🏷️ Διόρθωση Τίτλου / Alias...</span><span>✨</span>
       </button>
       <button class="list-picker-item" id="btn-track-alt-version" onclick="findTrackAlternativeVersionFromModal()">
         <span>🔁 Άλλη εκδοχή (Δημοφιλή πρώτα)...</span><span>🎬</span>
@@ -2861,7 +2865,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.26)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.27)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3281,7 +3285,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.26</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.27</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3546,7 +3550,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.26';
+    const APP_VERSION = 'v3.01.27';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6372,7 +6376,7 @@
           : '<span>✓ Μαρκάρισμα ως Παιγμένο (Mark as played)</span><span>✓</span>';
       }
       const autoAliasBtn = document.getElementById('btn-track-auto-alias');
-      if (autoAliasBtn) autoAliasBtn.style.display = (!viewingHistory && !isRadioItem) ? 'flex' : 'none';
+      if (autoAliasBtn) autoAliasBtn.style.display = 'flex';
       const altVerBtn = document.getElementById('btn-track-alt-version');
       if (altVerBtn) altVerBtn.style.display = (!viewingHistory && !isRadioItem) ? 'flex' : 'none';
       const offDlBtn = document.getElementById('btn-track-offline-dl');
@@ -6603,11 +6607,24 @@
               <input type="checkbox" class="alias-prev-chk" data-pidx="${i}" checked style="margin-top:2px;" />
               <span>#${p.queueIdx + 1}: ${esc(p.currentTitle)}${p.originalTitle && p.originalTitle !== p.currentTitle ? ` <em style="color:#64748b;">(αρχικός: ${esc(p.originalTitle)})</em>` : ''}</span>
             </label>
-            <input type="text" class="alias-prev-inp" data-pidx="${i}" value="${esc(p.newTitle)}" style="width:100%; font-size:0.86em; padding:5px 8px;" />
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" class="alias-prev-inp" data-pidx="${i}" value="${esc(p.newTitle)}" style="flex:1; min-width:0; font-size:0.86em; padding:5px 8px;" />
+              ${p.originalTitle ? `<button type="button" onclick="restoreAliasPreviewOriginal(${i})" title="Επαναφορά αρχικού τίτλου" style="min-height:30px; padding:4px 8px; font-size:0.76em; white-space:nowrap;">↩️ Αρχικός</button>` : ''}
+            </div>
           </div>
         `).join('');
       }
       document.getElementById('alias-preview-modal').classList.add('open');
+    }
+
+    function restoreAliasPreviewOriginal(pidx) {
+      const p = pendingAliasPreviewData?.items?.[pidx];
+      if (!p || !p.originalTitle) return;
+      const inp = document.querySelector(`#alias-preview-list .alias-prev-inp[data-pidx="${pidx}"]`);
+      if (inp) {
+        inp.value = p.originalTitle;
+        inp.focus();
+      }
     }
 
     function closeAliasPreviewModal() {
@@ -6665,11 +6682,15 @@
     }
 
     async function autoAliasTrackFromModal() {
-      if (longPressTargetIndex === null || viewingHistory) return;
+      if (longPressTargetIndex === null) return;
       const idx = longPressTargetIndex;
+      const item = viewingHistory ? ytHistory[idx] : queue[idx];
+      if (!item) return;
+      if (viewingHistory || item.source === 'radio') {
+        renameTrackFromModal();
+        return;
+      }
       closeTrackActionModal();
-      const item = queue[idx];
-      if (!item || item.source === 'radio') return;
 
       const sourceTitle = item.originalTitle || item.title || '';
       const quickClean = cleanTrackTitleForAlias(sourceTitle);
@@ -6678,7 +6699,7 @@
         openAliasPreviewModal(
           [{ queueIdx: idx, currentTitle: item.title, originalTitle: item.originalTitle || '', newTitle: quickClean }],
           'διόρθωση τίτλου',
-          '✨ Διόρθωση Τίτλου'
+          '🏷️ Διόρθωση Τίτλου / Alias'
         );
         return;
       }
@@ -6702,8 +6723,11 @@
               contents: [{ parts: [{ text: promptText }] }],
               generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
             }, true);
-            if (!r.ok) { showToast(`❌ Gemini: ${(r.errorMessage || 'Error').slice(0, 80)}`); return; }
-            rawOut = r.text || '';
+            if (!r.ok) {
+              showToast(`❌ Gemini: ${(r.errorMessage || 'Error').slice(0, 80)}`);
+            } else {
+              rawOut = r.text || '';
+            }
           } else {
             const res = await fetch('https://api.openai.com/v1/chat/completions', {
               method: 'POST',
@@ -6719,7 +6743,7 @@
             openAliasPreviewModal(
               [{ queueIdx: idx, currentTitle: item.title, originalTitle: item.originalTitle || '', newTitle: cleaned }],
               'AI διόρθωση τίτλου',
-              '✨ Διόρθωση Τίτλου (AI)'
+              '🏷️ Διόρθωση Τίτλου / Alias (AI)'
             );
             return;
           }
@@ -6728,7 +6752,11 @@
         }
       }
 
-      showToast('ℹ️ Ο τίτλος είναι ήδη καθαρός — χρησιμοποίησε «✏️ Μετονομασία» αν θέλεις χειροκίνητα');
+      openAliasPreviewModal(
+        [{ queueIdx: idx, currentTitle: item.title, originalTitle: item.originalTitle || '', newTitle: item.title }],
+        'διόρθωση τίτλου',
+        '🏷️ Διόρθωση Τίτλου / Alias'
+      );
     }
 
     function applyBulkQuickAlias() {
@@ -11235,10 +11263,82 @@
       return false;
     }
 
+    let dragAutoScrollRaf = null;
+    let dragAutoScrollSpeed = 0;
+
+    function stopDragAutoScroll() {
+      dragAutoScrollSpeed = 0;
+      if (dragAutoScrollRaf) {
+        cancelAnimationFrame(dragAutoScrollRaf);
+        dragAutoScrollRaf = null;
+      }
+    }
+
+    function runDragAutoScrollLoop() {
+      if (!dragAutoScrollSpeed) {
+        dragAutoScrollRaf = null;
+        return;
+      }
+      const listEl = document.getElementById('queue-list');
+      if (listEl && listEl.scrollHeight > listEl.clientHeight + 2) {
+        listEl.scrollTop += dragAutoScrollSpeed;
+      } else {
+        window.scrollBy(0, dragAutoScrollSpeed);
+      }
+      dragAutoScrollRaf = requestAnimationFrame(runDragAutoScrollLoop);
+    }
+
+    function updateDragAutoScroll(clientY) {
+      const listEl = document.getElementById('queue-list');
+      let topEdge = 68;
+      let bottomEdge = window.innerHeight - 68;
+      if (listEl && listEl.scrollHeight > listEl.clientHeight + 2) {
+        const rect = listEl.getBoundingClientRect();
+        topEdge = rect.top + 54;
+        bottomEdge = rect.bottom - 54;
+      }
+      let nextSpeed = 0;
+      if (clientY < topEdge) {
+        nextSpeed = -Math.max(4, Math.min(18, Math.round((topEdge - clientY) / 4)));
+      } else if (clientY > bottomEdge) {
+        nextSpeed = Math.max(4, Math.min(18, Math.round((clientY - bottomEdge) / 4)));
+      }
+      dragAutoScrollSpeed = nextSpeed;
+      if (nextSpeed && !dragAutoScrollRaf) {
+        dragAutoScrollRaf = requestAnimationFrame(runDragAutoScrollLoop);
+      } else if (!nextSpeed && dragAutoScrollRaf) {
+        stopDragAutoScroll();
+      }
+    }
+
+    function clearDragIndicators() {
+      document.querySelectorAll('.queue-item').forEach(el => {
+        el.classList.remove('dragging', 'drag-over-target', 'drag-over-top', 'drag-over-bottom');
+      });
+    }
+
+    function clearDragOverOnly() {
+      document.querySelectorAll('.queue-item').forEach(el => {
+        el.classList.remove('drag-over-target', 'drag-over-top', 'drag-over-bottom');
+      });
+    }
+
+    function computeDropTargetIndex(fromIdx, targetIdx, place) {
+      if (fromIdx === null || targetIdx === null || fromIdx === targetIdx) return fromIdx;
+      if (place === 'bottom') {
+        return fromIdx < targetIdx ? targetIdx : targetIdx + 1;
+      }
+      return fromIdx < targetIdx ? targetIdx - 1 : targetIdx;
+    }
+
     function initExternalListDropZone() {
       const listEl = document.getElementById('queue-list');
       listEl.addEventListener('dragover', (e) => {
-        if (isInternalQueueDragEvent(e)) return;
+        if (isInternalQueueDragEvent(e)) {
+          e.preventDefault();
+          updateDragAutoScroll(e.clientY);
+          return;
+        }
         e.preventDefault();
         listEl.classList.add('external-drop-hover');
       });
@@ -11247,7 +11347,11 @@
       });
       listEl.addEventListener('drop', async (e) => {
         listEl.classList.remove('external-drop-hover');
-        if (isInternalQueueDragEvent(e)) return;
+        if (isInternalQueueDragEvent(e)) {
+          stopDragAutoScroll();
+          clearDragIndicators();
+          return;
+        }
         e.preventDefault();
 
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
@@ -11291,7 +11395,7 @@
         startY = y;
         pressTimer = setTimeout(() => {
           pressTimer = null;
-          if (wasRecentlyScrolling()) return;
+          if (dragSourceIndex !== null || wasRecentlyScrolling()) return;
           if (navigator.vibrate) {
             try { navigator.vibrate(35); } catch (e) {}
           }
@@ -11339,6 +11443,8 @@
       const handle = li.querySelector('.drag-handle');
       if (!handle) return;
 
+      let dragOverPlace = 'top';
+
       li.setAttribute('draggable', 'true');
       li.addEventListener('dragstart', (e) => {
         dragSourceIndex = idx;
@@ -11350,35 +11456,50 @@
         }
       });
       li.addEventListener('dragover', (e) => {
-        if (dragSourceIndex === null || dragSourceIndex === idx) return;
+        if (dragSourceIndex === null) return;
         e.preventDefault();
-        li.classList.add('drag-over-target');
-      });
-      li.addEventListener('dragleave', () => {
-        li.classList.remove('drag-over-target');
+        updateDragAutoScroll(e.clientY);
+        if (dragSourceIndex === idx) {
+          clearDragOverOnly();
+          return;
+        }
+        const rect = li.getBoundingClientRect();
+        dragOverPlace = (e.clientY - rect.top) > (rect.height / 2) ? 'bottom' : 'top';
+        const targetClass = dragOverPlace === 'bottom' ? 'drag-over-bottom' : 'drag-over-top';
+        if (!li.classList.contains(targetClass)) {
+          clearDragOverOnly();
+          li.classList.add(targetClass);
+        }
       });
       li.addEventListener('drop', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        li.classList.remove('drag-over-target');
-        if (dragSourceIndex !== null && dragSourceIndex !== idx) {
-          const from = dragSourceIndex;
-          dragSourceIndex = null;
-          reorderQueue(from, idx);
+        stopDragAutoScroll();
+        const from = dragSourceIndex;
+        dragSourceIndex = null;
+        const rect = li.getBoundingClientRect();
+        const place = (e.clientY - rect.top) > (rect.height / 2) ? 'bottom' : 'top';
+        clearDragIndicators();
+        if (from !== null && from !== idx) {
+          const toIdx = computeDropTargetIndex(from, idx, place);
+          if (toIdx !== from) reorderQueue(from, toIdx);
         }
       });
       li.addEventListener('dragend', () => {
+        stopDragAutoScroll();
         dragSourceIndex = null;
-        document.querySelectorAll('.queue-item').forEach(el => el.classList.remove('dragging', 'drag-over-target'));
+        clearDragIndicators();
       });
 
       let touchDragActive = false;
       let currentTargetIdx = idx;
+      let currentTargetPlace = 'top';
 
       handle.addEventListener('touchstart', (e) => {
         touchDragActive = true;
         dragSourceIndex = idx;
         currentTargetIdx = idx;
+        currentTargetPlace = 'top';
         li.classList.add('dragging');
       }, { passive: true });
 
@@ -11386,27 +11507,37 @@
         if (!touchDragActive) return;
         e.preventDefault();
         const touch = e.touches[0];
+        updateDragAutoScroll(touch.clientY);
         const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
         const targetLi = elemBelow ? elemBelow.closest('.queue-item[data-idx]') : null;
-        document.querySelectorAll('.queue-item').forEach(el => el.classList.remove('drag-over-target'));
+        clearDragOverOnly();
         if (targetLi) {
           const tIdx = parseInt(targetLi.getAttribute('data-idx'), 10);
           if (!isNaN(tIdx) && tIdx !== idx) {
+            const rect = targetLi.getBoundingClientRect();
             currentTargetIdx = tIdx;
-            targetLi.classList.add('drag-over-target');
+            currentTargetPlace = (touch.clientY - rect.top) > (rect.height / 2) ? 'bottom' : 'top';
+            targetLi.classList.add(currentTargetPlace === 'bottom' ? 'drag-over-bottom' : 'drag-over-top');
+          } else {
+            currentTargetIdx = idx;
           }
         }
       }, { passive: false });
 
-      handle.addEventListener('touchend', () => {
+      const finishTouchDrag = () => {
         if (!touchDragActive) return;
         touchDragActive = false;
+        stopDragAutoScroll();
         dragSourceIndex = null;
-        document.querySelectorAll('.queue-item').forEach(el => el.classList.remove('dragging', 'drag-over-target'));
+        clearDragIndicators();
         if (currentTargetIdx !== idx) {
-          reorderQueue(idx, currentTargetIdx);
+          const toIdx = computeDropTargetIndex(idx, currentTargetIdx, currentTargetPlace);
+          if (toIdx !== idx) reorderQueue(idx, toIdx);
         }
-      });
+      };
+
+      handle.addEventListener('touchend', finishTouchDrag);
+      handle.addEventListener('touchcancel', finishTouchDrag);
     }
 
     function renderQueue() {
@@ -12309,12 +12440,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.26';
+    const CURRENT_RELEASE_TAG = 'v3.01.27';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.26',
+        version: 'v3.01.27',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '⬇️ PC Bridge (`offline_bridge.py`): προστέθηκαν `-f "bestaudio/best"` και `--remote-components ejs:github` για συμβατότητα με `yt-dlp` 2026 + Deno JS runtime.',
+          '🏷️ Ενοποίηση Alias κομματιού: αφαίρεση διπλής Μετονομασίας, το «🏷️ Διόρθωση Τίτλου / Alias» ανοίγει πάντα προεπισκόπηση με επεξεργάσιμο πεδίο, Save & κουμπί «↩️ Αρχικός».',
+          '↕️ Βελτιωμένο Drag & Drop (PC & Mobile): αυτόματο scroll στα άκρα της λίστας, καθαρή γραμμή πάνω/κάτω χωρίς τρεμόπαιγμα και προστασία από κατά λάθος long-press.'
+        ]
+      },
+      {
+        version: 'v3.01.26',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '⬇️ PC Bridge (`offline_bridge.py`): αυτόματος έλεγχος αναβάθμισης `yt-dlp -U` στην εκκίνηση & κάθε 24 ώρες, πεδίο Cookies (browser/cookies.txt) στα Settings, UTF-8 ασφάλεια & εκτύπωση σφαλμάτων.',
           '🏷️ Ασφαλές Alias & Προεπισκόπηση: κρατάει (Live)/(Remix)/(Cover)/feat., προσθέτει «✨ Διόρθωση Τίτλου» στο μενού κάθε κομματιού, δείχνει προεπισκόπηση με checkboxes πριν εφαρμοστεί, και προστατεύει τα χειροκίνητα Alias (`customAlias`).',
