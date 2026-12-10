@@ -2836,7 +2836,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.24)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.25)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3253,7 +3253,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.24</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.25</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3517,7 +3517,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.24';
+    const APP_VERSION = 'v3.01.25';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -7517,6 +7517,8 @@
         track: null
       }
     };
+    decks.A.audioEl.crossOrigin = 'anonymous';
+    decks.B.audioEl.crossOrigin = 'anonymous';
 
     // --- (#4) AUTO-RESUME AFTER BACKGROUND / INTERRUPTION (RESPECTS MANUAL PAUSE) ---
     let lastAutoResumeAt = 0;
@@ -12075,12 +12077,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.24';
+    const CURRENT_RELEASE_TAG = 'v3.01.25';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.24',
+        version: 'v3.01.25',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔊 Διόρθωση ήχου Offline MP3 από PC Bridge: προστέθηκε `crossOrigin = "anonymous"` στα Deck A/B audio elements ώστε να ακούγεται κανονικά ο ήχος μέσω Web Audio API.'
+        ]
+      },
+      {
+        version: 'v3.01.24',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '💾 Offline MP3 & Local Bridge (`offline_bridge.py` + `start_offline_bridge.bat`): 1-κλικ κατέβασμα σε MP3 με `yt-dlp` & `ffmpeg` σε συγκεκριμένο φάκελο, badge «💾 Offline» στα διαθέσιμα κομμάτια και αυτόματη offline αναπαραγωγή (κρατώντας cues, gain & alias).',
           '📱 Mobile Offline Φάκελος (IndexedDB): επιλογή φακέλου/αρχείων MP3 με μόνιμη αποθήκευση στη μνήμη του browser ώστε να μη χάνονται με refresh ή κλείσιμο.'
