@@ -2865,7 +2865,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.32)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.33)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3301,7 +3301,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.32</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.33</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3566,7 +3566,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.32';
+    const APP_VERSION = 'v3.01.33';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -9678,23 +9678,20 @@
           };
         }
         if (attempt.res && attempt.res.status === 400 && payload?.generationConfig?.thinkingConfig) {
-          const msg400 = (attempt.data?.error?.message || '').toLowerCase();
-          if (msg400.includes('thinking') || msg400.includes('unknown name')) {
-            const fallbackPayload = {
-              ...payload,
-              generationConfig: { ...payload.generationConfig }
+          const fallbackPayload = {
+            ...payload,
+            generationConfig: { ...payload.generationConfig }
+          };
+          delete fallbackPayload.generationConfig.thinkingConfig;
+          attempt = await sendOnce(model, fallbackPayload);
+          if (attempt.netErr) {
+            const err = attempt.netErr;
+            return {
+              ok: false,
+              text: '',
+              data: null,
+              errorMessage: err?.name === 'AbortError' ? `Timeout (${Math.round(timeoutMs / 1000)}s)` : (err?.message || 'Network error')
             };
-            delete fallbackPayload.generationConfig.thinkingConfig;
-            attempt = await sendOnce(model, fallbackPayload);
-            if (attempt.netErr) {
-              const err = attempt.netErr;
-              return {
-                ok: false,
-                text: '',
-                data: null,
-                errorMessage: err?.name === 'AbortError' ? `Timeout (${Math.round(timeoutMs / 1000)}s)` : (err?.message || 'Network error')
-              };
-            }
           }
         }
         const { res, data } = attempt;
@@ -12715,12 +12712,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.32';
+    const CURRENT_RELEASE_TAG = 'v3.01.33';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.32',
+        version: 'v3.01.33',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔧 Διόρθωση σφάλματος Gemini «Request contains an invalid argument»: αυτόματη επανάληψη χωρίς `thinkingConfig` σε κάθε HTTP 400.'
+        ]
+      },
+      {
+        version: 'v3.01.32',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '⚡ Ταχύτερο Gemini σε μεγάλες λίστες: απενεργοποίηση internal thinking (`thinkingBudget: 0` με αυτόματο fallback) για απάντηση σε λίγα δευτερόλεπτα, πακέτα 25 κομματιών στο μαζικό AI Alias & 90s timeout.'
         ]
