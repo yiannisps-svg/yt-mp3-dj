@@ -2865,7 +2865,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.30)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.31)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3301,7 +3301,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.30</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.31</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3566,7 +3566,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.30';
+    const APP_VERSION = 'v3.01.31';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6698,6 +6698,36 @@
       return out;
     }
 
+    function greeklishToGreekSmart(text) {
+      const dict = {
+        termites: 'Τερμίτες', lavrentis: 'Λαυρέντης', machairitsas: 'Μαχαιρίτσας', maheritsas: 'Μαχαιρίτσας',
+        konstantinos: 'Κωνσταντίνος', argiros: 'Αργυρός', argyros: 'Αργυρός', despina: 'Δέσποινα',
+        vandi: 'Βανδή', dionisis: 'Διονύσης', tsaknis: 'Τσακνής', haris: 'Χάρις', alexiou: 'Αλεξίου',
+        mitropanos: 'Μητροπάνος', karras: 'Καρράς', remos: 'Ρέμος', pantelidis: 'Παντελίδης',
+        oikonomopoulos: 'Οικονομόπουλος', ikonomopoulos: 'Οικονομόπουλος', vertis: 'Βέρτης',
+        ploutarchos: 'Πλούταρχος', ploutarxos: 'Πλούταρχος', sfakianakis: 'Σφακιανάκης',
+        dalaras: 'Νταλάρας', vissi: 'Βίσση', paparizou: 'Παπαρίζου', rouvas: 'Ρουβάς',
+        mazonakis: 'Μαζωνάκης', parios: 'Πάριος', kazantzidis: 'Καζαντζίδης',
+        antonis: 'Αντώνης', nikos: 'Νίκος', giannis: 'Γιάννης', dimitris: 'Δημήτρης',
+        vasilis: 'Βασίλης', notis: 'Νότης', natasa: 'Νατάσα', theodoridou: 'Θεοδωρίδου',
+        sabanis: 'Σαμπάνης', sampanis: 'Σαμπάνης', kotsiras: 'Κότσιρας', galani: 'Γαλάνη',
+        protopsalti: 'Πρωτοψάλτη', arvanitaki: 'Αρβανιτάκη', marinella: 'Μαρινέλλα',
+        paola: 'Πάολα', foureira: 'Φουρέιρα', kokkinou: 'Κοκκίνου', alkaios: 'Αλκαίος',
+        gonidis: 'Γονίδης', makropoulos: 'Μακρόπουλος', melisses: 'Μέλισσες',
+        poso: 'Πόσο', se: 'Σε', thelo: 'Θέλω', agapi: 'Αγάπη', mou: 'Μου', sou: 'Σου',
+        kai: 'Και', den: 'Δεν', gia: 'Για', nyxta: 'Νύχτα', nihta: 'Νύχτα', kardia: 'Καρδιά',
+        erotas: 'Έρωτας', arxaggelos: 'Αρχάγγελος', archaggelos: 'Αρχάγγελος',
+        feat: 'feat.', live: 'Live', remix: 'Remix', version: 'Version'
+      };
+      return String(text || '').replace(/[A-Za-z]+/g, (word) => {
+        const low = word.toLowerCase();
+        if (dict[low]) return dict[low];
+        if (low === 'pt' || low === 'vma' || low === 'mad' || low === 'dj' || low === 'hd') return word;
+        const gr = greeklishToGreek(low);
+        return gr ? (gr.charAt(0).toUpperCase() + gr.slice(1)) : word;
+      });
+    }
+
     function toggleSingleAliasLang(pidx) {
       const btn = document.getElementById(`alias-single-lang-btn-${pidx}`);
       if (!btn) return;
@@ -6725,7 +6755,9 @@
       const box = document.getElementById(`alias-single-suggestions-${pidx}`);
       if (!p || !inp || !box) return;
 
-      const rawQuery = (inp.value || p.originalTitle || p.currentTitle || '').trim();
+      const typed = inp.value.trim();
+      const isUnedited = !typed || typed === (p.currentTitle || '').trim() || typed === (p.originalTitle || '').trim();
+      const rawQuery = isUnedited ? (p.originalTitle || p.currentTitle || '').trim() : typed;
       const cleanQuery = cleanTrackTitleForAlias(rawQuery) || rawQuery;
       if (!cleanQuery || cleanQuery.length < 2) {
         showToast('⚠️ Γράψε λίγες λέξεις για αναζήτηση');
@@ -6750,8 +6782,11 @@
       let usedLabel = source === 'youtube' ? 'YouTube Music' : 'iTunes';
 
       const pushCandidate = (title) => {
-        const cleaned = cleanTrackTitleForAlias(title) || String(title || '').trim();
+        let cleaned = cleanTrackTitleForAlias(title) || String(title || '').trim();
         if (!cleaned || cleaned.length < 3) return;
+        if (isGreekTrack && !hasGreekRe.test(cleaned)) {
+          cleaned = greeklishToGreekSmart(cleaned);
+        }
         const norm = cleaned.toLowerCase();
         if (!candidates.some(x => x.toLowerCase() === norm)) {
           candidates.push(cleaned);
@@ -6781,7 +6816,7 @@
           }
         }
 
-        if (candidates.length === 0) {
+        if (source === 'itunes' || candidates.length === 0) {
           const country = isGreekTrack ? 'GR' : 'US';
           const lang = isGreekTrack ? 'el_gr' : 'en_us';
           const queryItunes = async (qStr) => {
@@ -6790,8 +6825,8 @@
               const itData = await itRes.json();
               if (itData && Array.isArray(itData.results)) {
                 itData.results.forEach(r => {
-                  if (r.artistName && r.trackName) {
-                    pushCandidate(`${r.artistName} - ${r.trackName}`);
+                  if (r.trackName && r.artistName) {
+                    pushCandidate(`${r.trackName} - ${r.artistName}`);
                   }
                 });
               }
@@ -6977,69 +7012,80 @@
         const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
         const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
 
-        const lines = eligible.map(({ t, i }) => `${i + 1}. ${t.originalTitle || t.title || ''}`).join('\n');
-        const promptText = [
-          `Clean these ${eligible.length} song titles WITHOUT guessing or inventing new words.`,
-          `Strict Rules:`,
-          `- Use "Artist - Song Title" format ONLY when an artist is already present in the title.`,
-          `- If NO artist is present in the title, DO NOT guess, invent, or add an artist — return ONLY the cleaned Song Title.`,
-          `- NEVER change or translate the actual song title unless it is obvious Greeklish.`,
-          `- PRESERVE tags like (Live), (Remix), (Cover), feat./ft.`,
-          `- ONLY remove YouTube upload noise (Official Video, Official Audio, Lyrics, HD, 4K, channel promos, emojis) and fix obvious reversed "Song - Artist".`,
-          `- If a title is already clean or you are unsure, keep it unchanged.`,
-          `- Return ONLY a raw JSON array of [id, "Cleaned Title"] pairs.`,
-          `Tracks:`,
-          lines
-        ].join('\n');
-
-        let rawOut = '';
-        if (useProvider === 'gemini') {
-          const gemRes = await callGeminiGenerateContent(activeKey, {
-            contents: [{ parts: [{ text: promptText }] }],
-            generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
-          }, true);
-          if (!gemRes.ok) {
-            showToast(`❌ Gemini: ${(gemRes.errorMessage || 'Error').slice(0, 90)}`);
-            return;
-          }
-          rawOut = gemRes.text || '';
-        } else {
-          const res = await fetch('https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
-            body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.1 })
-          });
-          const data = await res.json();
-          if (!res.ok || data?.error) {
-            showToast(`❌ ChatGPT: ${(data?.error?.message || `HTTP ${res.status}`).slice(0, 90)}`);
-            return;
-          }
-          rawOut = data?.choices?.[0]?.message?.content || '';
-        }
-
-        const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
-        const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
-        if (!Array.isArray(parsed) || parsed.length === 0) {
-          showToast('❌ Το AI δεν επέστρεψε έγκυρα alias');
-          return;
-        }
-
+        const CHUNK_SIZE = 40;
         const proposals = [];
-        for (const entry of parsed) {
-          const idNum = Array.isArray(entry) ? parseInt(entry[0], 10) : parseInt(entry?.id, 10);
-          const newTitle = String(Array.isArray(entry) ? entry[1] : (entry?.title || '')).trim();
-          const idx = idNum - 1;
-          if (Number.isInteger(idx) && idx >= 0 && idx < queue.length && newTitle.length >= 2) {
-            const item = queue[idx];
-            if (item && item.source !== 'radio' && !item.customAlias && newTitle !== item.title) {
-              proposals.push({
-                queueIdx: idx,
-                currentTitle: item.title,
-                originalTitle: item.originalTitle || '',
-                newTitle
-              });
+        for (let cStart = 0; cStart < eligible.length; cStart += CHUNK_SIZE) {
+          const chunk = eligible.slice(cStart, cStart + CHUNK_SIZE);
+          if (btn && eligible.length > CHUNK_SIZE) {
+            btn.innerHTML = `⏳ ${Math.min(cStart + CHUNK_SIZE, eligible.length)}/${eligible.length}`;
+          }
+          const lines = chunk.map(({ t, i }) => `${i + 1}. ${t.originalTitle || t.title || ''}`).join('\n');
+          const promptText = [
+            `Clean these ${chunk.length} song titles WITHOUT guessing or inventing new words.`,
+            `Strict Rules:`,
+            `- Use "Song Title - Artist" format ONLY when an artist is already present in the title.`,
+            `- If NO artist is present in the title, DO NOT guess, invent, or add an artist — return ONLY the cleaned Song Title.`,
+            `- NEVER change or translate the actual song title unless it is obvious Greeklish.`,
+            `- PRESERVE tags like (Live), (Remix), (Cover), feat./ft.`,
+            `- ONLY remove YouTube upload noise (Official Video, Official Audio, Lyrics, HD, 4K, channel promos, emojis) and fix reversed "Artist - Song".`,
+            `- If a title is already clean or you are unsure, keep it unchanged.`,
+            `- Return ONLY a raw JSON array of [id, "Cleaned Title"] pairs.`,
+            `Tracks:`,
+            lines
+          ].join('\n');
+
+          let rawOut = '';
+          if (useProvider === 'gemini') {
+            const gemRes = await callGeminiGenerateContent(activeKey, {
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: { temperature: 0.1, responseMimeType: 'application/json' }
+            }, true, 60000);
+            if (!gemRes.ok) {
+              showToast(`❌ Gemini: ${(gemRes.errorMessage || 'Error').slice(0, 90)}`);
+              if (proposals.length > 0) break;
+              return;
+            }
+            rawOut = gemRes.text || '';
+          } else {
+            const res = await fetch('https://api.openai.com/v1/chat/completions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
+              body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.1 })
+            });
+            const data = await res.json();
+            if (!res.ok || data?.error) {
+              showToast(`❌ ChatGPT: ${(data?.error?.message || `HTTP ${res.status}`).slice(0, 90)}`);
+              if (proposals.length > 0) break;
+              return;
+            }
+            rawOut = data?.choices?.[0]?.message?.content || '';
+          }
+
+          const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+          const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+          if (!Array.isArray(parsed)) continue;
+
+          for (const entry of parsed) {
+            const idNum = Array.isArray(entry) ? parseInt(entry[0], 10) : parseInt(entry?.id, 10);
+            const newTitle = String(Array.isArray(entry) ? entry[1] : (entry?.title || '')).trim();
+            const idx = idNum - 1;
+            if (Number.isInteger(idx) && idx >= 0 && idx < queue.length && newTitle.length >= 2) {
+              const item = queue[idx];
+              if (item && item.source !== 'radio' && !item.customAlias && newTitle !== item.title) {
+                proposals.push({
+                  queueIdx: idx,
+                  currentTitle: item.title,
+                  originalTitle: item.originalTitle || '',
+                  newTitle
+                });
+              }
             }
           }
+        }
+
+        if (proposals.length === 0) {
+          showToast('ℹ️ Δεν βρέθηκαν τίτλοι που χρειάζονται αλλαγή!');
+          return;
         }
         openAliasPreviewModal(proposals, 'AI Alias τίτλων', '✨ Προεπισκόπηση AI Alias');
       } catch (err) {
@@ -9592,7 +9638,7 @@
     const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
     const GEMINI_SMART_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
-    async function callGeminiGenerateContent(apiKey, payload, preferSmart = false, timeoutMs = 20000) {
+    async function callGeminiGenerateContent(apiKey, payload, preferSmart = false, timeoutMs = 35000) {
       let lastRes = null;
       let lastData = null;
       const modelList = preferSmart ? GEMINI_SMART_MODELS : GEMINI_FLASH_MODELS;
@@ -9846,7 +9892,7 @@
                 temperature: 0.3,
                 responseMimeType: 'application/json'
               }
-            }, false);
+            }, false, 60000);
             if (!gemResult.ok) {
               console.error('Gemini AI Arrange error:', gemResult.data);
               showToast(`❌ Gemini: ${(gemResult.errorMessage || 'Error').slice(0, 90)}`);
@@ -12635,12 +12681,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.30';
+    const CURRENT_RELEASE_TAG = 'v3.01.31';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.30',
+        version: 'v3.01.31',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔍 5 Προτάσεις: αναζήτηση από τον αρχικό τίτλο, μορφή «Τίτλος - Καλλιτέχνης», αυτόματη μετατροπή iTunes Greeklish → Ελληνικά (με λεξικό καλλιτεχνών) και εγγυημένα 0 YouTube credits.',
+          '⏱️ Gemini Timeouts & Batching: αύξηση timeout σε 35s (60s για μαζικές εργασίες) και αποστολή του μαζικού AI Alias σε πακέτα των 40 κομματιών (μορφή «Τίτλος - Καλλιτέχνης»).'
+        ]
+      },
+      {
+        version: 'v3.01.30',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🏷️ Διόρθωση Τίτλου: ανοίγει άμεσα με την τρέχουσα περιγραφή επεξεργάσιμη & τον αρχικό τίτλο non-editable από πάνω. Το «✨ Αυτόματη διόρθωση» τρέχει ξανά τους κανόνες από τον αρχικό χωρίς AI.',
           '🇬🇷/🇬🇧 Εντοπισμός Greeklish & μετατροπή σε Ελληνικά πριν την αναζήτηση στο «🔍 5 Προτάσεις», με προτεραιότητα στα ελληνικά/αγγλικά αποτελέσματα & κουμπί γλώσσας 1-κλικ.'
