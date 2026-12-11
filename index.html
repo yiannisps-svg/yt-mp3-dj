@@ -61,54 +61,10 @@
       color: var(--text-main);
       font-size: calc(16px * var(--font-scale));
       line-height: 1.4;
-      padding: 12px;
+      padding: 8px;
       max-width: 560px;
       margin: 0 auto;
       padding-bottom: 42px;
-    }
-
-    body.scroll-strip-left {
-      padding-right: 12px;
-      padding-left: 12px;
-    }
-
-    /* Edge Touch Scroll Overlay (28px hit zone, zero width loss, Right / Left configurable) */
-    .touch-scroll-rail {
-      position: fixed;
-      top: 64px;
-      right: 0;
-      bottom: 10px;
-      width: 28px;
-      z-index: 140;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding-right: 2px;
-      touch-action: none;
-      user-select: none;
-      cursor: ns-resize;
-      background: transparent;
-    }
-
-    .touch-scroll-rail.left-side {
-      right: auto;
-      left: 0;
-      justify-content: flex-start;
-      padding-right: 0;
-      padding-left: 2px;
-    }
-
-    .touch-scroll-line {
-      width: 4px;
-      height: 100%;
-      background: rgba(161, 161, 170, 0.28);
-      border-radius: 999px;
-      transition: background 0.12s ease, width 0.12s ease;
-    }
-
-    .touch-scroll-rail.dragging .touch-scroll-line {
-      background: var(--accent-drive);
-      width: 7px;
     }
 
     /* Sticky Playing Bar on Scroll (#1 Live Radio support + Stop) */
@@ -2361,7 +2317,7 @@
         overflow: hidden;
       }
 
-      body, body.scroll-strip-left {
+      body {
         max-width: 100%;
         width: 100%;
         padding: 8px 6px 4px 6px;
@@ -2369,8 +2325,7 @@
         flex-direction: column;
       }
 
-      /* Hide mobile touch scroll rail, sticky bar & bottom footer on desktop/wide tablet */
-      .touch-scroll-rail,
+      /* Hide sticky bar & bottom footer on desktop/wide tablet */
       .sticky-playing-bar,
       footer {
         display: none !important;
@@ -2606,11 +2561,6 @@
   </style>
 </head>
 <body>
-
-  <!-- Simple Fixed Touch Scroll Strip (Right / Left configurable) -->
-  <div class="touch-scroll-rail" id="touch-scroll-rail" title="Σύρε για κύλιση σελίδας">
-    <div class="touch-scroll-line"></div>
-  </div>
 
   <!-- Sticky Playing Bar on Scroll (#1 Live Radio support + Stop) -->
   <div class="sticky-playing-bar" id="sticky-playing-bar">
@@ -2865,7 +2815,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.35)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.36)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3062,11 +3012,11 @@
         <button id="btn-toggle-slider-hold" class="autostart-btn on" onclick="toggleSliderHoldProtectionSetting()" style="width:100%; margin-bottom:8px;">
           🔒 Καθυστέρηση 2s στις Μπάρες (Όταν παίζει): Ενεργή
         </button>
-        <button id="btn-toggle-scroll-side" class="autostart-btn on" onclick="toggleScrollStripSideSetting()" style="width:100%; margin-bottom:8px;">
-          📏 Γραμμή Κύλισης: Δεξιά
-        </button>
         <button id="btn-toggle-tablet-decks-side" class="autostart-btn on" onclick="toggleTabletDecksSideSetting()" style="width:100%; margin-bottom:8px;">
           🖥️ Tablet/PC Layout: Decks Αριστερά
+        </button>
+        <button id="btn-toggle-mp3-loudness" class="autostart-btn on" onclick="toggleMp3AutoLoudnessSetting()" style="width:100%; margin-bottom:8px;">
+          🔊 Auto-Loudness Offline MP3: ON
         </button>
         <button id="btn-toggle-mp3-leveler" class="autostart-btn on" onclick="toggleMp3AutoLevelerSetting()" style="width:100%; margin-bottom:8px;">
           🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): ON
@@ -3301,7 +3251,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.35</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.36</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3566,7 +3516,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.35';
+    const APP_VERSION = 'v3.01.36';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -3772,34 +3722,11 @@
       throw lastErr || new Error('YouTube API Error');
     }
 
-    // --- (#8) SIMPLE TOUCH SCROLL STRIP (RIGHT / LEFT CONFIGURABLE) & SCROLL-TAP CANCELLATION ---
-    let isTouchScrollingActive = false;
+    // --- SCROLL-TAP CANCELLATION ---
     let lastScrollActivityTime = 0;
-    let scrollStripSide = localStorage.getItem('dj_scroll_strip_side') || 'right'; // 'right' | 'left'
 
     function wasRecentlyScrolling() {
-      return isTouchScrollingActive || (Date.now() - lastScrollActivityTime < 220);
-    }
-
-    function applyScrollStripSideUI() {
-      const rail = document.getElementById('touch-scroll-rail');
-      const isLeft = scrollStripSide === 'left';
-      document.body.classList.toggle('scroll-strip-left', isLeft);
-      if (rail) rail.classList.toggle('left-side', isLeft);
-
-      const btn = document.getElementById('btn-toggle-scroll-side');
-      if (btn) {
-        btn.textContent = isLeft
-          ? '📏 Γραμμή Κύλισης: Αριστερά'
-          : '📏 Γραμμή Κύλισης: Δεξιά';
-      }
-    }
-
-    function toggleScrollStripSideSetting() {
-      scrollStripSide = (scrollStripSide === 'right') ? 'left' : 'right';
-      localStorage.setItem('dj_scroll_strip_side', scrollStripSide);
-      applyScrollStripSideUI();
-      showToast(scrollStripSide === 'left' ? '📏 Γραμμή κύλισης: Αριστερά' : '📏 Γραμμή κύλισης: Δεξιά');
+      return (Date.now() - lastScrollActivityTime < 220);
     }
 
     let tabletDecksSide = localStorage.getItem('dj_tablet_decks_side') || 'left'; // 'left' | 'right'
@@ -3822,29 +3749,9 @@
       showToast(tabletDecksSide === 'right' ? '🖥️ Tablet/PC: Decks Δεξιά' : '🖥️ Tablet/PC: Decks Αριστερά');
     }
 
-    function updateTouchScrollThumb() {
-      // No-op kept for compatibility; strip uses natural relative drag without thumb
-    }
-
-    (function initTouchScrollRail() {
-      const rail = document.getElementById('touch-scroll-rail');
-      if (!rail) return;
-
-      let dragStartY = 0;
-      let dragStartScrollY = 0;
+    (function initScrollTapCancellation() {
       let anyTouchStartX = 0;
       let anyTouchStartY = 0;
-
-      rail.addEventListener('touchstart', (e) => {
-        if (!e.touches || !e.touches.length) return;
-        e.preventDefault();
-        e.stopPropagation();
-        isTouchScrollingActive = true;
-        lastScrollActivityTime = Date.now();
-        dragStartY = e.touches[0].clientY;
-        dragStartScrollY = window.scrollY;
-        rail.classList.add('dragging');
-      }, { passive: false });
 
       document.addEventListener('touchstart', (e) => {
         if (e.touches && e.touches.length === 1) {
@@ -3863,36 +3770,11 @@
       }, { passive: true });
 
       document.addEventListener('click', (e) => {
-        if (wasRecentlyScrolling() && !e.target.closest('#touch-scroll-rail')) {
+        if (wasRecentlyScrolling()) {
           e.preventDefault();
           e.stopPropagation();
         }
       }, true);
-
-      rail.addEventListener('touchmove', (e) => {
-        if (!isTouchScrollingActive || !e.touches || !e.touches.length) return;
-        e.preventDefault();
-        lastScrollActivityTime = Date.now();
-        const deltaY = e.touches[0].clientY - dragStartY;
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const railHeight = Math.max(1, rail.clientHeight);
-        const multiplier = Math.max(1.5, maxScroll / railHeight);
-        // Natural pull: pulling finger down (deltaY > 0) pulls page up (decreases scrollY)
-        window.scrollTo({
-          top: Math.min(maxScroll, Math.max(0, dragStartScrollY - deltaY * multiplier)),
-          behavior: 'auto'
-        });
-      }, { passive: false });
-
-      const endRailDrag = () => {
-        if (!isTouchScrollingActive) return;
-        isTouchScrollingActive = false;
-        lastScrollActivityTime = Date.now();
-        rail.classList.remove('dragging');
-      };
-
-      rail.addEventListener('touchend', endRailDrag);
-      rail.addEventListener('touchcancel', endRailDrag);
 
       window.addEventListener('scroll', () => {
         lastScrollActivityTime = Date.now();
@@ -4616,7 +4498,6 @@
       guestParams = { topic: pTopic, code: pCode, apiKey: decodedKey, maxLimit };
 
       document.getElementById('main-dj-workspace').style.display = 'none';
-      document.getElementById('touch-scroll-rail').style.display = 'none';
       document.getElementById('btn-header-party').style.display = 'none';
       document.getElementById('guest-party-portal').style.display = 'block';
       updateGuestQuotaBadge();
@@ -7905,7 +7786,6 @@
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
       refreshAiSettingsUI();
-      applyScrollStripSideUI();
       applyTabletDecksSideUI();
       renderAutoBackupListUI();
       refreshYouTubeApiKeyUI();
@@ -8881,34 +8761,97 @@
       }
     }
 
-    // --- MP3 & LIVE RADIO AUDIO EVENTS + WEB AUDIO AUTO-LEVELER ---
+    // --- MP3 & LIVE RADIO AUDIO EVENTS + WEB AUDIO AUTO-LEVELER & AUTO-LOUDNESS ---
     let mp3AutoLevelerEnabled = localStorage.getItem('dj_mp3_auto_leveler') !== '0';
+    let mp3AutoLoudnessEnabled = localStorage.getItem('dj_mp3_auto_loudness') !== '0';
     let trackGainNormEnabled = localStorage.getItem('dj_track_gain_norm') !== '0';
     let showGainTrimControls = localStorage.getItem('dj_show_gain_trim') === '1';
     let sharedAudioCtx = null;
     const mp3LevelerNodes = { A: null, B: null };
+    const offlineTrackLoudnessCache = new Map();
 
     function applyMp3LevelerParamsForDeck(id) {
       const nodes = mp3LevelerNodes[id];
       if (!nodes || !sharedAudioCtx) return;
       const t = sharedAudioCtx.currentTime;
+      const loudMult = mp3AutoLoudnessEnabled ? (decks[id]?.autoLoudnessMult || 1.0) : 1.0;
       if (mp3AutoLevelerEnabled) {
         nodes.compressor.threshold.setValueAtTime(-22, t);
         nodes.compressor.knee.setValueAtTime(18, t);
         nodes.compressor.ratio.setValueAtTime(6, t);
         nodes.compressor.attack.setValueAtTime(0.005, t);
         nodes.compressor.release.setValueAtTime(0.25, t);
-        nodes.makeupGain.gain.setValueAtTime(1.35, t);
+        nodes.makeupGain.gain.setTargetAtTime(1.25 * loudMult, t, 0.05);
       } else {
         nodes.compressor.threshold.setValueAtTime(0, t);
         nodes.compressor.knee.setValueAtTime(0, t);
         nodes.compressor.ratio.setValueAtTime(1, t);
-        nodes.makeupGain.gain.setValueAtTime(1.0, t);
+        nodes.makeupGain.gain.setTargetAtTime(1.0 * loudMult, t, 0.05);
+      }
+    }
+
+    async function measureAndApplyDeckAutoLoudness(id, audioUrl) {
+      const d = decks[id];
+      if (!d) return;
+      if (!mp3AutoLoudnessEnabled || !audioUrl) {
+        d.autoLoudnessMult = 1.0;
+        applyMp3LevelerParamsForDeck(id);
+        return;
+      }
+      if (offlineTrackLoudnessCache.has(audioUrl)) {
+        d.autoLoudnessMult = offlineTrackLoudnessCache.get(audioUrl);
+        applyMp3LevelerParamsForDeck(id);
+        return;
+      }
+      if (d._loudnessAnalyzingUrl === audioUrl) return;
+      d._loudnessAnalyzingUrl = audioUrl;
+
+      try {
+        if (!sharedAudioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          sharedAudioCtx = new AudioCtx();
+        }
+        const res = await fetch(audioUrl);
+        if (!res.ok) return;
+        const arrBuf = await res.arrayBuffer();
+        const audioBuf = await sharedAudioCtx.decodeAudioData(arrBuf);
+        const ch0 = audioBuf.getChannelData(0);
+        const ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : null;
+        const len = ch0.length;
+        if (!len) return;
+
+        // Measure middle 60% of the track (skipping quiet intro/outro)
+        const startIdx = Math.floor(len * 0.2);
+        const endIdx = Math.floor(len * 0.8);
+        const step = Math.max(1, Math.floor((endIdx - startIdx) / 12000));
+        let sumSq = 0;
+        let count = 0;
+        for (let i = startIdx; i < endIdx; i += step) {
+          const s = ch1 ? (ch0[i] + ch1[i]) * 0.5 : ch0[i];
+          sumSq += s * s;
+          count++;
+        }
+        const rms = count > 0 ? Math.sqrt(sumSq / count) : 0.16;
+        const TARGET_RMS = 0.16;
+        const mult = Math.max(0.55, Math.min(2.0, TARGET_RMS / Math.max(0.015, rms)));
+        offlineTrackLoudnessCache.set(audioUrl, mult);
+
+        if (decks[id]?.audioEl?.currentSrc === audioUrl || decks[id]?.audioEl?.src === audioUrl) {
+          decks[id].autoLoudnessMult = mult;
+          applyMp3LevelerParamsForDeck(id);
+        }
+      } catch (_) {
+        // Fallback silently to 1.0 if CORS or decode fails
+      } finally {
+        if (decks[id] && decks[id]._loudnessAnalyzingUrl === audioUrl) {
+          decks[id]._loudnessAnalyzingUrl = '';
+        }
       }
     }
 
     function ensureMp3AudioLevelerForDeck(id) {
-      if (!mp3AutoLevelerEnabled && !mp3LevelerNodes[id]) return;
+      if (!mp3AutoLevelerEnabled && !mp3AutoLoudnessEnabled && !mp3LevelerNodes[id]) return;
       try {
         if (!sharedAudioCtx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -8928,6 +8871,10 @@
           mp3LevelerNodes[id] = { source, compressor, makeupGain };
         }
         applyMp3LevelerParamsForDeck(id);
+        const activeSrc = decks[id]?.audioEl?.currentSrc || decks[id]?.audioEl?.src || '';
+        if (activeSrc && mp3AutoLoudnessEnabled) {
+          measureAndApplyDeckAutoLoudness(id, activeSrc);
+        }
       } catch (e) {}
     }
 
@@ -8950,6 +8897,13 @@
     }
 
     function applyAudioNormalizationSettingsUI() {
+      const loudBtn = document.getElementById('btn-toggle-mp3-loudness');
+      if (loudBtn) {
+        loudBtn.textContent = mp3AutoLoudnessEnabled
+          ? '🔊 Auto-Loudness Offline MP3: ON'
+          : '🔊 Auto-Loudness Offline MP3: OFF';
+        loudBtn.classList.toggle('on', mp3AutoLoudnessEnabled);
+      }
       const lvlBtn = document.getElementById('btn-toggle-mp3-leveler');
       if (lvlBtn) {
         lvlBtn.textContent = mp3AutoLevelerEnabled
@@ -8967,6 +8921,17 @@
       applyGainTrimVisibility();
       updateDeckGainButton('A');
       updateDeckGainButton('B');
+    }
+
+    function toggleMp3AutoLoudnessSetting() {
+      mp3AutoLoudnessEnabled = !mp3AutoLoudnessEnabled;
+      localStorage.setItem('dj_mp3_auto_loudness', mp3AutoLoudnessEnabled ? '1' : '0');
+      ensureMp3AudioLevelerForDeck('A');
+      ensureMp3AudioLevelerForDeck('B');
+      applyMp3LevelerParamsForDeck('A');
+      applyMp3LevelerParamsForDeck('B');
+      applyAudioNormalizationSettingsUI();
+      showToast(mp3AutoLoudnessEnabled ? '🔊 Auto-Loudness Offline MP3: ON' : '🔊 Auto-Loudness Offline MP3: OFF');
     }
 
     function toggleMp3AutoLevelerSetting() {
@@ -12723,12 +12688,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.35';
+    const CURRENT_RELEASE_TAG = 'v3.01.36';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.35',
+        version: 'v3.01.36',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔊 Auto-Loudness Offline MP3: μετράει στη μνήμη τη μέση ένταση κάθε offline/τοπικού MP3 (χωρίς να πειράζει το αρχείο στον δίσκο) και εξισορροπεί αυτόματα την ένταση στα Decks.',
+          '📱 Καθαρότερο Mobile: αφαιρέθηκε η πλάγια μπάρα κύλισης αφής (`touch-scroll-rail`) που προκαλούσε απότομα άλματα και μειώθηκε το πλάγιο περιθώριο για να απλώνει καλύτερα.'
+        ]
+      },
+      {
+        version: 'v3.01.35',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔄 Αυτόματο fallback στο επόμενο μοντέλο Gemini όταν το πρώτο επιστρέφει `503 / high demand / overloaded / 429`.'
         ]
@@ -13508,7 +13482,6 @@
     applyDeckVolumeSlidersVisibility();
     applySliderHoldProtectionUI();
     refreshAiSettingsUI();
-    applyScrollStripSideUI();
     applyTabletDecksSideUI();
     applyAudioNormalizationSettingsUI();
     refreshYouTubeApiKeyUI();
