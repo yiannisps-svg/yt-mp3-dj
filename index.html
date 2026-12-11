@@ -2815,7 +2815,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.37)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.38)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3251,7 +3251,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.37</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.38</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3416,6 +3416,7 @@
           <button id="btn-save-as-pl" onclick="saveQueueAsNewPlaylist()" title="Αποθήκευση της τρέχουσας λίστας ως νέα μόνιμη λίστα">💾 Save As</button>
           <button class="btn-convert-draft" id="btn-convert-draft-pl" onclick="convertDraftToPermanentPlaylist()" style="display:none;" title="Αποθήκευση της πρόχειρης λίστας ως κανονική μόνιμη λίστα">📌 Σε Κανονική</button>
           <button onclick="createNewPlaylist()">➕ Νέα Λίστα</button>
+          <button id="btn-merge-pl" onclick="openMergePlaylistModal()" title="Συγχώνευση άλλης λίστας στην τρέχουσα">🔀 Merge</button>
           <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
           <button id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
           <button onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
@@ -3516,7 +3517,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.37';
+    const APP_VERSION = 'v3.01.38';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -7435,6 +7436,84 @@
 
       const cleanTrack = { ...item, played: false };
       openListPickerForTracks([cleanTrack], item.title, actionMode, idx);
+    }
+
+    // --- MERGE PLAYLISTS ---
+    function openMergePlaylistModal() {
+      if (viewingHistory) {
+        showToast('⚠️ Βγες πρώτα από το Ιστορικό (History)');
+        return;
+      }
+      if (activePlaylistId === RADIO_PLAYLIST_ID) {
+        showToast('⚠️ Δεν γίνεται συγχώνευση στη λίστα Ραδιοφώνου');
+        return;
+      }
+      const candidates = Object.values(savedPlaylists).filter(pl =>
+        pl && pl.id !== activePlaylistId && pl.id !== RADIO_PLAYLIST_ID && Array.isArray(pl.items) && pl.items.length > 0
+      );
+      if (candidates.length === 0) {
+        showToast('ℹ️ Δεν υπάρχουν άλλες λίστες με κομμάτια για συγχώνευση');
+        return;
+      }
+
+      document.getElementById('list-picker-header-title').textContent = '🔀 Συγχώνευση (Merge) Λίστας';
+      const curName = activePlaylistId && savedPlaylists[activePlaylistId]
+        ? savedPlaylists[activePlaylistId].name
+        : 'Πρόχειρη Λίστα';
+      document.getElementById('list-picker-track-title').textContent = `Επίλεξε λίστα για προσθήκη στο «${curName}» (παραλείπονται τα διπλά):`;
+
+      const optionsBox = document.getElementById('list-picker-options');
+      optionsBox.innerHTML = '';
+      candidates.forEach(pl => {
+        const btn = document.createElement('button');
+        btn.className = 'list-picker-item';
+        const prefix = (pl.locked ? '🔒 ' : '') + (pl.id === PARTY_PLAYLIST_ID ? '' : '📁 ');
+        btn.innerHTML = `<span>${prefix}${pl.name}</span><span>(${pl.items.length})</span>`;
+        btn.onclick = () => mergePlaylistIntoCurrent(pl.id);
+        optionsBox.appendChild(btn);
+      });
+
+      document.getElementById('list-picker-modal').classList.add('open');
+    }
+
+    function mergePlaylistIntoCurrent(sourcePlId) {
+      closeListPicker();
+      const srcPl = savedPlaylists[sourcePlId];
+      if (!srcPl || !Array.isArray(srcPl.items) || srcPl.items.length === 0) return;
+      if (!ensureDraftIfLockedWithConfirm()) return;
+
+      const getTrackKey = (t) => {
+        if (!t) return '';
+        if (t.source === 'youtube') return `yt:${t.videoId || t.uri || ''}`;
+        return `${t.source || 'mp3'}:${t.uri || t.fileId || normalizeComparisonStr(t.title || '')}`;
+      };
+
+      const existingKeys = new Set(queue.map(getTrackKey).filter(Boolean));
+      const toAdd = [];
+      let skipped = 0;
+
+      for (const rawItem of srcPl.items) {
+        if (!rawItem || rawItem.source === 'radio') continue;
+        const key = getTrackKey(rawItem);
+        if (key && existingKeys.has(key)) {
+          skipped++;
+          continue;
+        }
+        if (key) existingKeys.add(key);
+        toAdd.push(JSON.parse(JSON.stringify(rawItem)));
+      }
+
+      if (toAdd.length === 0) {
+        showToast(`ℹ️ Όλα τα κομμάτια της «${srcPl.name}» υπάρχουν ήδη στην τρέχουσα λίστα`);
+        return;
+      }
+
+      pushUndoSnapshot(`merge: ${srcPl.name}`);
+      queue.push(...toAdd);
+      saveQueueAndSyncPlaylist(true);
+      renderQueue();
+      scheduleBatchValidation();
+      showToast(`✅ Προστέθηκαν ${toAdd.length} κομμάτια από «${srcPl.name}»${skipped ? ` (παραλείφθηκαν ${skipped} διπλά)` : ''} — υποστηρίζεται Undo`);
     }
 
     // --- TARGET PLAYLIST PICKER ---
@@ -12686,12 +12765,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.37';
+    const CURRENT_RELEASE_TAG = 'v3.01.38';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.37',
+        version: 'v3.01.38',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔀 Συγχώνευση Λιστών (`🔀 Merge`): πρόσθεσε τα κομμάτια οποιασδήποτε άλλης λίστας στην τρέχουσα με 1 κλικ (παραλείπει αυτόματα τα διπλότυπα, κρατάει Cues & Alias, με υποστήριξη Undo).'
+        ]
+      },
+      {
+        version: 'v3.01.37',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛠️ Επείγουσα διόρθωση: αφαιρέθηκαν 3 ξεχασμένες κλήσεις `updateTouchScrollThumb()` που προκαλούσαν ReferenceError κατά την εκκίνηση / φόρτωση λίστας.'
         ]
