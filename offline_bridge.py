@@ -15,25 +15,46 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 HOST = "127.0.0.1"
-PORT = int(os.environ.get("SHDJ_BRIDGE_PORT", sys.argv[1] if len(sys.argv) > 1 else 8765))
+CLI_ARGS = sys.argv[1:]
+CLI_LOCAL_APP = "--local-app" in CLI_ARGS
+CLI_NO_OPEN = "--no-open" in CLI_ARGS
+_port_arg = next((a for a in CLI_ARGS if a.isdigit()), None)
+PORT = int(os.environ.get("SHDJ_BRIDGE_PORT", _port_arg or 8765))
 AUDIO_EXTS = {".mp3", ".m4a", ".opus", ".wav", ".ogg", ".aac"}
 YT_ID_RE = re.compile(r"\[([A-Za-z0-9_-]{11})\]")
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bridge_config.json")
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+CONFIG_FILE = os.path.join(SCRIPT_DIR, "bridge_config.json")
+LOCAL_INDEX_FILE = os.path.join(SCRIPT_DIR, "index.html")
+LOCAL_KEYS_FILE = os.path.join(SCRIPT_DIR, "keys.js")
+DEFAULT_APP_URLS = [
+    "https://yiannisps-svg.github.io/yt-mp3-dj/index.html",
+    "https://raw.githubusercontent.com/yiannisps-svg/yt-mp3-dj/main/index.html",
+]
 
 
 def load_bridge_config() -> dict:
+    defaults = {
+        "serveLocalApp": False,
+        "localAppOpenBrowser": True,
+        "localAppUrl": DEFAULT_APP_URLS[0],
+    }
     try:
         if os.path.isfile(CONFIG_FILE):
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                return data if isinstance(data, dict) else {}
+                if isinstance(data, dict):
+                    merged = dict(defaults)
+                    merged.update(data)
+                    return merged
     except Exception:
         pass
-    return {}
+    return defaults
 
 
 def save_bridge_config(cfg: dict):
@@ -42,6 +63,56 @@ def save_bridge_config(cfg: dict):
             json.dump(cfg, f, ensure_ascii=False, indent=2)
     except Exception:
         pass
+
+
+def is_local_app_enabled() -> bool:
+    if CLI_LOCAL_APP:
+        return True
+    return bool(load_bridge_config().get("serveLocalApp", False))
+
+
+def sync_local_app_files():
+    cfg = load_bridge_config()
+    custom_url = str(cfg.get("localAppUrl") or "").strip()
+    urls = [custom_url] if custom_url else []
+    for u in DEFAULT_APP_URLS:
+        if u not in urls:
+            urls.append(u)
+
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "SingleHandDJ-Bridge/1.2"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status != 200:
+                    continue
+                raw = resp.read()
+                text_head = raw[:512].decode("utf-8", errors="ignore").lower()
+                if "<html" not in text_head and "<!doctype" not in text_head:
+                    continue
+                tmp_path = LOCAL_INDEX_FILE + ".tmp"
+                with open(tmp_path, "wb") as f:
+                    f.write(raw)
+                os.replace(tmp_path, LOCAL_INDEX_FILE)
+                print(f"[Bridge] Synced local index.html from {url}", flush=True)
+                # Optional keys.js beside index.html
+                if url.endswith("/index.html"):
+                    keys_url = url[:-10] + "keys.js"
+                    try:
+                        kreq = urllib.request.Request(keys_url, headers={"User-Agent": "SingleHandDJ-Bridge/1.2"})
+                        with urllib.request.urlopen(kreq, timeout=5) as kresp:
+                            if kresp.status == 200:
+                                kraw = kresp.read()
+                                ktmp = LOCAL_KEYS_FILE + ".tmp"
+                                with open(ktmp, "wb") as kf:
+                                    kf.write(kraw)
+                                os.replace(ktmp, LOCAL_KEYS_FILE)
+                    except Exception:
+                        pass
+                return True
+        except Exception:
+            continue
+    print("[Bridge] Local index.html sync skipped (offline or unreachable) — using cached copy if available.", flush=True)
+    return False
 
 
 def run_ytdlp_update():
@@ -144,10 +215,45 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        if parsed.path in ("/", "/index.html"):
+            if not is_local_app_enabled():
+                self._send_json(403, {
+                    "ok": False,
+                    "error": "Local app serving is disabled. Set serveLocalApp=true in bridge_config.json or pass --local-app.",
+                })
+                return
+            if not os.path.isfile(LOCAL_INDEX_FILE):
+                self._send_json(404, {"ok": False, "error": "Local index.html not found yet."})
+                return
+            with open(LOCAL_INDEX_FILE, "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self._send_cors()
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if parsed.path == "/keys.js":
+            if is_local_app_enabled() and os.path.isfile(LOCAL_KEYS_FILE):
+                with open(LOCAL_KEYS_FILE, "rb") as f:
+                    body = f.read()
+            else:
+                body = b"// no local keys.js\n"
+            self.send_response(200)
+            self._send_cors()
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if parsed.path == "/ping":
             self._send_json(200, {
                 "ok": True,
-                "version": "1.1",
+                "version": "1.2",
+                "localApp": is_local_app_enabled(),
                 "cwd": os.getcwd(),
             })
             return
@@ -325,9 +431,20 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Single Hand DJ Offline Bridge listening on http://{HOST}:{PORT}", flush=True)
+    cfg = load_bridge_config()
+    if not os.path.isfile(CONFIG_FILE):
+        save_bridge_config(cfg)
+    local_app_on = is_local_app_enabled()
+    print(f"Single Hand DJ Offline Bridge listening on http://{HOST}:{PORT} (localApp={'ON' if local_app_on else 'OFF'})", flush=True)
+    if local_app_on:
+        if not os.path.isfile(LOCAL_INDEX_FILE):
+            sync_local_app_files()
+        else:
+            threading.Thread(target=sync_local_app_files, daemon=True).start()
     start_daily_ytdlp_updater()
     server = ThreadingHTTPServer((HOST, PORT), BridgeHandler)
+    if local_app_on and not CLI_NO_OPEN and cfg.get("localAppOpenBrowser", True):
+        threading.Timer(0.8, lambda: webbrowser.open(f"http://{HOST}:{PORT}/")).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

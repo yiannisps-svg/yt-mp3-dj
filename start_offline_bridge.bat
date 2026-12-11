@@ -7,8 +7,8 @@ echo ============================================
 echo.
 where py >nul 2>nul
 if %errorlevel%==0 (
-  py -3 "%~dp0offline_bridge.py"
+  py -3 "%~dp0offline_bridge.py" %*
 ) else (
-  python "%~dp0offline_bridge.py"
+  python "%~dp0offline_bridge.py" %*
 )
 pause

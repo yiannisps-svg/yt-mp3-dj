@@ -2865,7 +2865,7 @@
   <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.28)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.29)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3263,6 +3263,22 @@
         <input type="file" id="offline-folder-picker" webkitdirectory multiple accept="audio/*" style="display:none" onchange="handleOfflineFolderFiles(this.files)" />
       </div>
 
+      <!-- 8. Προτάσεις Μετονομασίας Τίτλων (Top 5) -->
+      <div class="modal-section">
+        <div class="modal-section-title">8. Προτάσεις Μετονομασίας Τίτλων (Top 5)</div>
+        <div style="font-size:0.82em; color:var(--text-muted); margin-bottom:6px;">
+          Επίλεξε πηγή για το κουμπί «🔍 5 Προτάσεις» στη διόρθωση τίτλου:
+        </div>
+        <select id="alias-suggest-source-select" onchange="saveAliasSuggestSourceSetting()" style="width:100%;">
+          <option value="itunes">🎵 iTunes Search (Δωρεάν / 0 YouTube Quota) — Προεπιλογή</option>
+          <option value="youtube">▶️ YouTube Music / Μουσική (100 units/αναζήτηση)</option>
+        </select>
+        <label class="flag-label" style="font-size:0.8em; margin-top:8px; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="single-alias-ai-chk" onchange="saveSingleAliasAiSetting()" />
+          <span>🤖 Χρήση AI στη διόρθωση 1 κομματιού (προεπιλογή: OFF)</span>
+        </label>
+      </div>
+
       </div>
 
       <div class="settings-footer-actions">
@@ -3285,7 +3301,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.28</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.29</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3550,7 +3566,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.28';
+    const APP_VERSION = 'v3.01.29';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6615,12 +6631,115 @@
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <input type="text" class="alias-prev-inp" data-pidx="${i}" value="${esc(p.newTitle)}" style="flex:1 1 220px; min-width:0; font-size:0.86em; padding:5px 8px;" />
               ${isSingle ? `<button type="button" id="alias-single-autoclean-btn-${i}" onclick="runSingleAliasAutoClean(${i})" title="Αυτόματος καθαρισμός τίτλου από τον αρχικό" style="min-height:30px; padding:4px 8px; font-size:0.76em; white-space:nowrap;">✨ Αυτόματη διόρθωση</button>` : ''}
+              ${isSingle ? `<button type="button" id="alias-single-suggest-btn-${i}" onclick="fetchSingleAliasSuggestions(${i})" title="Αναζήτηση 5 πιο δημοφιλών επιλογών" style="min-height:30px; padding:4px 8px; font-size:0.76em; white-space:nowrap;">🔍 5 Προτάσεις</button>` : ''}
               ${p.originalTitle ? `<button type="button" onclick="restoreAliasPreviewOriginal(${i})" title="Επαναφορά αρχικού τίτλου" style="min-height:30px; padding:4px 8px; font-size:0.76em; white-space:nowrap;">↩️ Αρχικός</button>` : ''}
             </div>
+            ${isSingle ? `<div id="alias-single-suggestions-${i}" style="display:none; flex-direction:column; gap:4px; margin-top:4px; padding-top:6px; border-top:1px dashed #334155;"></div>` : ''}
           </div>
         `).join('');
       }
+      pendingSingleAliasSuggestions = [];
       document.getElementById('alias-preview-modal').classList.add('open');
+    }
+
+    let pendingSingleAliasSuggestions = [];
+
+    function applySingleAliasSuggestion(pidx, sIdx) {
+      const val = pendingSingleAliasSuggestions[sIdx];
+      const inp = document.querySelector(`#alias-preview-list .alias-prev-inp[data-pidx="${pidx}"]`);
+      if (!val || !inp) return;
+      inp.value = val;
+      inp.focus();
+      showToast('✅ Επιλέχθηκε — μπορείς να τον επεξεργαστείς και να πατήσεις Αποθήκευση');
+    }
+
+    async function fetchSingleAliasSuggestions(pidx) {
+      const p = pendingAliasPreviewData?.items?.[pidx];
+      const inp = document.querySelector(`#alias-preview-list .alias-prev-inp[data-pidx="${pidx}"]`);
+      const btn = document.getElementById(`alias-single-suggest-btn-${pidx}`);
+      const box = document.getElementById(`alias-single-suggestions-${pidx}`);
+      if (!p || !inp || !box) return;
+
+      const rawQuery = (inp.value || p.originalTitle || p.currentTitle || '').trim();
+      const cleanQuery = cleanTrackTitleForAlias(rawQuery) || rawQuery;
+      if (!cleanQuery || cleanQuery.length < 2) {
+        showToast('⚠️ Γράψε λίγες λέξεις για αναζήτηση');
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+      box.style.display = 'flex';
+      box.innerHTML = '<div style="font-size:0.78em; color:#94a3b8;">⏳ Αναζήτηση 5 προτάσεων...</div>';
+
+      const source = (typeof aliasSuggestSource !== 'undefined' && aliasSuggestSource === 'youtube') ? 'youtube' : 'itunes';
+      let results = [];
+      let usedLabel = source === 'youtube' ? 'YouTube Music' : 'iTunes';
+
+      const pushUnique = (title) => {
+        const cleaned = cleanTrackTitleForAlias(title) || String(title || '').trim();
+        if (!cleaned || cleaned.length < 3) return;
+        const norm = cleaned.toLowerCase();
+        if (!results.some(x => x.toLowerCase() === norm) && results.length < 5) {
+          results.push(cleaned);
+        }
+      };
+
+      try {
+        if (source === 'youtube') {
+          let ytOk = false;
+          try {
+            const data = await callYouTubeDataApi(
+              key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(cleanQuery)}&key=${encodeURIComponent(key)}`
+            );
+            if (data && Array.isArray(data.items) && data.items.length > 0) {
+              ytOk = true;
+              data.items.forEach(it => {
+                if (it?.snippet?.title) pushUnique(it.snippet.title);
+              });
+            }
+          } catch (ytErr) {
+            logAppError('AliasSuggestYouTube', ytErr?.message || String(ytErr));
+          }
+          if (!ytOk || results.length === 0) {
+            usedLabel = 'iTunes (fallback)';
+          }
+        }
+
+        if (results.length === 0) {
+          const itRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(cleanQuery)}&entity=song&limit=12`);
+          if (itRes.ok) {
+            const itData = await itRes.json();
+            if (itData && Array.isArray(itData.results)) {
+              itData.results.forEach(r => {
+                if (r.artistName && r.trackName) {
+                  pushUnique(`${r.artistName} - ${r.trackName}`);
+                }
+              });
+            }
+          }
+        }
+
+        pendingSingleAliasSuggestions = results;
+        if (results.length === 0) {
+          box.innerHTML = '<div style="font-size:0.78em; color:#f59e0b;">Δεν βρέθηκαν προτάσεις. Δοκίμασε άλλη λέξη-κλειδί στο πεδίο.</div>';
+          return;
+        }
+
+        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        box.innerHTML = `
+          <div style="font-size:0.74em; color:#94a3b8; margin-bottom:2px;">Προτάσεις (${esc(usedLabel)}) — πάτα μία για επιλογή:</div>
+          ${results.map((t, sIdx) => `
+            <button type="button" onclick="applySingleAliasSuggestion(${pidx}, ${sIdx})" style="text-align:left; min-height:30px; padding:5px 8px; font-size:0.8em; background:#1e293b; border:1px solid #334155; color:#e2e8f0; border-radius:6px;">
+              ${sIdx + 1}. ${esc(t)}
+            </button>
+          `).join('')}
+        `;
+      } catch (err) {
+        logAppError('AliasSuggest', err?.message || String(err));
+        box.innerHTML = '<div style="font-size:0.78em; color:#f87171;">❌ Σφάλμα αναζήτησης — δοκίμασε ξανά.</div>';
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔍 5 Προτάσεις'; }
+      }
     }
 
     async function runSingleAliasAutoClean(pidx) {
@@ -6640,7 +6759,7 @@
         return;
       }
 
-      if (aiFeatureMasterEnabled && hasAnyValidAiKey()) {
+      if (singleAliasAiEnabled && aiFeatureMasterEnabled && hasAnyValidAiKey()) {
         if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
         try {
           const gemKey = getAiProviderKey('gemini');
@@ -6648,9 +6767,10 @@
           const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
           const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
           const promptText = [
-            `Clean this single song title into "Artist - Song Title" format WITHOUT changing or inventing words.`,
+            `Clean this single song title WITHOUT guessing or inventing words.`,
+            `Format as "Artist - Song Title" ONLY if an artist is already present in the title; if NO artist is present, DO NOT guess or add one — return ONLY the cleaned "Song Title".`,
             `Keep (Live), (Remix), (Cover), feat./ft. if present. Only remove YouTube noise (Official Video/Audio, Lyrics, HD, 4K, emojis) and fix obvious reversed "Song - Artist".`,
-            `Return ONLY a JSON string like "Artist - Song Title".`,
+            `Return ONLY a JSON string.`,
             `Title: ${sourceTitle}`
           ].join('\n');
           let rawOut = '';
@@ -6778,7 +6898,7 @@
         return;
       }
 
-      if (aiFeatureMasterEnabled && hasAnyValidAiKey()) {
+      if (singleAliasAiEnabled && aiFeatureMasterEnabled && hasAnyValidAiKey()) {
         showToast('⏳ Έλεγχος τίτλου με AI...');
         try {
           const gemKey = getAiProviderKey('gemini');
@@ -6786,9 +6906,10 @@
           const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
           const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
           const promptText = [
-            `Clean this single song title into "Artist - Song Title" format WITHOUT changing or inventing words.`,
+            `Clean this single song title WITHOUT guessing or inventing words.`,
+            `Format as "Artist - Song Title" ONLY if an artist is already present in the title; if NO artist is present, DO NOT guess or add one — return ONLY the cleaned "Song Title".`,
             `Keep (Live), (Remix), (Cover), feat./ft. if present. Only remove YouTube noise (Official Video/Audio, Lyrics, HD, 4K, emojis) and fix obvious reversed "Song - Artist".`,
-            `Return ONLY a JSON string like "Artist - Song Title".`,
+            `Return ONLY a JSON string.`,
             `Title: ${sourceTitle}`
           ].join('\n');
           let rawOut = '';
@@ -6881,13 +7002,15 @@
 
         const lines = eligible.map(({ t, i }) => `${i + 1}. ${t.originalTitle || t.title || ''}`).join('\n');
         const promptText = [
-          `Clean these ${eligible.length} song titles into "Artist - Song Title" format WITHOUT guessing or inventing new words.`,
+          `Clean these ${eligible.length} song titles WITHOUT guessing or inventing new words.`,
           `Strict Rules:`,
+          `- Use "Artist - Song Title" format ONLY when an artist is already present in the title.`,
+          `- If NO artist is present in the title, DO NOT guess, invent, or add an artist — return ONLY the cleaned Song Title.`,
           `- NEVER change or translate the actual song title unless it is obvious Greeklish.`,
           `- PRESERVE tags like (Live), (Remix), (Cover), feat./ft.`,
           `- ONLY remove YouTube upload noise (Official Video, Official Audio, Lyrics, HD, 4K, channel promos, emojis) and fix obvious reversed "Song - Artist".`,
           `- If a title is already clean or you are unsure, keep it unchanged.`,
-          `- Return ONLY a raw JSON array of [id, "Artist - Song Title"] pairs.`,
+          `- Return ONLY a raw JSON array of [id, "Cleaned Title"] pairs.`,
           `Tracks:`,
           lines
         ].join('\n');
@@ -7727,6 +7850,23 @@
       }
     }
 
+    let aliasSuggestSource = localStorage.getItem('shdj_alias_suggest_source') || 'itunes';
+    let singleAliasAiEnabled = localStorage.getItem('shdj_single_alias_ai') === '1';
+
+    function saveAliasSuggestSourceSetting() {
+      const sel = document.getElementById('alias-suggest-source-select');
+      aliasSuggestSource = (sel && sel.value === 'youtube') ? 'youtube' : 'itunes';
+      localStorage.setItem('shdj_alias_suggest_source', aliasSuggestSource);
+      showToast(aliasSuggestSource === 'youtube' ? '▶️ Προτάσεις μετονομασίας: YouTube Music' : '🎵 Προτάσεις μετονομασίας: iTunes (0 Quota)');
+    }
+
+    function saveSingleAliasAiSetting() {
+      const chk = document.getElementById('single-alias-ai-chk');
+      singleAliasAiEnabled = Boolean(chk && chk.checked);
+      localStorage.setItem('shdj_single_alias_ai', singleAliasAiEnabled ? '1' : '0');
+      showToast(singleAliasAiEnabled ? '🤖 AI στη διόρθωση 1 κομματιού: ON' : '⚡ AI στη διόρθωση 1 κομματιού: OFF (μόνο κανόνες)');
+    }
+
     function openSettings() {
       switchSettingsTab('general');
       refreshPinUI();
@@ -7742,6 +7882,10 @@
       refreshOfflineSettingsUI();
       const nrSel = document.getElementById('no-repeat-hours-select');
       if (nrSel) nrSel.value = String(noRepeatHours);
+      const asSel = document.getElementById('alias-suggest-source-select');
+      if (asSel) asSel.value = aliasSuggestSource;
+      const saChk = document.getElementById('single-alias-ai-chk');
+      if (saChk) saChk.checked = singleAliasAiEnabled;
       document.getElementById('pin-new-input').value = '';
       document.getElementById('settings-modal').classList.add('open');
     }
@@ -12514,12 +12658,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.28';
+    const CURRENT_RELEASE_TAG = 'v3.01.29';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.28',
+        version: 'v3.01.29',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🖥️ Τοπική εκτέλεση χωρίς εξωτερικό webserver (`offline_bridge.py`): προαιρετική παράμετρος `serveLocalApp` (ή `--local-app`) που συγχρονίζει και σερβίρει την εφαρμογή στο `http://127.0.0.1:8765/`.',
+          '🔍 5 Προτάσεις στη Μετονομασία: νέο κουμπί «🔍 5 Προτάσεις» με επιλογή πηγής στα Settings (**iTunes 0 Quota** προεπιλογή ή **YouTube Music**) και επεξεργάσιμο πεδίο πριν την αποθήκευση.',
+          '🤖 Παραμετρικό AI στο 1 κομμάτι (προεπιλογή OFF) & αυστηρός κανόνας να μη μαντεύει καλλιτέχνη όταν λείπει από τον τίτλο (και στη μαζική διόρθωση).'
+        ]
+      },
+      {
+        version: 'v3.01.28',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🏷️ Καθαρότερο παράθυρο Διόρθωσης Τίτλου για 1 κομμάτι: απόκρυψη «Επιλογή Όλων / Κανένα» & checkbox, κουμπί «✅ Αποθήκευση» και ενσωματωμένο κουμπί «✨ Αυτόματη διόρθωση».'
         ]
