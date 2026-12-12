@@ -2587,7 +2587,7 @@
   </div>
 
   <!-- Party QR Guest Requests Modal (#6) -->
-  <div class="modal-backdrop" id="party-qr-modal" onclick="if(event.target===this) closePartyQrModal()">
+  <div class="modal-backdrop" id="party-qr-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>🎉 Party QR Guest Requests</span>
@@ -2631,8 +2631,40 @@
     </div>
   </div>
 
+  <!-- Mobile Remote Control QR Modal -->
+  <div class="modal-backdrop" id="remote-qr-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>📱 Τηλεκοντρόλ Κινητού (Wi-Fi)</span>
+        <button onclick="closeRemoteQrModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div style="font-size:0.84em; color:var(--text-muted); margin-bottom:10px;">
+        Έλεγξε το PC από το κινητό σου (Decks, Crossfader, Mix Now, Λίστα) μέσω του <code>offline_bridge.py</code> στο ίδιο Wi-Fi.
+      </div>
+      <button id="btn-toggle-remote-sync" class="autostart-btn on" onclick="toggleRemoteSyncSetting()" style="width:100%; margin-bottom:10px;">
+        📡 Remote Sync: ON
+      </button>
+      <div id="remote-qr-status" class="drive-info-box" style="font-size:0.84em; margin-bottom:10px;">
+        ⏳ Έλεγχος σύνδεσης Bridge...
+      </div>
+      <div id="remote-qr-active-box" style="display:none; text-align:center;">
+        <div class="qr-box" style="margin-bottom:8px;">
+          <img id="remote-qr-img" src="" alt="Remote QR Code" />
+        </div>
+        <div id="remote-qr-url" style="font-size:0.78em; color:var(--accent-drive); word-break:break-all; margin-bottom:6px; user-select:all;"></div>
+        <div style="font-size:0.95em; font-weight:700; margin-bottom:10px;">
+          PIN: <span id="remote-qr-pin" style="color:var(--accent-auto); letter-spacing:2px;">----</span>
+        </div>
+      </div>
+      <div class="drive-actions-grid">
+        <button class="btn-drive" onclick="refreshRemoteQrModalUI(true)">🔄 Ανανέωση</button>
+        <button onclick="closeRemoteQrModal()">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Shared Friends Catalog Modal (#7) -->
-  <div class="modal-backdrop" id="friends-catalog-modal" onclick="if(event.target===this) closeFriendsCatalogModal()">
+  <div class="modal-backdrop" id="friends-catalog-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>🤝 Κοινόχρηστες Λίστες Φίλων</span>
@@ -2654,7 +2686,7 @@
   </div>
 
   <!-- Drive Folder & File Browser Modal -->
-  <div class="modal-backdrop" id="drive-browser-modal" onclick="if(event.target===this) closeDriveBrowser()">
+  <div class="modal-backdrop" id="drive-browser-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>☁️ Google Drive MP3 Browser</span>
@@ -2683,7 +2715,7 @@
   </div>
 
   <!-- Long-Press / Right-Click Track Action Modal (Move / Copy to List) -->
-  <div class="modal-backdrop" id="track-action-modal" onclick="if(event.target===this) closeTrackActionModal()">
+  <div class="modal-backdrop" id="track-action-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>🎵 Ενέργεια Κομματιού</span>
@@ -2722,7 +2754,7 @@
   </div>
 
   <!-- Bulk Alias / Title Cleanup Modal -->
-  <div class="modal-backdrop" id="alias-bulk-modal" onclick="if(event.target===this) closeBulkAliasModal()">
+  <div class="modal-backdrop" id="alias-bulk-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>🏷️ Καθαρισμός / Alias Τίτλων Λίστας</span>
@@ -2745,7 +2777,7 @@
   </div>
 
   <!-- Alias Preview & Approval Modal -->
-  <div class="modal-backdrop" id="alias-preview-modal" onclick="if(event.target===this) closeAliasPreviewModal()">
+  <div class="modal-backdrop" id="alias-preview-modal">
     <div class="modal-card" style="max-width:680px;">
       <div class="modal-header">
         <span id="alias-preview-title">🏷️ Προεπισκόπηση Διόρθωσης Τίτλων</span>
@@ -2764,7 +2796,7 @@
   </div>
 
   <!-- Target Playlist Selection Modal -->
-  <div class="modal-backdrop" id="list-picker-modal" onclick="if(event.target===this) closeListPicker()">
+  <div class="modal-backdrop" id="list-picker-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span id="list-picker-header-title">📂 Σε ποια λίστα να προστεθούν;</span>
@@ -2777,7 +2809,7 @@
   </div>
 
   <!-- Import Choice Modal (when both flags are checked) -->
-  <div class="modal-backdrop" id="import-choice-modal" onclick="if(event.target===this) closeImportChoiceModal()">
+  <div class="modal-backdrop" id="import-choice-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>📥 Επιλογή Εισαγωγής Backup</span>
@@ -2800,7 +2832,7 @@
   </div>
 
   <!-- What's New / Changelog Modal -->
-  <div class="modal-backdrop" id="changelog-modal" onclick="if(event.target===this) closeChangelogModal()">
+  <div class="modal-backdrop" id="changelog-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>🆕 Τι νέο υπάρχει στο Single Hand DJ</span>
@@ -2812,10 +2844,10 @@
   </div>
 
   <!-- Built-in Comprehensive Help Guide & PC Shortcuts Modal -->
-  <div class="modal-backdrop" id="help-modal" onclick="if(event.target===this) closeHelpModal()">
+  <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.38)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.39)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -2920,7 +2952,7 @@
   </div>
 
   <!-- Dedicated PC Keyboard Shortcuts Modal (Shortcut: K) -->
-  <div class="modal-backdrop" id="shortcuts-modal" onclick="if(event.target===this) closeShortcutsModal()">
+  <div class="modal-backdrop" id="shortcuts-modal">
     <div class="modal-card" style="max-width:480px;">
       <div class="modal-header">
         <span>⌨️ Συντομεύσεις Πληκτρολογίου (PC)</span>
@@ -2934,7 +2966,7 @@
   </div>
 
   <!-- Settings Modal -->
-  <div class="modal-backdrop" id="settings-modal" onclick="if(event.target===this) closeSettings()">
+  <div class="modal-backdrop" id="settings-modal">
     <div class="modal-card">
       <div class="modal-header">
         <span>⚙️ S Hand DJ Settings</span>
@@ -3251,10 +3283,11 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.38</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.39</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
+      <button id="btn-header-remote" onclick="openRemoteQrModal()" title="Τηλεκοντρόλ Κινητού (Wi-Fi)">📱 Remote</button>
       <button onclick="changeFontScale(-0.15)" aria-label="Μικρότερα γράμματα">A-</button>
       <button onclick="changeFontScale(0.15)" aria-label="Μεγαλύτερα γράμματα">A+</button>
       <button onclick="toggleFullScreen()" aria-label="Πλήρης οθόνη" title="Πλήρης οθόνη">⛶</button>
@@ -3517,7 +3550,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.38';
+    const APP_VERSION = 'v3.01.39';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4369,6 +4402,165 @@
       refreshPartyQrModalUI();
       showToast('🛑 Το Party QR Session έληξε');
     }
+
+    // --- MOBILE REMOTE CONTROL (LOCAL WI-FI VIA OFFLINE BRIDGE) ---
+    let remoteSyncEnabled = localStorage.getItem('shdj_remote_sync') !== '0';
+    let remotePollTimer = null;
+    let remoteLastCmdId = 0;
+    let remoteBridgeConnected = false;
+
+    function openRemoteQrModal() {
+      document.getElementById('remote-qr-modal').classList.add('open');
+      refreshRemoteQrModalUI(true);
+    }
+
+    function closeRemoteQrModal() {
+      document.getElementById('remote-qr-modal').classList.remove('open');
+    }
+
+    function toggleRemoteSyncSetting() {
+      remoteSyncEnabled = !remoteSyncEnabled;
+      localStorage.setItem('shdj_remote_sync', remoteSyncEnabled ? '1' : '0');
+      refreshRemoteQrModalUI(false);
+      showToast(remoteSyncEnabled ? '📡 Remote Sync: ON' : '📡 Remote Sync: OFF');
+    }
+
+    async function refreshRemoteQrModalUI(fetchInfo = true) {
+      const btn = document.getElementById('btn-toggle-remote-sync');
+      if (btn) {
+        btn.textContent = remoteSyncEnabled ? '📡 Remote Sync: ON' : '📡 Remote Sync: OFF';
+        btn.classList.toggle('on', remoteSyncEnabled);
+      }
+      const stEl = document.getElementById('remote-qr-status');
+      const boxEl = document.getElementById('remote-qr-active-box');
+      if (!fetchInfo) return;
+
+      const bridgeUrl = (typeof offlineBridgeUrl === 'string' && offlineBridgeUrl) ? offlineBridgeUrl : 'http://127.0.0.1:8765';
+      try {
+        const res = await fetch(`${bridgeUrl}/remote/info`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const info = await res.json();
+        if (!info || !info.ok) throw new Error('Invalid');
+        remoteBridgeConnected = true;
+        if (stEl) stEl.innerHTML = `<span style="color:#86efac;">✅ Bridge Συνδεδεμένο (${info.lanIp}:${info.port})</span> — σκάναρε το QR από το κινητό σου (στο ίδιο Wi-Fi):`;
+        if (boxEl) boxEl.style.display = 'block';
+        const img = document.getElementById('remote-qr-img');
+        if (img) img.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(info.remoteUrl)}`;
+        const urlEl = document.getElementById('remote-qr-url');
+        if (urlEl) urlEl.textContent = info.remoteUrl;
+        const pinEl = document.getElementById('remote-qr-pin');
+        if (pinEl) pinEl.textContent = info.remotePin || '----';
+      } catch (_) {
+        remoteBridgeConnected = false;
+        if (stEl) stEl.innerHTML = `<span style="color:#fca5a5;">❌ Το Bridge δεν τρέχει</span> — άνοιξε το <code>start_offline_bridge.bat</code> στο PC και πάτα Ανανέωση.`;
+        if (boxEl) boxEl.style.display = 'none';
+      }
+    }
+
+    function getDeckStateForRemote(id) {
+      const d = decks[id];
+      if (!d) return { title: '', playing: false, time: 0, duration: 0 };
+      let time = 0;
+      let duration = 0;
+      try {
+        if (d.source === 'youtube' && d.ytReady && d.ytPlayer) {
+          time = d.ytPlayer.getCurrentTime ? (d.ytPlayer.getCurrentTime() || 0) : 0;
+          duration = d.ytPlayer.getDuration ? (d.ytPlayer.getDuration() || 0) : 0;
+        } else if (d.audioEl) {
+          time = d.audioEl.currentTime || 0;
+          duration = isFinite(d.audioEl.duration) ? d.audioEl.duration : 0;
+        }
+      } catch (_) {}
+      return {
+        title: d.track ? (d.track.title || '') : '',
+        playing: Boolean(d.playing),
+        time,
+        duration
+      };
+    }
+
+    async function executeRemoteCommand(item) {
+      if (!item || !item.cmd) return;
+      const p = item.payload || {};
+      switch (item.cmd) {
+        case 'playPauseA': togglePlay('A'); break;
+        case 'playPauseB': togglePlay('B'); break;
+        case 'crossfade': {
+          const val = Math.max(0, Math.min(100, Number(p.value) || 0));
+          const sl = document.getElementById('crossfader');
+          if (sl) sl.value = val;
+          onCrossfade(val);
+          break;
+        }
+        case 'toggleAutoDJ': toggleAutoDJ(); break;
+        case 'mixNow': triggerAutoTransition(); break;
+        case 'loadDeckA':
+          if (typeof p.idx === 'number' && queue[p.idx]) loadSpecificToDeck(p.idx, 'A');
+          break;
+        case 'loadDeckB':
+          if (typeof p.idx === 'number' && queue[p.idx]) loadSpecificToDeck(p.idx, 'B');
+          break;
+        case 'playNext':
+          if (typeof p.idx === 'number' && queue[p.idx]) {
+            longPressTargetIndex = p.idx;
+            moveTrackToPlayNext();
+          }
+          break;
+        case 'addQuery':
+          if (p.query && String(p.query).trim()) {
+            await addYouTubeFromInput(String(p.query).trim());
+          }
+          break;
+      }
+    }
+
+    async function syncRemoteBridgeTick() {
+      if (!remoteSyncEnabled) return;
+      if (typeof guestParams !== 'undefined' && guestParams) return;
+      const bridgeUrl = (typeof offlineBridgeUrl === 'string' && offlineBridgeUrl) ? offlineBridgeUrl : 'http://127.0.0.1:8765';
+      try {
+        const plName = activePlaylistId && savedPlaylists[activePlaylistId]
+          ? savedPlaylists[activePlaylistId].name
+          : 'Πρόχειρη Λίστα';
+        const statePayload = {
+          deckA: getDeckStateForRemote('A'),
+          deckB: getDeckStateForRemote('B'),
+          crossfade: crossfadeValue,
+          autoDJ: Boolean(autoDJ),
+          playlistName: plName,
+          queue: (queue || []).slice(0, 150).map((t, idx) => ({
+            idx,
+            title: t ? (t.title || '') : '',
+            played: Boolean(t && t.played)
+          }))
+        };
+        const stRes = await fetch(`${bridgeUrl}/remote/state`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(statePayload)
+        });
+        if (!stRes.ok) return;
+        remoteBridgeConnected = true;
+
+        const pollRes = await fetch(`${bridgeUrl}/remote/poll?since=${remoteLastCmdId}`);
+        if (pollRes.ok) {
+          const d = await pollRes.json();
+          if (d && d.ok && Array.isArray(d.cmds)) {
+            for (const c of d.cmds) {
+              if (c.id > remoteLastCmdId) remoteLastCmdId = c.id;
+              await executeRemoteCommand(c);
+            }
+          }
+        }
+      } catch (_) {
+        remoteBridgeConnected = false;
+      }
+    }
+
+    setTimeout(() => {
+      if (remotePollTimer) clearInterval(remotePollTimer);
+      remotePollTimer = setInterval(syncRemoteBridgeTick, 700);
+    }, 2000);
 
     async function copyPartyGuestLink() {
       const url = getPartyShareUrl();
@@ -12765,12 +12957,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.38';
+    const CURRENT_RELEASE_TAG = 'v3.01.39';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.38',
+        version: 'v3.01.39',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📱 Mobile Remote Control (Wi-Fi): νέο κουμπί «📱 Remote» με QR Code & 4-ψήφιο PIN μέσω `offline_bridge.py`, για έλεγχο Decks (Play/Pause), Crossfader, Auto-DJ, Mix Now & Λίστας από το κινητό.',
+          '🛡️ Σταθερά Pop-up παράθυρα: αφαιρέθηκε το κλείσιμο με τυχαίο άγγιγμα στο φόντο (`backdrop`) — κλείνουν μόνο με `✕`, `Άκυρο` ή `Κλείσιμο`.'
+        ]
+      },
+      {
+        version: 'v3.01.38',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔀 Συγχώνευση Λιστών (`🔀 Merge`): πρόσθεσε τα κομμάτια οποιασδήποτε άλλης λίστας στην τρέχουσα με 1 κλικ (παραλείπει αυτόματα τα διπλότυπα, κρατάει Cues & Alias, με υποστήριξη Undo).'
         ]
