@@ -2847,7 +2847,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.39)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.40)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3283,7 +3283,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.39</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.40</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3550,7 +3550,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.39';
+    const APP_VERSION = 'v3.01.40';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4986,6 +4986,58 @@
       closeFriendsCatalogModal();
     }
 
+    async function fetchSharedPlaylistJsonFromDrive(driveId) {
+      const encodedId = encodeURIComponent(driveId);
+      const parseValidPlaylist = async (res) => {
+        if (!res || !res.ok) return null;
+        try {
+          const text = await res.text();
+          if (!text || text.trim().startsWith('<')) return null;
+          const parsed = JSON.parse(text);
+          if (parsed && Array.isArray(parsed.items)) return parsed;
+        } catch (_) {}
+        return null;
+      };
+
+      // 1. Authenticated Drive API (if recipient happens to be signed in)
+      if (typeof driveAccessToken === 'string' && driveAccessToken) {
+        try {
+          const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodedId}?alt=media`);
+          const parsed = await parseValidPlaylist(res);
+          if (parsed) return parsed;
+        } catch (_) {}
+      }
+
+      // 2. Drive API v3 with public API key (no OAuth token required)
+      const apiKeys = typeof getYouTubeApiKeys === 'function' ? getYouTubeApiKeys() : [];
+      for (const k of apiKeys) {
+        if (!k) continue;
+        try {
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodedId}?alt=media&key=${encodeURIComponent(k)}`);
+          const parsed = await parseValidPlaylist(res);
+          if (parsed) return parsed;
+        } catch (_) {}
+      }
+
+      // 3. Public Drive download endpoints via CORS fallbacks (works without any API key or login)
+      const pubUrl = `https://drive.google.com/uc?export=download&id=${encodedId}`;
+      const altPubUrl = `https://drive.usercontent.google.com/download?id=${encodedId}&export=download`;
+      const fallbackUrls = [
+        `https://corsproxy.io/?${encodeURIComponent(pubUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(pubUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(altPubUrl)}`
+      ];
+      for (const u of fallbackUrls) {
+        try {
+          const res = await fetch(u);
+          const parsed = await parseValidPlaylist(res);
+          if (parsed) return parsed;
+        } catch (_) {}
+      }
+
+      throw new Error('Δεν βρέθηκε η κοινόχρηστη λίστα');
+    }
+
     async function processIncomingSharedPlaylistUrl(rawUrl) {
       try {
         const parsedUrl = new URL(rawUrl, window.location.href);
@@ -4994,9 +5046,7 @@
 
         if (driveId) {
           showToast('⏳ Λήψη κοινόχρηστης λίστας...');
-          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media`);
-          if (!res.ok) throw new Error('Δεν βρέθηκε η κοινόχρηστη λίστα');
-          sharedObj = await res.json();
+          sharedObj = await fetchSharedPlaylistJsonFromDrive(driveId);
         } else if (parsedUrl.hash && parsedUrl.hash.includes('pl_data=')) {
           const b64 = decodeURIComponent(parsedUrl.hash.split('pl_data=')[1].split('&')[0]);
           const jsonStr = decodeURIComponent(escape(atob(b64)));
@@ -12957,12 +13007,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.39';
+    const CURRENT_RELEASE_TAG = 'v3.01.40';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.39',
+        version: 'v3.01.40',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📤 Διόρθωση φόρτωσης κοινόχρηστης λίστας (`?pl_drive=`): διαβάζει πλέον αξιόπιστα το δημόσιο αρχείο Drive (API key / public download fallback) χωρίς να απαιτείται σύνδεση Google Drive από τον παραλήπτη.'
+        ]
+      },
+      {
+        version: 'v3.01.39',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📱 Mobile Remote Control (Wi-Fi): νέο κουμπί «📱 Remote» με QR Code & 4-ψήφιο PIN μέσω `offline_bridge.py`, για έλεγχο Decks (Play/Pause), Crossfader, Auto-DJ, Mix Now & Λίστας από το κινητό.',
           '🛡️ Σταθερά Pop-up παράθυρα: αφαιρέθηκε το κλείσιμο με τυχαίο άγγιγμα στο φόντο (`backdrop`) — κλείνουν μόνο με `✕`, `Άκυρο` ή `Κλείσιμο`.'
