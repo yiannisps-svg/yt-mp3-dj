@@ -2625,6 +2625,71 @@
       border-color: #10b981;
       color: #ecfdf5;
     }
+    .party-ap-modal-card {
+      width: min(96vw, 1080px) !important;
+      max-width: 1080px !important;
+    }
+    .party-ap-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (min-width: 860px) {
+      .party-ap-layout {
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 14px;
+        align-items: start;
+      }
+    }
+    .ap-emu-selected-card {
+      background: #13131a;
+      border: 1px solid #6d28d9;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-height: 44px;
+    }
+    .ap-emu-setlist {
+      max-height: 310px;
+      overflow-y: auto;
+      background: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ap-emu-track-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: #121216;
+      cursor: pointer;
+      font-size: 0.8em;
+    }
+    .ap-emu-track-row:hover {
+      background: #1c1c24;
+    }
+    .ap-emu-track-row.selected {
+      background: #2e1065;
+      border-color: #a78bfa;
+    }
+    .ap-emu-phase-pill {
+      font-size: 0.72em;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-weight: 700;
+    }
 
   </style>
 </head>
@@ -2733,96 +2798,143 @@
 
   <!-- AI Party Autopilot Modal -->
   <div class="modal-backdrop" id="party-autopilot-modal">
-    <div class="modal-card" style="max-width:680px;">
+    <div class="modal-card party-ap-modal-card">
       <div class="modal-header">
-        <span>🎭 AI Party Autopilot (Αυτόνομο Πάρτι)</span>
+        <span>🎭 AI Party Autopilot & Emulator (Αυτόνομο Πάρτι)</span>
         <button onclick="closePartyAutopilotModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
       <div style="font-size:0.82em; color:var(--text-muted); margin-bottom:10px;">
-        Απάντησε στο σύντομο ερωτηματολόγιο, δώσε αγαπημένα κομμάτια ή λίστες (SHandDJ, YouTube, Last.fm, Spotify, TXT/CSV/Word/Excel), και το AI θα οδηγήσει όλο το πάρτι σε κύματα με ζωντανές οδηγίες.
+        Ρύθμισε το ερωτηματολόγιο και τα αγαπημένα κομμάτια αριστερά, και δοκίμασε/δείξε ολόκληρο το πρόγραμμα στον <strong>Party Emulator</strong> δεξιά (κάθε γραμμούλα της κυματομορφής = 1 τραγούδι).
       </div>
 
-      <div class="modal-section">
-        <div class="modal-section-title">1. Ερωτηματολόγιο Πάρτι</div>
-        <div class="drive-actions-grid" style="margin-bottom:8px;">
-          <div>
-            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Τύπος Εκδήλωσης</div>
-            <select id="ap-event-type" style="width:100%;">
-              <option value="Σπιτικό Πάρτι">🏠 Σπιτικό Πάρτι</option>
-              <option value="Πάρτι Γενεθλίων">🎂 Πάρτι Γενεθλίων</option>
-              <option value="Chill Bar / Café">🍸 Chill Bar / Café</option>
-              <option value="Χορός / Club">🪩 Χορός / Club</option>
-              <option value="Ελληνικό Γλέντι">🥂 Ελληνικό Γλέντι</option>
-            </select>
+      <div class="party-ap-layout">
+        <!-- LEFT COLUMN: QUESTIONNAIRE + SEEDS -->
+        <div style="display:flex; flex-direction:column; gap:10px; min-width:0;">
+          <div class="modal-section" style="margin-bottom:0;">
+            <div class="modal-section-title">1. Ερωτηματολόγιο Πάρτι</div>
+            <div class="drive-actions-grid" style="margin-bottom:8px;">
+              <div>
+                <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Τύπος Εκδήλωσης</div>
+                <select id="ap-event-type" style="width:100%;">
+                  <option value="Σπιτικό Πάρτι">🏠 Σπιτικό Πάρτι</option>
+                  <option value="Πάρτι Γενεθλίων">🎂 Πάρτι Γενεθλίων</option>
+                  <option value="Chill Bar / Café">🍸 Chill Bar / Café</option>
+                  <option value="Χορός / Club">🪩 Χορός / Club</option>
+                  <option value="Ελληνικό Γλέντι">🥂 Ελληνικό Γλέντι</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Διάρκεια</div>
+                <select id="ap-duration" style="width:100%;" onchange="refreshPartyEmuStudioUI()">
+                  <option value="2">2 ώρες</option>
+                  <option value="3">3 ώρες</option>
+                  <option value="4" selected>4 ώρες</option>
+                  <option value="5">5 ώρες</option>
+                  <option value="6">6 ώρες</option>
+                </select>
+              </div>
+            </div>
+            <div class="drive-actions-grid" style="margin-bottom:8px;">
+              <div>
+                <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Ελληνικά / Ξένα</div>
+                <select id="ap-lang-mix" style="width:100%;">
+                  <option value="50% Ελληνικά / 50% Ξένα">50% Ελληνικά / 50% Ξένα</option>
+                  <option value="75% Ελληνικά / 25% Ξένα">75% Ελληνικά / 25% Ξένα</option>
+                  <option value="100% Ελληνικά">100% Ελληνικά</option>
+                  <option value="25% Ελληνικά / 75% Ξένα">25% Ελληνικά / 75% Ξένα</option>
+                  <option value="100% Ξένα">100% Ξένα</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Καμπύλη Ενέργειας</div>
+                <select id="ap-energy-arc" style="width:100%;" onchange="refreshPartyEmuStudioUI()">
+                  <option value="Warm-up → Κορύφωση → Χαλάρωση">📈 Warm-up → Κορύφωση → Χαλάρωση</option>
+                  <option value="Σταθερό Chill / Lounge">☕ Σταθερό Chill / Lounge</option>
+                  <option value="Σταθερά Χορευτικό / Upbeat">⚡ Σταθερά Χορευτικό / Upbeat</option>
+                  <option value="Κλιμάκωση μέχρι το τέλος">🔥 Κλιμάκωση μέχρι το τέλος</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:4px;">Είδη Μουσικής (επίλεξε όσα ταιριάζουν):</div>
+            <div id="ap-genres-box" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+            <input type="text" id="ap-extra-rules" placeholder="Έξτρα οδηγίες / Απαγορεύσεις (π.χ. όχι βαριά λαϊκά, ναι 90s-00s)" style="width:100%; font-size:0.84em;" />
           </div>
-          <div>
-            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Διάρκεια</div>
-            <select id="ap-duration" style="width:100%;">
-              <option value="2">2 ώρες</option>
-              <option value="3">3 ώρες</option>
-              <option value="4" selected>4 ώρες</option>
-              <option value="5">5 ώρες</option>
-              <option value="6">6 ώρες</option>
-            </select>
+
+          <div class="modal-section" style="margin-bottom:0;">
+            <div class="modal-section-title">2. Αγαπημένα Κομμάτια & Πηγές (Προαιρετικό)</div>
+            <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+              <select id="ap-shdj-list-select" style="flex:1 1 180px; min-width:0;"></select>
+              <button type="button" onclick="loadPartySeedFromSHandDj()" style="white-space:nowrap;">📁 Φόρτωση SHandDJ</button>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:6px;">
+              <input type="text" id="ap-yt-url" placeholder="YouTube Playlist URL..." style="flex:1; min-width:0; font-size:0.84em;" />
+              <button type="button" onclick="loadPartySeedFromYouTube()" style="white-space:nowrap;">▶️ YouTube</button>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:6px;">
+              <input type="text" id="ap-lfm-user" placeholder="Last.fm Username (δημόσιο προφίλ)..." style="flex:1; min-width:0; font-size:0.84em;" />
+              <button type="button" onclick="loadPartySeedFromLastFm()" style="white-space:nowrap;">🎧 Last.fm</button>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:6px;">
+              <input type="text" id="ap-spotify-url" placeholder="Spotify Playlist URL..." style="flex:1; min-width:0; font-size:0.84em;" />
+              <button type="button" onclick="loadPartySeedFromSpotify()" style="white-space:nowrap;">🟢 Spotify</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
+              <button type="button" onclick="document.getElementById('ap-file-input').click()" style="font-size:0.82em;">📄 Import (.txt, .csv, .xlsx, .docx)</button>
+              <span id="ap-seed-count-badge" style="font-size:0.78em; color:var(--accent-drive);">0 κομμάτια-δείγματα</span>
+              <input type="file" id="ap-file-input" accept=".txt,.csv,.xlsx,.xls,.docx" style="display:none;" onchange="importPartySeedFromFile(this.files[0]); this.value='';" />
+            </div>
+            <textarea id="ap-seed-textarea" rows="3" oninput="updatePartySeedCountBadge()" placeholder="Χειροκίνητη λίστα ή copy-paste από Excel/Word (1 τραγούδι ανά γραμμή, π.χ. Τίτλος - Καλλιτέχνης)..." style="width:100%; font-size:0.82em; padding:8px; background:#09090b; color:#f4f4f5; border:1px solid #3f3f46; border-radius:8px; resize:vertical;"></textarea>
           </div>
-        </div>
-        <div class="drive-actions-grid" style="margin-bottom:8px;">
-          <div>
-            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Ελληνικά / Ξένα</div>
-            <select id="ap-lang-mix" style="width:100%;">
-              <option value="50% Ελληνικά / 50% Ξένα">50% Ελληνικά / 50% Ξένα</option>
-              <option value="75% Ελληνικά / 25% Ξένα">75% Ελληνικά / 25% Ξένα</option>
-              <option value="100% Ελληνικά">100% Ελληνικά</option>
-              <option value="25% Ελληνικά / 75% Ξένα">25% Ελληνικά / 75% Ξένα</option>
-              <option value="100% Ξένα">100% Ξένα</option>
-            </select>
-          </div>
-          <div>
-            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Καμπύλη Ενέργειας</div>
-            <select id="ap-energy-arc" style="width:100%;">
-              <option value="Warm-up → Κορύφωση → Χαλάρωση">📈 Warm-up → Κορύφωση → Χαλάρωση</option>
-              <option value="Σταθερό Chill / Lounge">☕ Σταθερό Chill / Lounge</option>
-              <option value="Σταθερά Χορευτικό / Upbeat">⚡ Σταθερά Χορευτικό / Upbeat</option>
-              <option value="Κλιμάκωση μέχρι το τέλος">🔥 Κλιμάκωση μέχρι το τέλος</option>
-            </select>
+
+          <div class="drive-actions-grid">
+            <button class="btn-save-active" id="btn-start-party-autopilot" onclick="startPartyAutopilot(true)">🚀 Έναρξη Πάρτι (Live)</button>
+            <button type="button" id="btn-start-party-emulation" onclick="runPartyEmulationInModal(1)" style="background:#1e1b4b; border-color:#818cf8; color:#e0e7ff;">🧪 Ξεκίνα Emulation</button>
+            <button onclick="closePartyAutopilotModal()">Κλείσιμο</button>
           </div>
         </div>
 
-        <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:4px;">Είδη Μουσικής (επίλεξε όσα ταιριάζουν):</div>
-        <div id="ap-genres-box" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
-        <input type="text" id="ap-extra-rules" placeholder="Έξτρα οδηγίες / Απαγορεύσεις (π.χ. όχι βαριά λαϊκά, ναι 90s-00s)" style="width:100%; font-size:0.84em;" />
-      </div>
+        <!-- RIGHT COLUMN: PARTY EMULATOR STUDIO -->
+        <div class="modal-section" style="margin-bottom:0; display:flex; flex-direction:column; gap:8px; min-width:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <div class="modal-section-title" style="margin-bottom:0;">3. 🧪 Party Emulator (Κυματομορφή & Σειρά)</div>
+            <span id="ap-emu-summary-badge" style="font-size:0.76em; color:#c4b5fd; font-weight:700;">0 τραγούδια • 00:00</span>
+          </div>
 
-      <div class="modal-section">
-        <div class="modal-section-title">2. Αγαπημένα Κομμάτια & Πηγές (Προαιρετικό)</div>
-        <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
-          <select id="ap-shdj-list-select" style="flex:1 1 180px; min-width:0;"></select>
-          <button type="button" onclick="loadPartySeedFromSHandDj()" style="white-space:nowrap;">📁 Φόρτωση SHandDJ</button>
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:6px;">
-          <input type="text" id="ap-yt-url" placeholder="YouTube Playlist URL..." style="flex:1; min-width:0; font-size:0.84em;" />
-          <button type="button" onclick="loadPartySeedFromYouTube()" style="white-space:nowrap;">▶️ YouTube</button>
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:6px;">
-          <input type="text" id="ap-lfm-user" placeholder="Last.fm Username (δημόσιο προφίλ)..." style="flex:1; min-width:0; font-size:0.84em;" />
-          <button type="button" onclick="loadPartySeedFromLastFm()" style="white-space:nowrap;">🎧 Last.fm</button>
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:6px;">
-          <input type="text" id="ap-spotify-url" placeholder="Spotify Playlist URL..." style="flex:1; min-width:0; font-size:0.84em;" />
-          <button type="button" onclick="loadPartySeedFromSpotify()" style="white-space:nowrap;">🟢 Spotify</button>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
-          <button type="button" onclick="document.getElementById('ap-file-input').click()" style="font-size:0.82em;">📄 Import (.txt, .csv, .xlsx, .docx)</button>
-          <span id="ap-seed-count-badge" style="font-size:0.78em; color:var(--accent-drive);">0 κομμάτια-δείγματα</span>
-          <input type="file" id="ap-file-input" accept=".txt,.csv,.xlsx,.xls,.docx" style="display:none;" onchange="importPartySeedFromFile(this.files[0]); this.value='';" />
-        </div>
-        <textarea id="ap-seed-textarea" rows="4" oninput="updatePartySeedCountBadge()" placeholder="Χειροκίνητη λίστα ή copy-paste από Excel/Word (1 τραγούδι ανά γραμμή, π.χ. Τίτλος - Καλλιτέχνης)..." style="width:100%; font-size:0.82em; padding:8px; background:#09090b; color:#f4f4f5; border:1px solid #3f3f46; border-radius:8px; resize:vertical;"></textarea>
-      </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+            <button type="button" onclick="generateEmuStudioWaves(1)" style="min-height:30px; padding:4px 8px; font-size:0.78em; border-color:#818cf8;">🌊 +6 Τραγούδια</button>
+            <button type="button" onclick="generateEmuStudioWaves(3)" style="min-height:30px; padding:4px 8px; font-size:0.78em; border-color:#a78bfa;">⚡ +18 (Γρήγορο Πάρτι)</button>
+            <button type="button" onclick="clearEmuStudioTracks()" style="min-height:30px; padding:4px 8px; font-size:0.78em;">🗑️ Άδειασμα</button>
+            <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.74em; color:#d4d4d8; background:#18181b; border:1px solid #3f3f46; border-radius:6px; padding:4px 7px; cursor:pointer;" title="0 YouTube units: παράγει προτάσεις AI χωρίς κλήση YouTube API">
+              <input type="checkbox" id="chk-ap-emu-dryrun" checked onchange="togglePartyEmulationDryRun(this.checked)" />
+              <span>Dry-Run (0 units)</span>
+            </label>
+          </div>
 
-      <div class="drive-actions-grid">
-        <button class="btn-save-active" id="btn-start-party-autopilot" onclick="startPartyAutopilot(true)">🚀 Έναρξη Πάρτι (AI Autopilot)</button>
-        <button type="button" id="btn-start-party-emulation" onclick="startPartyEmulation()" style="background:#1e1b4b; border-color:#818cf8; color:#e0e7ff;">🧪 Emulation Πάρτυ</button>
-        <button onclick="closePartyAutopilotModal()">Άκυρο</button>
+          <div class="party-waveform-wrap">
+            <canvas id="ap-emu-waveform-canvas" height="74" style="width:100%; height:74px; display:block; cursor:pointer; touch-action:none;" title="Κλικ σε κάθε γραμμούλα για να δεις ποιο τραγούδι είναι"></canvas>
+            <div class="party-waveform-meta">
+              <span>🟢 Warm-up</span>
+              <span id="ap-emu-wave-hint" style="color:#d4d4d8;">Κάθε γραμμούλα = 1 τραγούδι (κλικ για επιλογή)</span>
+              <span>🟣 Χαλάρωση</span>
+            </div>
+          </div>
+
+          <div class="ap-emu-selected-card" id="ap-emu-selected-card">
+            <div style="font-size:0.8em; color:var(--text-muted);">Πάτα <strong>🧪 Ξεκίνα Emulation</strong> ή <strong>🌊 +6 Τραγούδια</strong> για να δεις τα τραγούδια στην κυματομορφή.</div>
+          </div>
+
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="ap-emu-live-prompt" placeholder="Live οδηγία από το επιλεγμένο σημείο (π.χ. βάλε 2 ζεϊμπέκικα, ανέβασε 90s dance)..." onkeydown="if(event.key==='Enter') applyPartyEmuLivePrompt()" style="flex:1; min-width:0; font-size:0.8em; padding:6px 8px;" />
+            <button type="button" class="btn-save-active" onclick="applyPartyEmuLivePrompt()" style="min-height:32px; padding:4px 10px; font-size:0.78em; white-space:nowrap;">⚡ Εντολή</button>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.76em; color:var(--text-muted); font-weight:600;">Σειρά Αναπαραγωγής (κλικ σε τραγούδι = επιλογή στην κυματομορφή):</span>
+            <button type="button" class="btn-save-active" onclick="applyEmuStudioToMainQueue(true)" style="min-height:28px; padding:3px 9px; font-size:0.76em;">📥 Στείλε στη Λίστα & Παίξε</button>
+          </div>
+          <div class="ap-emu-setlist" id="ap-emu-setlist"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -3011,7 +3123,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.43)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.44)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3447,7 +3559,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.43</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.44</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3750,7 +3862,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.43';
+    const APP_VERSION = 'v3.01.44';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -10755,15 +10867,17 @@
     let partyAutopilotState = (() => {
       try {
         const raw = localStorage.getItem('shdj_party_autopilot');
-        if (raw) return { emulationMode: false, dryRun: false, simElapsedMs: 0, waveMarkers: [], ...JSON.parse(raw) };
+        if (raw) return { emulationMode: false, dryRun: true, simElapsedMs: 0, waveMarkers: [], emuTracks: [], emuSelectedIndex: 0, ...JSON.parse(raw) };
       } catch (_) {}
       return {
         active: false,
         startedAt: 0,
         emulationMode: false,
-        dryRun: false,
+        dryRun: true,
         simElapsedMs: 0,
         waveMarkers: [],
+        emuTracks: [],
+        emuSelectedIndex: 0,
         eventType: 'Σπιτικό Πάρτι',
         durationHours: 4,
         langMix: '50% Ελληνικά / 50% Ξένα',
@@ -10859,6 +10973,8 @@
       renderPartyAutopilotGenresUI();
       updatePartySeedCountBadge();
       document.getElementById('party-autopilot-modal').classList.add('open');
+      refreshPartyEmuStudioUI();
+      requestAnimationFrame(() => drawPartyEmuStudioWaveform());
     }
 
     function closePartyAutopilotModal() {
@@ -11233,10 +11349,402 @@
 
     function togglePartyEmulationDryRun(enabled) {
       partyAutopilotState.dryRun = Boolean(enabled);
+      const modalChk = document.getElementById('chk-ap-emu-dryrun');
+      if (modalChk) modalChk.checked = partyAutopilotState.dryRun;
       savePartyAutopilotState();
       showToast(partyAutopilotState.dryRun
         ? '🧪 Dry-Run ON: 0 YouTube units (μόνο προτάσεις AI)'
         : '🔊 Dry-Run OFF: κανονική αναζήτηση YouTube');
+    }
+
+    function getPhaseMetaForPct(pct) {
+      if (pct >= 0.75) return { phase: 'After / Χαλάρωση', shortPhase: 'Χαλάρωση', color: '#a78bfa', bg: 'rgba(139, 92, 246, 0.18)' };
+      if (pct >= 0.30) return { phase: 'Κορύφωση / Χορός', shortPhase: 'Κορύφωση', color: '#f472b6', bg: 'rgba(236, 72, 153, 0.18)' };
+      if (pct >= 0.15) return { phase: 'Ανέβασμα ρυθμού', shortPhase: 'Ανέβασμα', color: '#fbbf24', bg: 'rgba(245, 158, 11, 0.18)' };
+      return { phase: 'Warm-up (Αρχή)', shortPhase: 'Warm-up', color: '#34d399', bg: 'rgba(16, 185, 129, 0.18)' };
+    }
+
+    function formatEmuTimeFromIndex(idx) {
+      const totalMins = Math.round(idx * 3.8);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function syncPartyConfigFromModalInputs() {
+      const ta = document.getElementById('ap-seed-textarea');
+      const seedLines = (ta?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      partyAutopilotState.eventType = document.getElementById('ap-event-type')?.value || partyAutopilotState.eventType || 'Σπιτικό Πάρτι';
+      partyAutopilotState.durationHours = parseInt(document.getElementById('ap-duration')?.value || partyAutopilotState.durationHours || '4', 10);
+      partyAutopilotState.langMix = document.getElementById('ap-lang-mix')?.value || partyAutopilotState.langMix || '50% Ελληνικά / 50% Ξένα';
+      partyAutopilotState.energyArc = document.getElementById('ap-energy-arc')?.value || partyAutopilotState.energyArc || 'Warm-up → Κορύφωση → Χαλάρωση';
+      partyAutopilotState.extraRules = (document.getElementById('ap-extra-rules')?.value || '').trim();
+      partyAutopilotState.seedTracks = seedLines.slice(0, 200);
+      const dryChk = document.getElementById('chk-ap-emu-dryrun');
+      if (dryChk) partyAutopilotState.dryRun = Boolean(dryChk.checked);
+    }
+
+    function drawPartyEmuStudioWaveform() {
+      const canvas = document.getElementById('ap-emu-waveform-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(240, Math.round(rect.width || 420));
+      const cssH = 74;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+        canvas.width = cssW * dpr;
+        canvas.height = cssH * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+      if (tracks.length === 0) {
+        // Empty state guide curve
+        const bars = 48;
+        const gap = 2;
+        const barW = Math.max(2, (cssW - gap * (bars - 1)) / bars);
+        for (let i = 0; i < bars; i++) {
+          const xNorm = i / (bars - 1);
+          const amp = Math.max(0.18, Math.min(0.9, getPartyEnergyCurveValue(xNorm)));
+          const barH = Math.round(amp * (cssH - 18));
+          ctx.fillStyle = '#27272a';
+          ctx.fillRect(i * (barW + gap), cssH - 6 - barH, barW, barH);
+        }
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Πάτα «🧪 Ξεκίνα Emulation» για να εμφανιστούν τα τραγούδια', cssW / 2, cssH / 2);
+        return;
+      }
+
+      const selIdx = Math.max(0, Math.min(tracks.length - 1, partyAutopilotState.emuSelectedIndex || 0));
+      const durMins = Math.max(30, (partyAutopilotState.durationHours || 4) * 60);
+      const barCount = tracks.length;
+      const gap = barCount > 45 ? 1.5 : 3;
+      const barW = Math.max(3, (cssW - gap * (barCount - 1)) / barCount);
+
+      for (let i = 0; i < barCount; i++) {
+        const tr = tracks[i];
+        const pct = Math.min(1, (i * 3.8) / durMins);
+        const meta = getPhaseMetaForPct(pct);
+        const energy = getPartyEnergyCurveValue(pct) + Math.sin(i * 1.9) * 0.08;
+        const amp = Math.max(0.2, Math.min(0.95, energy));
+        const barH = Math.round(amp * (cssH - 16));
+        const x = i * (barW + gap);
+        const y = cssH - 4 - barH;
+
+        ctx.fillStyle = meta.color;
+        ctx.globalAlpha = i === selIdx ? 1.0 : (i < selIdx ? 0.85 : 0.48);
+        ctx.fillRect(x, y, barW, barH);
+        ctx.globalAlpha = 1.0;
+
+        if (i === selIdx) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(x - 0.5, y - 0.5, barW + 1, barH + 1);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(x + barW / 2, 5, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function initPartyEmuWaveformInteraction() {
+      const canvas = document.getElementById('ap-emu-waveform-canvas');
+      if (!canvas || canvas.dataset.bound === '1') return;
+      canvas.dataset.bound = '1';
+      let dragging = false;
+
+      const pickAtClientX = clientX => {
+        const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+        if (tracks.length === 0) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width) return;
+        const pct = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
+        const idx = Math.min(tracks.length - 1, Math.floor(pct * tracks.length));
+        selectPartyEmuTrack(idx, true);
+      };
+
+      canvas.addEventListener('pointerdown', e => {
+        dragging = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        pickAtClientX(e.clientX);
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        pickAtClientX(e.clientX);
+      });
+      const stopDrag = () => { dragging = false; };
+      canvas.addEventListener('pointerup', stopDrag);
+      canvas.addEventListener('pointercancel', stopDrag);
+    }
+
+    function selectPartyEmuTrack(idx, scrollSetlist = false) {
+      const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+      if (tracks.length === 0) return;
+      const safeIdx = Math.max(0, Math.min(tracks.length - 1, idx));
+      partyAutopilotState.emuSelectedIndex = safeIdx;
+      refreshPartyEmuStudioUI(scrollSetlist);
+    }
+
+    function refreshPartyEmuStudioUI(scrollSetlist = false) {
+      const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+      const durHours = parseInt(document.getElementById('ap-duration')?.value || partyAutopilotState.durationHours || '4', 10);
+      const durMins = Math.max(30, durHours * 60);
+      const selIdx = tracks.length ? Math.max(0, Math.min(tracks.length - 1, partyAutopilotState.emuSelectedIndex || 0)) : 0;
+
+      const dryChk = document.getElementById('chk-ap-emu-dryrun');
+      if (dryChk) dryChk.checked = Boolean(partyAutopilotState.dryRun);
+
+      const badge = document.getElementById('ap-emu-summary-badge');
+      if (badge) {
+        const totalTime = tracks.length ? formatEmuTimeFromIndex(tracks.length) : '00:00';
+        badge.textContent = `${tracks.length} τραγούδια • ~${totalTime} / ${durHours}ω`;
+      }
+
+      const card = document.getElementById('ap-emu-selected-card');
+      if (card) {
+        if (tracks.length === 0) {
+          card.innerHTML = `<div style="font-size:0.8em; color:var(--text-muted);">Πάτα <strong>🧪 Ξεκίνα Emulation</strong> ή <strong>🌊 +6 Τραγούδια</strong> για να δεις τα τραγούδια στην κυματομορφή.</div>`;
+        } else {
+          const tr = tracks[selIdx];
+          const pct = Math.min(1, (selIdx * 3.8) / durMins);
+          const meta = getPhaseMetaForPct(pct);
+          const cleanTitle = (tr.title || '').replace(/^🧪\s*/, '');
+          card.innerHTML = `
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:0.74em; color:${meta.color}; font-weight:700; margin-bottom:2px;">
+                #${selIdx + 1} από ${tracks.length} • ⏱️ ${formatEmuTimeFromIndex(selIdx)} • ${meta.phase}
+              </div>
+              <div style="font-size:0.9em; font-weight:700; color:#f4f4f5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${cleanTitle.replace(/"/g, '&quot;')}">${cleanTitle}</div>
+            </div>
+            <button type="button" onclick="playEmuStudioTrack(${selIdx})" style="min-height:30px; padding:4px 10px; font-size:0.78em; background:#065f46; border-color:#10b981; color:#ecfdf5; white-space:nowrap;">▶ Άκουσέ το</button>
+          `;
+        }
+      }
+
+      const listEl = document.getElementById('ap-emu-setlist');
+      if (listEl) {
+        if (tracks.length === 0) {
+          listEl.innerHTML = `<div style="padding:14px; text-align:center; font-size:0.8em; color:var(--text-muted);">Δεν υπάρχουν ακόμα τραγούδια στον Emulator.</div>`;
+        } else {
+          listEl.innerHTML = tracks.map((tr, i) => {
+            const pct = Math.min(1, (i * 3.8) / durMins);
+            const meta = getPhaseMetaForPct(pct);
+            const cleanTitle = (tr.title || '').replace(/^🧪\s*/, '');
+            const isSel = i === selIdx;
+            return `
+              <div class="ap-emu-track-row ${isSel ? 'selected' : ''}" data-emu-idx="${i}" onclick="selectPartyEmuTrack(${i}, false)">
+                <span style="color:#a1a1aa; font-weight:700; min-width:24px;">#${i + 1}</span>
+                <span style="color:#71717a; font-family:monospace; font-size:0.9em;">${formatEmuTimeFromIndex(i)}</span>
+                <span class="ap-emu-phase-pill" style="color:${meta.color}; background:${meta.bg};">${meta.shortPhase}</span>
+                <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#f4f4f5;" title="${cleanTitle.replace(/"/g, '&quot;')}">${cleanTitle}</span>
+                <button type="button" onclick="event.stopPropagation(); playEmuStudioTrack(${i})" style="min-height:24px; padding:2px 6px; font-size:0.78em;" title="Φόρτωση & αναπαραγωγή στο Deck A">▶</button>
+                <button type="button" onclick="event.stopPropagation(); removeEmuStudioTrack(${i})" style="min-height:24px; padding:2px 6px; font-size:0.78em;" title="Αφαίρεση">✕</button>
+              </div>
+            `;
+          }).join('');
+          if (scrollSetlist) {
+            const row = listEl.querySelector(`.ap-emu-track-row[data-emu-idx="${selIdx}"]`);
+            if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        }
+      }
+
+      initPartyEmuWaveformInteraction();
+      requestAnimationFrame(drawPartyEmuStudioWaveform);
+    }
+
+    async function runPartyEmulationInModal(waves = 1) {
+      if (!aiFeatureMasterEnabled || !hasAnyValidAiKey()) {
+        showToast('⚠️ Χρειάζεται Gemini ή ChatGPT API Key στα Settings');
+        return;
+      }
+      syncPartyConfigFromModalInputs();
+      partyAutopilotState.emuTracks = [];
+      partyAutopilotState.emuSelectedIndex = 0;
+      partyAutopilotState.liveDirective = '';
+      partyAutopilotState.dnaSummary = '';
+
+      if (partyAutopilotState.seedTracks.length > 0) {
+        try {
+          showToast('🧠 Ανάλυση μουσικού DNA πάρτι...');
+          const sample = partyAutopilotState.seedTracks.slice(0, 45).join('\n');
+          const dnaPrompt = `Summarize the musical taste of these ${partyAutopilotState.seedTracks.length} favorite tracks in 3 concise bullet points (genres, eras, artists/vibe, Greek vs foreign balance) for an AI DJ. Return plain JSON {"summary":"..."}.\nTracks:\n${sample}`;
+          const rawDna = await callPartyAiJson(dnaPrompt, 25000);
+          const m = rawDna.match(/\{[\s\S]*\}/);
+          if (m) {
+            const p = JSON.parse(m[0]);
+            if (p?.summary) partyAutopilotState.dnaSummary = String(p.summary).slice(0, 450);
+          }
+        } catch (_) {}
+      }
+      savePartyAutopilotState();
+      await generateEmuStudioWaves(waves);
+    }
+
+    async function generateEmuStudioWaves(waveCount = 1) {
+      if (partyWaveInProgress) return 0;
+      if (!aiFeatureMasterEnabled || !hasAnyValidAiKey()) {
+        showToast('⚠️ Χρειάζεται Gemini ή ChatGPT API Key στα Settings');
+        return 0;
+      }
+      syncPartyConfigFromModalInputs();
+      const isDryRun = Boolean(partyAutopilotState.dryRun);
+      if (!isDryRun && !ensureYouTubeApiKey(true)) return 0;
+
+      partyWaveInProgress = true;
+      let totalAdded = 0;
+      try {
+        const durMins = Math.max(30, (partyAutopilotState.durationHours || 4) * 60);
+        for (let w = 0; w < waveCount; w++) {
+          const existing = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+          const pct = Math.min(1, (existing.length * 3.8) / durMins);
+          const hrStr = `${((existing.length * 3.8) / 60).toFixed(1)}/${partyAutopilotState.durationHours || 4}ω`;
+          const { phase } = getPhaseMetaForPct(pct);
+          const recentTitles = existing.slice(-14).map(t => (t.title || '').replace(/^🧪\s*/, ''));
+          const seedSample = (partyAutopilotState.seedTracks || []).slice(0, 15);
+          showToast(`🧪 Emulation Κύμα ${w + 1}/${waveCount} (${phase}${isDryRun ? ' • 0 units' : ''})...`);
+
+          const prompt = [
+            `You are an expert live Party DJ programming the next 6 real, popular songs.`,
+            `Event: ${partyAutopilotState.eventType} | Elapsed: ${hrStr} | Current Phase: ${phase}`,
+            `Language Mix: ${partyAutopilotState.langMix} | Energy Arc: ${partyAutopilotState.energyArc}`,
+            `Selected Genres: ${(partyAutopilotState.genres || []).join(', ') || 'Mixed Party'}`,
+            partyAutopilotState.extraRules ? `Extra Rules: ${partyAutopilotState.extraRules}` : '',
+            partyAutopilotState.dnaSummary ? `Customer Taste DNA: ${partyAutopilotState.dnaSummary}` : '',
+            seedSample.length ? `Favorite Seed Examples: ${seedSample.join(' | ')}` : '',
+            partyAutopilotState.liveDirective ? `URGENT LIVE HOST INSTRUCTION (Follow strictly now!): ${partyAutopilotState.liveDirective}` : '',
+            `Avoid repeating these recent tracks or their artists for at least 5 tracks: ${recentTitles.join(' | ')}`,
+            `Return ONLY a raw JSON array of 6 search queries in "Song Title - Artist" format.`
+          ].filter(Boolean).join('\n');
+
+          const raw = await callPartyAiJson(prompt, 45000);
+          const m = raw.match(/\[[\s\S]*\]/);
+          const queries = m ? JSON.parse(m[0]) : [];
+          if (!Array.isArray(queries) || queries.length === 0) break;
+
+          const newBatch = [];
+          for (const q of queries.slice(0, 8)) {
+            if (newBatch.length >= 6) break;
+            const qStr = String(q || '').trim();
+            if (!qStr) continue;
+            if (isDryRun) {
+              const dup = existing.some(et => normalizeComparisonStr((et.title || '').replace(/^🧪\s*/, '')) === normalizeComparisonStr(qStr))
+                || newBatch.some(nt => isSameArtist(nt.title, qStr, ''));
+              if (!dup) {
+                newBatch.push({
+                  source: 'dryrun',
+                  uri: 'dryrun_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                  title: `🧪 ${qStr}`,
+                  cueIn: 0,
+                  cueOut: 0,
+                  embedStatus: 'ok',
+                  played: false,
+                  partyAutopilotWave: true
+                });
+              }
+            } else {
+              try {
+                const pool = await searchAndEnrichYouTubePool(qStr, null, 5);
+                const pick = pool.find(t =>
+                  !existing.some(et => et.uri === t.uri)
+                  && !newBatch.some(nt => nt.uri === t.uri || isSameArtist(nt.title, t.title, t.channel))
+                ) || pool[0];
+                if (pick) {
+                  const tr = buildTrackFromSearchResult(pick);
+                  tr.partyAutopilotWave = true;
+                  newBatch.push(tr);
+                }
+              } catch (_) {}
+            }
+          }
+
+          if (newBatch.length > 0) {
+            partyAutopilotState.emuTracks = [...existing, ...newBatch];
+            partyAutopilotState.emuSelectedIndex = Math.max(0, partyAutopilotState.emuTracks.length - newBatch.length);
+            totalAdded += newBatch.length;
+            savePartyAutopilotState();
+            refreshPartyEmuStudioUI(true);
+          }
+        }
+        if (totalAdded > 0) showToast(`✅ Προστέθηκαν ${totalAdded} τραγούδια στον Party Emulator`);
+      } catch (err) {
+        logAppError('PartyEmulator', err?.message || String(err));
+        showToast(`❌ Emulator: ${(err?.message || 'Σφάλμα').slice(0, 70)}`);
+      } finally {
+        partyWaveInProgress = false;
+      }
+      return totalAdded;
+    }
+
+    async function applyPartyEmuLivePrompt() {
+      const inp = document.getElementById('ap-emu-live-prompt');
+      const dir = (inp?.value || '').trim();
+      if (!dir) { showToast('Γράψε μια οδηγία (π.χ. βάλε ζεϊμπέκικα)'); return; }
+      partyAutopilotState.liveDirective = dir;
+      if (inp) inp.value = '';
+      const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+      if (tracks.length > 0) {
+        const cutIdx = Math.max(0, Math.min(tracks.length - 1, partyAutopilotState.emuSelectedIndex || tracks.length - 1));
+        partyAutopilotState.emuTracks = tracks.slice(0, cutIdx + 1);
+        savePartyAutopilotState();
+        refreshPartyEmuStudioUI(false);
+      }
+      await generateEmuStudioWaves(1);
+    }
+
+    function clearEmuStudioTracks() {
+      partyAutopilotState.emuTracks = [];
+      partyAutopilotState.emuSelectedIndex = 0;
+      partyAutopilotState.liveDirective = '';
+      savePartyAutopilotState();
+      refreshPartyEmuStudioUI(false);
+    }
+
+    function removeEmuStudioTrack(idx) {
+      const tracks = Array.isArray(partyAutopilotState.emuTracks) ? [...partyAutopilotState.emuTracks] : [];
+      if (idx < 0 || idx >= tracks.length) return;
+      tracks.splice(idx, 1);
+      partyAutopilotState.emuTracks = tracks;
+      partyAutopilotState.emuSelectedIndex = Math.max(0, Math.min(tracks.length - 1, partyAutopilotState.emuSelectedIndex || 0));
+      savePartyAutopilotState();
+      refreshPartyEmuStudioUI(false);
+    }
+
+    async function playEmuStudioTrack(idx) {
+      const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+      const tr = tracks[idx];
+      if (!tr) return;
+      selectPartyEmuTrack(idx, false);
+      await loadTrackToDeck('A', tr, true);
+      savePartyAutopilotState();
+      refreshPartyEmuStudioUI(false);
+    }
+
+    async function applyEmuStudioToMainQueue(startPlayback = true) {
+      const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+      if (tracks.length === 0) {
+        showToast('⚠️ Ο Emulator είναι άδειος — πάτα «🧪 Ξεκίνα Emulation» πρώτα');
+        return;
+      }
+      if (viewingHistory) toggleHistoryView(false);
+      queue.push(...tracks.map(t => ({ ...t, played: false, partyAutopilotWave: true })));
+      partyAutopilotState.active = true;
+      partyAutopilotState.emulationMode = false;
+      partyAutopilotState.startedAt = Date.now();
+      saveQueueAndSyncPlaylist(false);
+      renderQueue();
+      savePartyAutopilotState();
+      closePartyAutopilotModal();
+      showToast(`📥 Στάλθηκαν ${tracks.length} κομμάτια στη λίστα αναπαραγωγής!`);
+      if (startPlayback) {
+        if (!autoDJ) await toggleAutoDJ();
+        else if (!decks.A.playing && !decks.B.playing) loadNextUnplayedToDeck('A', true);
+      }
     }
 
     async function startPartyEmulation() {
@@ -14054,12 +14562,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.43';
+    const CURRENT_RELEASE_TAG = 'v3.01.44';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.43',
+        version: 'v3.01.44',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🧪 Party Emulator Studio μέσα στο Party AI: ευρεία διάταξη 2 στηλών σε PC, κυματομορφή τραγουδιών (κάθε γραμμούλα = 1 τραγούδι με κλικ για επιλογή & κάρτα προεπισκόπησης), ορατή σειρά αναπαραγωγής, Dry-Run (0 YouTube units), Live οδηγίες από επιλεγμένο σημείο & αποστολή στη λίστα.'
+        ]
+      },
+      {
+        version: 'v3.01.43',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🧪 Party Emulation & Κυματομορφή Ενέργειας: προσομοίωση πάρτι με διαδραστική κυματομορφή (κλικ/σύρσιμο στον χρόνο του πάρτι), κουμπιά γρήγορης προώθησης (+20λ, Επόμενη Φάση, Επόμενο Κομμάτι, Κύμα Εδώ, Auto-Run) & Dry-Run (0 YouTube units) με on-demand φόρτωση YouTube αν πατήσεις Play σε κομμάτι.'
         ]
