@@ -2587,6 +2587,44 @@
     .party-live-bar.active {
       display: flex;
     }
+    .party-waveform-wrap {
+      position: relative;
+      background: #09090b;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 4px 6px;
+      overflow: hidden;
+    }
+    #party-waveform-canvas {
+      width: 100%;
+      height: 54px;
+      display: block;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+    .party-waveform-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72em;
+      color: #a1a1aa;
+      margin-top: 2px;
+      gap: 6px;
+    }
+    .party-emu-controls {
+      display: none;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .party-emu-controls.active {
+      display: flex;
+    }
+    .party-emu-controls button.emu-running {
+      background: #065f46;
+      border-color: #10b981;
+      color: #ecfdf5;
+    }
 
   </style>
 </head>
@@ -2783,6 +2821,7 @@
 
       <div class="drive-actions-grid">
         <button class="btn-save-active" id="btn-start-party-autopilot" onclick="startPartyAutopilot(true)">🚀 Έναρξη Πάρτι (AI Autopilot)</button>
+        <button type="button" id="btn-start-party-emulation" onclick="startPartyEmulation()" style="background:#1e1b4b; border-color:#818cf8; color:#e0e7ff;">🧪 Emulation Πάρτυ</button>
         <button onclick="closePartyAutopilotModal()">Άκυρο</button>
       </div>
     </div>
@@ -2972,7 +3011,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.42)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.43)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3408,7 +3447,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.42</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.43</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3605,11 +3644,31 @@
       <div id="party-live-bar" class="party-live-bar">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
           <span id="party-live-status" style="font-size:0.8em; font-weight:700; color:#ddd6fe;">🎭 Party AI: Ενεργό</span>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btn-toggle-party-emu" onclick="togglePartyEmulationMode()" style="min-height:28px; padding:3px 8px; font-size:0.75em;" title="Προσομοίωση & γρήγορη προώθηση πάρτι">🧪 Emulation</button>
             <button type="button" onclick="generateNextPartyAutopilotWave(6, false)" style="min-height:28px; padding:3px 8px; font-size:0.75em;">🌊 +6 Κομμάτια</button>
             <button type="button" onclick="openPartyAutopilotModal()" style="min-height:28px; padding:3px 8px; font-size:0.75em;">⚙️ Πλάνο</button>
             <button type="button" class="btn-del" onclick="stopPartyAutopilot()" style="min-height:28px; padding:3px 8px; font-size:0.75em;">🛑 Τέλος</button>
           </div>
+        </div>
+        <div class="party-waveform-wrap" id="party-waveform-wrap">
+          <canvas id="party-waveform-canvas" height="54" title="Κλικ ή σύρσιμο στην κυματομορφή για γρήγορη μετακίνηση στο χρόνο του πάρτι"></canvas>
+          <div class="party-waveform-meta">
+            <span>🟢 Warm-up</span>
+            <span id="party-waveform-cursor-label" style="color:#e9d5ff; font-weight:600;">0.0 / 4.0ω</span>
+            <span>🟣 Χαλάρωση</span>
+          </div>
+        </div>
+        <div class="party-emu-controls" id="party-emu-controls">
+          <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.75em; color:#d4d4d8; background:#18181b; border:1px solid #3f3f46; border-radius:6px; padding:3px 7px; cursor:pointer;" title="Εμφανίζει τις προτάσεις του AI χωρίς κλήση YouTube API (0 units)">
+            <input type="checkbox" id="chk-party-emu-dryrun" onchange="togglePartyEmulationDryRun(this.checked)" />
+            <span>🧪 Dry-Run (0 units)</span>
+          </label>
+          <button type="button" onclick="advancePartyEmulationMinutes(20)" title="Προώθηση κατά 20 λεπτά">⏩ +20λ</button>
+          <button type="button" onclick="advancePartyEmulationToNextPhase()" title="Μετάβαση στην επόμενη φάση & παραγωγή κύματος">⏭️ Επόμενη Φάση</button>
+          <button type="button" onclick="emulateNextPartyTrack()" title="Προσομοίωση τέλους κομματιού (φορτώνει επόμενο & ελέγχει Wave Engine)">⏭️ Επόμενο Κομμάτι</button>
+          <button type="button" onclick="generateNextPartyAutopilotWave(6, true)" style="border-color:#a78bfa; color:#ddd6fe;" title="Παραγωγή νέου κύματος 6 κομματιών για το τρέχον σημείο της κυματομορφής">🌊 Κύμα Εδώ</button>
+          <button type="button" id="btn-party-emu-autorun" onclick="togglePartyEmulationAutoRun()" title="Αυτόματη γρήγορη προώθηση (10λ / 2.5δ)">⚡ Auto-Run</button>
         </div>
         <div style="display:flex; gap:6px;">
           <input type="text" id="party-live-prompt-input" placeholder="Ζωντανή οδηγία (π.χ. ανέβασε 90s dance, πιο χαλαρά, βάλε νησιώτικα)..." onkeydown="if(event.key==='Enter') applyPartyLivePrompt()" style="flex:1; min-width:0; font-size:0.82em; padding:6px 8px;" />
@@ -3691,7 +3750,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.42';
+    const APP_VERSION = 'v3.01.43';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -9555,6 +9614,25 @@
 
     // --- DECK LOADING & TRANSPORT ---
     async function loadTrackToDeck(id, track, autoPlay = false) {
+      if (track && track.source === 'dryrun') {
+        const cleanTitle = (track.title || '').replace(/^🧪\s*/, '').trim();
+        if (!ensureYouTubeApiKey(true)) {
+          showToast(`🧪 Dry-Run: «${cleanTitle}» (χρειάζεται YouTube key για αναπαραγωγή)`);
+          return;
+        }
+        showToast(`🔎 Φόρτωση από YouTube: ${cleanTitle}...`);
+        const ytMatch = await findFirstPlayableYouTubeTrackForQuery(cleanTitle, null);
+        if (!ytMatch) {
+          showToast(`⚠️ Δεν βρέθηκε playable YouTube έκδοση για «${cleanTitle}»`);
+          return;
+        }
+        track.source = 'youtube';
+        track.uri = ytMatch.uri;
+        track.title = ytMatch.title;
+        track.embedStatus = 'ok';
+        saveQueueAndSyncPlaylist(false);
+        renderQueue();
+      }
       const d = decks[id];
       stopDeck(id);
       d.track = track;
@@ -10677,11 +10755,15 @@
     let partyAutopilotState = (() => {
       try {
         const raw = localStorage.getItem('shdj_party_autopilot');
-        if (raw) return JSON.parse(raw);
+        if (raw) return { emulationMode: false, dryRun: false, simElapsedMs: 0, waveMarkers: [], ...JSON.parse(raw) };
       } catch (_) {}
       return {
         active: false,
         startedAt: 0,
+        emulationMode: false,
+        dryRun: false,
+        simElapsedMs: 0,
+        waveMarkers: [],
         eventType: 'Σπιτικό Πάρτι',
         durationHours: 4,
         langMix: '50% Ελληνικά / 50% Ξένα',
@@ -10695,6 +10777,8 @@
       };
     })();
     let partyWaveInProgress = false;
+    let partyEmuAutoRunTimer = null;
+    let partyEmuLastAutoPhase = '';
 
     function savePartyAutopilotState() {
       try {
@@ -10973,44 +11057,315 @@
 
     function getPartyPhaseDescription() {
       const durMs = Math.max(1, (partyAutopilotState.durationHours || 4) * 3600000);
-      const elapsedMs = partyAutopilotState.startedAt ? Math.max(0, Date.now() - partyAutopilotState.startedAt) : 0;
+      const rawElapsed = partyAutopilotState.emulationMode
+        ? (partyAutopilotState.simElapsedMs || 0)
+        : (partyAutopilotState.startedAt ? Math.max(0, Date.now() - partyAutopilotState.startedAt) : 0);
+      const elapsedMs = Math.max(0, Math.min(durMs, rawElapsed));
       const pct = Math.min(1, elapsedMs / durMs);
       const hrStr = `${(elapsedMs / 3600000).toFixed(1)}/${partyAutopilotState.durationHours || 4}ω`;
       let phase = 'Warm-up (Αρχή)';
       if (pct >= 0.75) phase = 'After / Χαλάρωση';
       else if (pct >= 0.3) phase = 'Κορύφωση / Χορός';
       else if (pct >= 0.15) phase = 'Ανέβασμα ρυθμού';
-      return { pct, hrStr, phase };
+      return { pct, hrStr, phase, elapsedMs, durMs };
+    }
+
+    function getPartyEnergyCurveValue(x) {
+      const arc = partyAutopilotState.energyArc || '';
+      if (arc.includes('Σταθερά')) return 0.25 + 0.68 * x;
+      if (arc.includes('Peak')) return 0.76 + 0.16 * Math.sin(x * Math.PI * 3);
+      if (arc.includes('Chill')) return 0.28 + 0.22 * Math.sin(x * Math.PI);
+      // Warm-up -> Κορύφωση -> Χαλάρωση
+      if (x < 0.3) return 0.22 + (x / 0.3) * 0.62;
+      if (x < 0.75) return 0.84 + Math.sin(((x - 0.3) / 0.45) * Math.PI) * 0.12;
+      return 0.84 - ((x - 0.75) / 0.25) * 0.52;
+    }
+
+    function drawPartyEnergyWaveform() {
+      const canvas = document.getElementById('party-waveform-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(220, Math.round(rect.width || 320));
+      const cssH = 54;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+        canvas.width = cssW * dpr;
+        canvas.height = cssH * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const { pct, hrStr, phase } = getPartyPhaseDescription();
+
+      // Subtle phase zones
+      const zones = [
+        { from: 0, to: 0.15, color: 'rgba(16, 185, 129, 0.08)' },
+        { from: 0.15, to: 0.30, color: 'rgba(245, 158, 11, 0.08)' },
+        { from: 0.30, to: 0.75, color: 'rgba(236, 72, 153, 0.10)' },
+        { from: 0.75, to: 1.0, color: 'rgba(139, 92, 246, 0.09)' }
+      ];
+      zones.forEach(z => {
+        ctx.fillStyle = z.color;
+        ctx.fillRect(z.from * cssW, 0, (z.to - z.from) * cssW, cssH);
+      });
+
+      const barCount = 72;
+      const gap = 2;
+      const barW = Math.max(2, (cssW - gap * (barCount - 1)) / barCount);
+
+      for (let i = 0; i < barCount; i++) {
+        const xNorm = i / (barCount - 1);
+        const baseEnergy = getPartyEnergyCurveValue(xNorm);
+        const ripple = Math.sin(i * 1.7) * 0.08 + Math.cos(i * 0.9) * 0.05;
+        const amp = Math.max(0.16, Math.min(0.95, baseEnergy + ripple));
+        const barH = Math.round(amp * (cssH - 12));
+        const x = i * (barW + gap);
+        const y = cssH - 4 - barH;
+
+        if (xNorm <= pct) {
+          if (xNorm < 0.15) ctx.fillStyle = '#34d399';
+          else if (xNorm < 0.30) ctx.fillStyle = '#fbbf24';
+          else if (xNorm < 0.75) ctx.fillStyle = '#f472b6';
+          else ctx.fillStyle = '#a78bfa';
+        } else {
+          ctx.fillStyle = '#3f3f46';
+        }
+        ctx.fillRect(x, y, barW, barH);
+      }
+
+      // Wave generation markers along bottom
+      const markers = Array.isArray(partyAutopilotState.waveMarkers) ? partyAutopilotState.waveMarkers : [];
+      markers.forEach(mk => {
+        const mx = Math.max(3, Math.min(cssW - 3, (mk.pct || 0) * cssW));
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.arc(mx, cssH - 3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Playhead line + handle
+      const px = Math.max(2, Math.min(cssW - 2, pct * cssW));
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px, 2);
+      ctx.lineTo(px, cssH - 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(px, 5, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      const lbl = document.getElementById('party-waveform-cursor-label');
+      if (lbl) lbl.textContent = `${hrStr} • ${phase}`;
+    }
+
+    function initPartyWaveformInteraction() {
+      const canvas = document.getElementById('party-waveform-canvas');
+      if (!canvas || canvas.dataset.bound === '1') return;
+      canvas.dataset.bound = '1';
+      let dragging = false;
+
+      const scrubToClientX = (clientX, persist = false) => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width) return;
+        const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const durMs = Math.max(1, (partyAutopilotState.durationHours || 4) * 3600000);
+        partyAutopilotState.emulationMode = true;
+        partyAutopilotState.simElapsedMs = Math.round(pct * durMs);
+        if (persist) savePartyAutopilotState();
+        else refreshPartyLiveBarUI();
+      };
+
+      canvas.addEventListener('pointerdown', e => {
+        dragging = true;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        scrubToClientX(e.clientX, false);
+      });
+      canvas.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        scrubToClientX(e.clientX, false);
+      });
+      const endDrag = e => {
+        if (!dragging) return;
+        dragging = false;
+        scrubToClientX(e.clientX, true);
+      };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
     }
 
     function refreshPartyLiveBarUI() {
       const bar = document.getElementById('party-live-bar');
       const stEl = document.getElementById('party-live-status');
       const hdrBtn = document.getElementById('btn-header-autopilot');
+      const emuCtrl = document.getElementById('party-emu-controls');
+      const emuBtn = document.getElementById('btn-toggle-party-emu');
+      const autoBtn = document.getElementById('btn-party-emu-autorun');
+      const dryChk = document.getElementById('chk-party-emu-dryrun');
       if (!bar) return;
       const isOn = Boolean(partyAutopilotState.active);
+      const isEmu = Boolean(partyAutopilotState.emulationMode);
       bar.classList.toggle('active', isOn);
       if (hdrBtn) hdrBtn.style.borderColor = isOn ? '#a78bfa' : '';
+      if (emuCtrl) emuCtrl.classList.toggle('active', isOn && isEmu);
+      if (dryChk) dryChk.checked = Boolean(partyAutopilotState.dryRun);
+      if (emuBtn) {
+        emuBtn.style.background = isEmu ? '#312e81' : '';
+        emuBtn.style.borderColor = isEmu ? '#818cf8' : '';
+        emuBtn.textContent = isEmu ? '🧪 Emu: ON' : '🧪 Emulation';
+      }
+      if (autoBtn) {
+        autoBtn.classList.toggle('emu-running', Boolean(partyEmuAutoRunTimer));
+        autoBtn.textContent = partyEmuAutoRunTimer ? '⏸️ Stop Auto' : '⚡ Auto-Run';
+      }
       if (isOn && stEl) {
         const { hrStr, phase } = getPartyPhaseDescription();
+        const modeTag = isEmu ? (partyAutopilotState.dryRun ? '🧪 Dry-Run' : '🧪 Emulation') : '🎭 Party AI';
         const dir = partyAutopilotState.liveDirective ? ` • «${partyAutopilotState.liveDirective}»` : '';
-        stEl.textContent = `🎭 Party AI (${hrStr} • ${phase})${dir}`;
+        stEl.textContent = `${modeTag} (${hrStr} • ${phase})${dir}`;
+        initPartyWaveformInteraction();
+        requestAnimationFrame(drawPartyEnergyWaveform);
       }
     }
 
-    async function startPartyAutopilot(startPlayback = true) {
+    function togglePartyEmulationDryRun(enabled) {
+      partyAutopilotState.dryRun = Boolean(enabled);
+      savePartyAutopilotState();
+      showToast(partyAutopilotState.dryRun
+        ? '🧪 Dry-Run ON: 0 YouTube units (μόνο προτάσεις AI)'
+        : '🔊 Dry-Run OFF: κανονική αναζήτηση YouTube');
+    }
+
+    async function startPartyEmulation() {
+      await startPartyAutopilot(false, { emulation: true });
+    }
+
+    function togglePartyEmulationMode() {
+      const next = !partyAutopilotState.emulationMode;
+      if (next && !partyAutopilotState.simElapsedMs && partyAutopilotState.startedAt) {
+        partyAutopilotState.simElapsedMs = Math.max(0, Date.now() - partyAutopilotState.startedAt);
+      }
+      if (!next && partyEmuAutoRunTimer) {
+        clearInterval(partyEmuAutoRunTimer);
+        partyEmuAutoRunTimer = null;
+      }
+      partyAutopilotState.emulationMode = next;
+      savePartyAutopilotState();
+      showToast(next ? '🧪 Emulation Mode ON — σύρε την κυματομορφή ή πάτα +20λ' : '🎭 Επιστροφή σε πραγματικό χρόνο πάρτι');
+    }
+
+    function advancePartyEmulationMinutes(mins = 20) {
+      if (!partyAutopilotState.active) return;
+      const durMs = Math.max(1, (partyAutopilotState.durationHours || 4) * 3600000);
+      partyAutopilotState.emulationMode = true;
+      partyAutopilotState.simElapsedMs = Math.min(durMs, (partyAutopilotState.simElapsedMs || 0) + mins * 60000);
+      savePartyAutopilotState();
+      const { hrStr, phase, pct } = getPartyPhaseDescription();
+      if (pct >= 1) {
+        if (partyEmuAutoRunTimer) {
+          clearInterval(partyEmuAutoRunTimer);
+          partyEmuAutoRunTimer = null;
+          refreshPartyLiveBarUI();
+        }
+        showToast(`🏁 Τέλος προσομοίωσης (${hrStr})`);
+      } else {
+        showToast(`⏩ ${hrStr} • ${phase}`);
+      }
+    }
+
+    async function advancePartyEmulationToNextPhase() {
+      if (!partyAutopilotState.active) return;
+      const { pct, durMs } = getPartyPhaseDescription();
+      let targetPct = 0.16;
+      if (pct >= 0.75) targetPct = 0.98;
+      else if (pct >= 0.30) targetPct = 0.76;
+      else if (pct >= 0.15) targetPct = 0.32;
+      partyAutopilotState.emulationMode = true;
+      partyAutopilotState.simElapsedMs = Math.round(targetPct * durMs);
+      savePartyAutopilotState();
+      await generateNextPartyAutopilotWave(6, true);
+    }
+
+    async function emulateNextPartyTrack() {
+      if (!partyAutopilotState.active) return;
+      const nextIdx = (queue || []).findIndex(t => t && !t.played && t.source !== 'radio');
+      if (nextIdx !== -1) {
+        const tr = queue[nextIdx];
+        tr.played = true;
+        if (typeof recordRecentPlayedTrack === 'function') recordRecentPlayedTrack(tr);
+        saveQueueAndSyncPlaylist(false);
+        renderQueue();
+        showToast(`⏭️ Προσομοίωση: έπαιξε «${tr.title.slice(0, 34)}»`);
+      }
+      const remaining = (queue || []).filter(t => t && !t.played && t.source !== 'radio').length;
+      if (remaining <= 1) {
+        await generateNextPartyAutopilotWave(6, false);
+      }
+    }
+
+    function togglePartyEmulationAutoRun() {
+      if (partyEmuAutoRunTimer) {
+        clearInterval(partyEmuAutoRunTimer);
+        partyEmuAutoRunTimer = null;
+        refreshPartyLiveBarUI();
+        showToast('⏸️ Auto-Run σταμάτησε');
+        return;
+      }
+      partyAutopilotState.emulationMode = true;
+      partyEmuLastAutoPhase = getPartyPhaseDescription().phase;
+      partyEmuAutoRunTimer = setInterval(async () => {
+        if (!partyAutopilotState.active || !partyAutopilotState.emulationMode) {
+          clearInterval(partyEmuAutoRunTimer);
+          partyEmuAutoRunTimer = null;
+          refreshPartyLiveBarUI();
+          return;
+        }
+        const durMs = Math.max(1, (partyAutopilotState.durationHours || 4) * 3600000);
+        const nextMs = Math.min(durMs, (partyAutopilotState.simElapsedMs || 0) + 15 * 60000);
+        partyAutopilotState.simElapsedMs = nextMs;
+        savePartyAutopilotState();
+        const { pct, phase } = getPartyPhaseDescription();
+        if (phase !== partyEmuLastAutoPhase && !partyWaveInProgress) {
+          partyEmuLastAutoPhase = phase;
+          await generateNextPartyAutopilotWave(6, true);
+        }
+        if (pct >= 1) {
+          clearInterval(partyEmuAutoRunTimer);
+          partyEmuAutoRunTimer = null;
+          refreshPartyLiveBarUI();
+          showToast('🏁 Ολοκληρώθηκε το Auto-Run Emulation!');
+        }
+      }, 2500);
+      refreshPartyLiveBarUI();
+      showToast('⚡ Auto-Run: +15λ / 2.5δ (αυτόματο κύμα σε κάθε αλλαγή φάσης)');
+    }
+
+    async function startPartyAutopilot(startPlayback = true, options = {}) {
       if (!aiFeatureMasterEnabled || !hasAnyValidAiKey()) {
         showToast('⚠️ Χρειάζεται Gemini ή ChatGPT API Key στα Settings');
         return;
       }
-      if (!ensureYouTubeApiKey()) return;
+      const isEmu = Boolean(options && options.emulation);
+      if (!isEmu && !ensureYouTubeApiKey()) return;
+
+      if (partyEmuAutoRunTimer) {
+        clearInterval(partyEmuAutoRunTimer);
+        partyEmuAutoRunTimer = null;
+      }
 
       const ta = document.getElementById('ap-seed-textarea');
       const seedLines = (ta?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       partyAutopilotState = {
         ...partyAutopilotState,
         active: true,
-        startedAt: partyAutopilotState.active && partyAutopilotState.startedAt ? partyAutopilotState.startedAt : Date.now(),
+        emulationMode: isEmu,
+        dryRun: isEmu,
+        simElapsedMs: 0,
+        waveMarkers: [],
+        startedAt: Date.now(),
         eventType: document.getElementById('ap-event-type')?.value || 'Σπιτικό Πάρτι',
         durationHours: parseInt(document.getElementById('ap-duration')?.value || '4', 10),
         langMix: document.getElementById('ap-lang-mix')?.value || '50% Ελληνικά / 50% Ξένα',
@@ -11039,6 +11394,10 @@
       savePartyAutopilotState();
 
       const added = await generateNextPartyAutopilotWave(6, false);
+      if (isEmu) {
+        showToast('🧪 Emulation (Dry-Run 0 units) έτοιμο! Σύρε την κυματομορφή ή πάτα +20λ / Επόμενη Φάση');
+        return;
+      }
       if (added > 0 && startPlayback) {
         if (!autoDJ) await toggleAutoDJ();
         else if (!decks.A.playing && !decks.B.playing) loadNextUnplayedToDeck('A', true);
@@ -11047,14 +11406,15 @@
 
     async function generateNextPartyAutopilotWave(count = 6, replaceUpcoming = false) {
       if (partyWaveInProgress || !partyAutopilotState.active) return 0;
-      if (!ensureYouTubeApiKey(true)) return 0;
+      const isDryRun = Boolean(partyAutopilotState.emulationMode && partyAutopilotState.dryRun);
+      if (!isDryRun && !ensureYouTubeApiKey(true)) return 0;
       partyWaveInProgress = true;
       try {
-        const { hrStr, phase } = getPartyPhaseDescription();
+        const { pct, hrStr, phase } = getPartyPhaseDescription();
         const recentTitles = getRecentAutoDjTracks(10).map(t => t.title);
         const queuedTitles = (queue || []).slice(-12).map(t => t.title);
         const seedSample = (partyAutopilotState.seedTracks || []).slice(0, 15);
-        showToast(`🌊 Party AI: Δημιουργία ${count} κομματιών (${phase})...`);
+        showToast(`🌊 Party AI: Δημιουργία ${count} κομματιών (${phase}${isDryRun ? ' • 0 units' : ''})...`);
 
         const prompt = [
           `You are an expert live Party DJ programming the next ${count} real, popular songs.`,
@@ -11083,6 +11443,24 @@
           if (newTracks.length >= count) break;
           const qStr = String(q || '').trim();
           if (!qStr) continue;
+          if (isDryRun) {
+            if (!isTrackInCurrentQueue('', qStr)
+              && !isTrackRecentlyPlayed('', qStr)
+              && !isArtistInRecentTracks(qStr, '', 5)
+              && !newTracks.some(nt => isSameArtist(nt.title, qStr, ''))) {
+              newTracks.push({
+                source: 'dryrun',
+                uri: 'dryrun_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                title: `🧪 ${qStr}`,
+                cueIn: 0,
+                cueOut: 0,
+                embedStatus: 'ok',
+                played: false,
+                partyAutopilotWave: true
+              });
+            }
+            continue;
+          }
           try {
             const pool = await searchAndEnrichYouTubePool(qStr, null, 5);
             const pick = pool.find(t =>
@@ -11109,6 +11487,9 @@
         if (viewingHistory) toggleHistoryView(false);
         queue.push(...newTracks);
         partyAutopilotState.waveCount = (partyAutopilotState.waveCount || 0) + 1;
+        const markers = Array.isArray(partyAutopilotState.waveMarkers) ? partyAutopilotState.waveMarkers : [];
+        markers.push({ pct, phase, count: newTracks.length });
+        partyAutopilotState.waveMarkers = markers.slice(-40);
         saveQueueAndSyncPlaylist(false);
         renderQueue();
         savePartyAutopilotState();
@@ -11134,7 +11515,12 @@
     }
 
     function stopPartyAutopilot() {
+      if (partyEmuAutoRunTimer) {
+        clearInterval(partyEmuAutoRunTimer);
+        partyEmuAutoRunTimer = null;
+      }
       partyAutopilotState.active = false;
+      partyAutopilotState.emulationMode = false;
       partyAutopilotState.liveDirective = '';
       savePartyAutopilotState();
       showToast('🛑 Το AI Party Autopilot σταμάτησε');
@@ -13668,12 +14054,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.42';
+    const CURRENT_RELEASE_TAG = 'v3.01.43';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.42',
+        version: 'v3.01.43',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🧪 Party Emulation & Κυματομορφή Ενέργειας: προσομοίωση πάρτι με διαδραστική κυματομορφή (κλικ/σύρσιμο στον χρόνο του πάρτι), κουμπιά γρήγορης προώθησης (+20λ, Επόμενη Φάση, Επόμενο Κομμάτι, Κύμα Εδώ, Auto-Run) & Dry-Run (0 YouTube units) με on-demand φόρτωση YouTube αν πατήσεις Play σε κομμάτι.'
+        ]
+      },
+      {
+        version: 'v3.01.42',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎭 Νέο AI Party Autopilot (MVP): ερωτηματολόγιο εκδήλωσης (διάρκεια, αναλογία Ελληνικών/Ξένων, καμπύλη ενέργειας, είδη μουσικής όπως Ζεϊμπέκικα/Τσιφτετέλια/Λαϊκά/Ροκ/Dance κ.ά.), φόρτωση seed κομματιών από SHandDJ, YouTube Playlist, Last.fm, Spotify URL ή αρχεία (.txt/.csv/.xlsx/.docx), Wave Engine (κύματα 6 κομματιών με 5-track artist cooldown) & Live Prompt Bar για real-time οδηγίες.'
         ]
