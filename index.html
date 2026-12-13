@@ -2847,7 +2847,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.40)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.41)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3283,7 +3283,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.40</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.41</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3550,7 +3550,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.40';
+    const APP_VERSION = 'v3.01.41';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5791,38 +5791,66 @@
     }
 
     function isSameArtist(seedTitle, candidateTitle, candidateChannel = '') {
-      const seed = extractArtistAndSong(seedTitle);
-      const cand = extractArtistAndSong(candidateTitle);
-      const normCandFull = normalizeComparisonStr(cleanTrackTitleForQuery(candidateTitle));
+      const cleanedSeed = cleanTrackTitleForQuery(seedTitle);
+      const cleanedCand = cleanTrackTitleForQuery(candidateTitle);
+      const normCandFull = normalizeComparisonStr(cleanedCand);
       const normCandChannel = normalizeComparisonStr(candidateChannel.replace(/-\s*topic$/i, ''));
 
-      // 1. Direct artist segment comparison
-      if (seed.artist && seed.artist.length >= 3) {
-        if (cand.artist && (cand.artist === seed.artist || cand.artist.includes(seed.artist) || seed.artist.includes(cand.artist))) return true;
-        if (normCandFull.includes(seed.artist)) return true;
-        if (normCandChannel && (normCandChannel === seed.artist || normCandChannel.includes(seed.artist))) return true;
+      const seedSegs = cleanedSeed.split(/\s[-–—|:•]\s/).map(s => normalizeComparisonStr(s)).filter(Boolean);
+      const candSegs = cleanedCand.split(/\s[-–—|:•]\s/).map(s => normalizeComparisonStr(s)).filter(Boolean);
+
+      // 1. Direct segment comparison across both halves (supports both "Artist - Song" and "Song - Artist")
+      for (const sSeg of seedSegs.slice(0, 2)) {
+        if (!sSeg || sSeg.length < 4 || GENERIC_MUSIC_WORDS.has(sSeg)) continue;
+        if (normCandChannel && (normCandChannel === sSeg || normCandChannel.includes(sSeg) || (normCandChannel.length >= 4 && sSeg.includes(normCandChannel)))) {
+          return true;
+        }
+        for (const cSeg of candSegs.slice(0, 2)) {
+          if (!cSeg || cSeg.length < 4 || GENERIC_MUSIC_WORDS.has(cSeg)) continue;
+          if (cSeg === sSeg || cSeg.includes(sSeg) || sSeg.includes(cSeg)) return true;
+        }
       }
 
-      // 2. Token & stem matching across reversed titles ("Song - Artist") and channel names
-      const cleaned = cleanTrackTitleForQuery(seedTitle);
-      const segments = cleaned.split(/\s[-–—|:•]\s/);
-      const artistCandidateSegment = segments.length >= 2
-        ? (segments[0].length <= segments[1].length + 6 ? segments[0] : segments.join(' '))
-        : cleaned;
-
-      const artistTokens = normalizeComparisonStr(artistCandidateSegment)
-        .split(' ')
-        .filter(w => w.length >= 5 && !GENERIC_MUSIC_WORDS.has(w));
-
+      // 2. Token & stem matching across all segments (excluding generic music words)
       const candWords = `${normCandFull} ${normCandChannel}`.split(' ').filter(Boolean);
-      for (const tok of artistTokens) {
-        const stem = tok.length >= 6 ? tok.slice(0, 6) : tok;
-        if (candWords.some(cw => cw === tok || (stem.length >= 6 && cw.startsWith(stem)))) {
-          return true;
+      for (const seg of (seedSegs.length >= 2 ? seedSegs.slice(0, 2) : [normalizeComparisonStr(cleanedSeed)])) {
+        const tokens = seg.split(' ').filter(w => w.length >= 5 && !GENERIC_MUSIC_WORDS.has(w));
+        for (const tok of tokens) {
+          const stem = tok.length >= 6 ? tok.slice(0, 6) : tok;
+          if (candWords.some(cw => cw === tok || (stem.length >= 6 && cw.startsWith(stem)))) {
+            return true;
+          }
         }
       }
 
       return false;
+    }
+
+    function getRecentAutoDjTracks(limit = 5) {
+      const seen = new Set();
+      const out = [];
+      const push = (t) => {
+        if (!t || !t.title || t.source === 'radio') return;
+        const key = (t.uri || t.title).toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(t);
+      };
+      if (typeof decks !== 'undefined') {
+        if (decks?.A?.track) push(decks.A.track);
+        if (decks?.B?.track) push(decks.B.track);
+      }
+      if (Array.isArray(ytHistory)) {
+        for (let i = 0; i < ytHistory.length && out.length < limit; i++) {
+          push(ytHistory[i]);
+        }
+      }
+      return out.slice(0, limit);
+    }
+
+    function isArtistInRecentTracks(candidateTitle, candidateChannel = '', count = 5) {
+      const recent = getRecentAutoDjTracks(count);
+      return recent.some(rt => isSameArtist(rt.title, candidateTitle, candidateChannel));
     }
 
     async function searchAndEnrichYouTubePool(query, excludeUri = null, maxResults = 30) {
@@ -6168,7 +6196,7 @@
       // 2. Fallback/supplement with radio mix search if playlist co-occurrence returned too few unplayed tracks
       const rawPool = playlistTracks.length >= 8
         ? playlistTracks
-        : [...playlistTracks, ...(await searchAndEnrichYouTubePool(`${artistRaw} radio mix`, excludeUri, maxCandidates))];
+        : [...playlistTracks, ...(await searchAndEnrichYouTubePool(`${cleaned} mix`, excludeUri, maxCandidates))];
 
       const seenUris = new Set();
       const sortedPool = rawPool
@@ -10376,7 +10404,8 @@
         if (results.length >= count) break;
         try {
           const pool = await searchAndEnrichYouTubePool(q, seedTrack?.uri || null, 5);
-          const pick = pool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title));
+          const pick = pool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title) && !isArtistInRecentTracks(t.title, t.channel, 5))
+            || pool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title));
           if (pick) {
             usedUris.add(pick.uri);
             results.push(buildTrackFromSearchResult(pick));
@@ -10386,7 +10415,7 @@
 
       if (results.length === 0 && seedTrack) {
         const sim = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 20, true);
-        sim.slice(0, count).forEach(s => {
+        sim.filter(s => !isArtistInRecentTracks(s.title, s.channel, 5)).slice(0, count).forEach(s => {
           if (!usedUris.has(s.uri)) {
             usedUris.add(s.uri);
             results.push(buildTrackFromSearchResult(s));
@@ -10448,7 +10477,10 @@
       if (!seedTrack || !ensureYouTubeApiKey(true)) return null;
       try {
         similarRadioBuffer = similarRadioBuffer.filter(c =>
-          c && c.uri !== seedTrack.uri && !isTrackInCurrentQueue(c.uri, c.title) && !isTrackRecentlyPlayed(c.uri, c.title)
+          c && c.uri !== seedTrack.uri
+          && !isTrackInCurrentQueue(c.uri, c.title)
+          && !isTrackRecentlyPlayed(c.uri, c.title)
+          && !isArtistInRecentTracks(c.title, c.channel, 5)
         );
         if (similarRadioBuffer.length > 0) {
           const nextCached = similarRadioBuffer.shift();
@@ -10458,7 +10490,8 @@
         const candidates = await fetchPopularSimilarTracks(seedTrack.title, seedTrack.uri, 35, true);
         const notInQueue = candidates.filter(c => !isTrackInCurrentQueue(c.uri, c.title));
         const fresh = notInQueue.filter(c => !isTrackRecentlyPlayed(c.uri, c.title));
-        const pool = fresh.length > 0 ? fresh : notInQueue;
+        const noRecentArtist = fresh.filter(c => !isArtistInRecentTracks(c.title, c.channel, 5));
+        const pool = noRecentArtist.length > 0 ? noRecentArtist : (fresh.length > 0 ? fresh : notInQueue);
         if (pool.length === 0) return null;
 
         const pickIdx = Math.floor(Math.random() * Math.min(3, pool.length));
@@ -13007,12 +13040,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.40';
+    const CURRENT_RELEASE_TAG = 'v3.01.41';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.40',
+        version: 'v3.01.41',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🤖 Auto-DJ & Φίλτρο Καλλιτέχνη: σωστή αναγνώριση καλλιτέχνη τόσο σε «Τίτλος - Καλλιτέχνης» όσο και σε «Καλλιτέχνης - Τίτλος» + νέος κανόνας αποφυγής ίδιου καλλιτέχνη για 5 κομμάτια (με & χωρίς AI).'
+        ]
+      },
+      {
+        version: 'v3.01.40',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📤 Διόρθωση φόρτωσης κοινόχρηστης λίστας (`?pl_drive=`): διαβάζει πλέον αξιόπιστα το δημόσιο αρχείο Drive (API key / public download fallback) χωρίς να απαιτείται σύνδεση Google Drive από τον παραλήπτη.'
         ]
