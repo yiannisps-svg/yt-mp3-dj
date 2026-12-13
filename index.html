@@ -2558,6 +2558,36 @@
       display: none !important;
     }
 
+    .party-genre-chip {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 0.78em;
+      border-radius: 999px;
+      background: #18181b;
+      border: 1px solid #3f3f46;
+      color: #d4d4d8;
+      cursor: pointer;
+    }
+    .party-genre-chip.active {
+      background: #4c1d95;
+      border-color: #a78bfa;
+      color: #f5f3ff;
+      font-weight: 700;
+    }
+    .party-live-bar {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(88, 28, 135, 0.25), rgba(30, 41, 59, 0.6));
+      border: 1px solid #7c3aed;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .party-live-bar.active {
+      display: flex;
+    }
+
   </style>
 </head>
 <body>
@@ -2659,6 +2689,101 @@
       <div class="drive-actions-grid">
         <button class="btn-drive" onclick="refreshRemoteQrModalUI(true)">🔄 Ανανέωση</button>
         <button onclick="closeRemoteQrModal()">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Party Autopilot Modal -->
+  <div class="modal-backdrop" id="party-autopilot-modal">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-header">
+        <span>🎭 AI Party Autopilot (Αυτόνομο Πάρτι)</span>
+        <button onclick="closePartyAutopilotModal()" style="min-height:36px; padding:6px 10px;">✕</button>
+      </div>
+      <div style="font-size:0.82em; color:var(--text-muted); margin-bottom:10px;">
+        Απάντησε στο σύντομο ερωτηματολόγιο, δώσε αγαπημένα κομμάτια ή λίστες (SHandDJ, YouTube, Last.fm, Spotify, TXT/CSV/Word/Excel), και το AI θα οδηγήσει όλο το πάρτι σε κύματα με ζωντανές οδηγίες.
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">1. Ερωτηματολόγιο Πάρτι</div>
+        <div class="drive-actions-grid" style="margin-bottom:8px;">
+          <div>
+            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Τύπος Εκδήλωσης</div>
+            <select id="ap-event-type" style="width:100%;">
+              <option value="Σπιτικό Πάρτι">🏠 Σπιτικό Πάρτι</option>
+              <option value="Πάρτι Γενεθλίων">🎂 Πάρτι Γενεθλίων</option>
+              <option value="Chill Bar / Café">🍸 Chill Bar / Café</option>
+              <option value="Χορός / Club">🪩 Χορός / Club</option>
+              <option value="Ελληνικό Γλέντι">🥂 Ελληνικό Γλέντι</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Διάρκεια</div>
+            <select id="ap-duration" style="width:100%;">
+              <option value="2">2 ώρες</option>
+              <option value="3">3 ώρες</option>
+              <option value="4" selected>4 ώρες</option>
+              <option value="5">5 ώρες</option>
+              <option value="6">6 ώρες</option>
+            </select>
+          </div>
+        </div>
+        <div class="drive-actions-grid" style="margin-bottom:8px;">
+          <div>
+            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Ελληνικά / Ξένα</div>
+            <select id="ap-lang-mix" style="width:100%;">
+              <option value="50% Ελληνικά / 50% Ξένα">50% Ελληνικά / 50% Ξένα</option>
+              <option value="75% Ελληνικά / 25% Ξένα">75% Ελληνικά / 25% Ξένα</option>
+              <option value="100% Ελληνικά">100% Ελληνικά</option>
+              <option value="25% Ελληνικά / 75% Ξένα">25% Ελληνικά / 75% Ξένα</option>
+              <option value="100% Ξένα">100% Ξένα</option>
+            </select>
+          </div>
+          <div>
+            <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:3px;">Καμπύλη Ενέργειας</div>
+            <select id="ap-energy-arc" style="width:100%;">
+              <option value="Warm-up → Κορύφωση → Χαλάρωση">📈 Warm-up → Κορύφωση → Χαλάρωση</option>
+              <option value="Σταθερό Chill / Lounge">☕ Σταθερό Chill / Lounge</option>
+              <option value="Σταθερά Χορευτικό / Upbeat">⚡ Σταθερά Χορευτικό / Upbeat</option>
+              <option value="Κλιμάκωση μέχρι το τέλος">🔥 Κλιμάκωση μέχρι το τέλος</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:4px;">Είδη Μουσικής (επίλεξε όσα ταιριάζουν):</div>
+        <div id="ap-genres-box" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+        <input type="text" id="ap-extra-rules" placeholder="Έξτρα οδηγίες / Απαγορεύσεις (π.χ. όχι βαριά λαϊκά, ναι 90s-00s)" style="width:100%; font-size:0.84em;" />
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">2. Αγαπημένα Κομμάτια & Πηγές (Προαιρετικό)</div>
+        <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+          <select id="ap-shdj-list-select" style="flex:1 1 180px; min-width:0;"></select>
+          <button type="button" onclick="loadPartySeedFromSHandDj()" style="white-space:nowrap;">📁 Φόρτωση SHandDJ</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input type="text" id="ap-yt-url" placeholder="YouTube Playlist URL..." style="flex:1; min-width:0; font-size:0.84em;" />
+          <button type="button" onclick="loadPartySeedFromYouTube()" style="white-space:nowrap;">▶️ YouTube</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input type="text" id="ap-lfm-user" placeholder="Last.fm Username (δημόσιο προφίλ)..." style="flex:1; min-width:0; font-size:0.84em;" />
+          <button type="button" onclick="loadPartySeedFromLastFm()" style="white-space:nowrap;">🎧 Last.fm</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input type="text" id="ap-spotify-url" placeholder="Spotify Playlist URL..." style="flex:1; min-width:0; font-size:0.84em;" />
+          <button type="button" onclick="loadPartySeedFromSpotify()" style="white-space:nowrap;">🟢 Spotify</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
+          <button type="button" onclick="document.getElementById('ap-file-input').click()" style="font-size:0.82em;">📄 Import (.txt, .csv, .xlsx, .docx)</button>
+          <span id="ap-seed-count-badge" style="font-size:0.78em; color:var(--accent-drive);">0 κομμάτια-δείγματα</span>
+          <input type="file" id="ap-file-input" accept=".txt,.csv,.xlsx,.xls,.docx" style="display:none;" onchange="importPartySeedFromFile(this.files[0]); this.value='';" />
+        </div>
+        <textarea id="ap-seed-textarea" rows="4" oninput="updatePartySeedCountBadge()" placeholder="Χειροκίνητη λίστα ή copy-paste από Excel/Word (1 τραγούδι ανά γραμμή, π.χ. Τίτλος - Καλλιτέχνης)..." style="width:100%; font-size:0.82em; padding:8px; background:#09090b; color:#f4f4f5; border:1px solid #3f3f46; border-radius:8px; resize:vertical;"></textarea>
+      </div>
+
+      <div class="drive-actions-grid">
+        <button class="btn-save-active" id="btn-start-party-autopilot" onclick="startPartyAutopilot(true)">🚀 Έναρξη Πάρτι (AI Autopilot)</button>
+        <button onclick="closePartyAutopilotModal()">Άκυρο</button>
       </div>
     </div>
   </div>
@@ -2847,7 +2972,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.41)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.42)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3283,11 +3408,12 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.41</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.42</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
       <button id="btn-header-remote" onclick="openRemoteQrModal()" title="Τηλεκοντρόλ Κινητού (Wi-Fi)">📱 Remote</button>
+      <button class="btn-party" id="btn-header-autopilot" onclick="openPartyAutopilotModal()" title="AI Party Autopilot (Αυτόνομο Πάρτι)">🎭 Party AI</button>
       <button onclick="changeFontScale(-0.15)" aria-label="Μικρότερα γράμματα">A-</button>
       <button onclick="changeFontScale(0.15)" aria-label="Μεγαλύτερα γράμματα">A+</button>
       <button onclick="toggleFullScreen()" aria-label="Πλήρης οθόνη" title="Πλήρης οθόνη">⛶</button>
@@ -3476,6 +3602,21 @@
 
 
 
+      <div id="party-live-bar" class="party-live-bar">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span id="party-live-status" style="font-size:0.8em; font-weight:700; color:#ddd6fe;">🎭 Party AI: Ενεργό</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="generateNextPartyAutopilotWave(6, false)" style="min-height:28px; padding:3px 8px; font-size:0.75em;">🌊 +6 Κομμάτια</button>
+            <button type="button" onclick="openPartyAutopilotModal()" style="min-height:28px; padding:3px 8px; font-size:0.75em;">⚙️ Πλάνο</button>
+            <button type="button" class="btn-del" onclick="stopPartyAutopilot()" style="min-height:28px; padding:3px 8px; font-size:0.75em;">🛑 Τέλος</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="party-live-prompt-input" placeholder="Ζωντανή οδηγία (π.χ. ανέβασε 90s dance, πιο χαλαρά, βάλε νησιώτικα)..." onkeydown="if(event.key==='Enter') applyPartyLivePrompt()" style="flex:1; min-width:0; font-size:0.82em; padding:6px 8px;" />
+          <button type="button" class="btn-save-active" onclick="applyPartyLivePrompt()" style="min-height:32px; padding:4px 10px; font-size:0.8em; white-space:nowrap;">⚡ Εντολή</button>
+        </div>
+      </div>
+
       <ul class="queue-list" id="queue-list"></ul>
     </div>
 
@@ -3550,7 +3691,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.41';
+    const APP_VERSION = 'v3.01.42';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4692,6 +4833,8 @@
 
       document.getElementById('main-dj-workspace').style.display = 'none';
       document.getElementById('btn-header-party').style.display = 'none';
+      const autopilotBtn = document.getElementById('btn-header-autopilot');
+      if (autopilotBtn) autopilotBtn.style.display = 'none';
       document.getElementById('guest-party-portal').style.display = 'block';
       updateGuestQuotaBadge();
       return true;
@@ -10524,7 +10667,492 @@
       }
     }
 
+    // --- AI PARTY AUTOPILOT (QUESTIONNAIRE, MULTI-SOURCE SEEDS, WAVE ENGINE, LIVE PROMPTS) ---
+    const PARTY_AUTOPILOT_GENRES = [
+      'Έντεχνα', 'Λαϊκά', 'Ζεϊμπέκικα', 'Τσιφτετέλια', 'Νησιώτικα',
+      'Ελληνική Pop', 'Ελληνικό Ροκ', 'Ξένο Pop / Dance', 'Ξένο Ροκ',
+      '80s / 90s / Disco', 'Chill / Lounge', 'House / Electronic', 'Hip-Hop / R&B', 'Latin'
+    ];
+
+    let partyAutopilotState = (() => {
+      try {
+        const raw = localStorage.getItem('shdj_party_autopilot');
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        active: false,
+        startedAt: 0,
+        eventType: 'Σπιτικό Πάρτι',
+        durationHours: 4,
+        langMix: '50% Ελληνικά / 50% Ξένα',
+        energyArc: 'Warm-up → Κορύφωση → Χαλάρωση',
+        genres: ['Έντεχνα', 'Ελληνική Pop', 'Ξένο Pop / Dance'],
+        extraRules: '',
+        seedTracks: [],
+        dnaSummary: '',
+        liveDirective: '',
+        waveCount: 0
+      };
+    })();
+    let partyWaveInProgress = false;
+
+    function savePartyAutopilotState() {
+      try {
+        localStorage.setItem('shdj_party_autopilot', JSON.stringify(partyAutopilotState));
+      } catch (_) {}
+      refreshPartyLiveBarUI();
+    }
+
+    function renderPartyAutopilotGenresUI() {
+      const box = document.getElementById('ap-genres-box');
+      if (!box) return;
+      const selected = new Set(partyAutopilotState.genres || []);
+      box.innerHTML = PARTY_AUTOPILOT_GENRES.map(g => {
+        const isOn = selected.has(g);
+        return `<button type="button" class="party-genre-chip ${isOn ? 'active' : ''}" onclick="togglePartyGenreChip('${g.replace(/'/g, "\\'")}')">${g}</button>`;
+      }).join('');
+    }
+
+    function togglePartyGenreChip(genre) {
+      const list = Array.isArray(partyAutopilotState.genres) ? [...partyAutopilotState.genres] : [];
+      const idx = list.indexOf(genre);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(genre);
+      partyAutopilotState.genres = list;
+      renderPartyAutopilotGenresUI();
+    }
+
+    function updatePartySeedCountBadge() {
+      const ta = document.getElementById('ap-seed-textarea');
+      const badge = document.getElementById('ap-seed-count-badge');
+      if (!ta || !badge) return;
+      const lines = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      badge.textContent = `${lines.length} κομμάτια-δείγματα`;
+    }
+
+    function appendPartySeedLines(newLines) {
+      const ta = document.getElementById('ap-seed-textarea');
+      if (!ta || !Array.isArray(newLines)) return 0;
+      const existing = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const seen = new Set(existing.map(s => s.toLowerCase()));
+      let added = 0;
+      for (const raw of newLines) {
+        const s = String(raw || '').trim();
+        if (!s || s.length < 2) continue;
+        const low = s.toLowerCase();
+        if (seen.has(low)) continue;
+        seen.add(low);
+        existing.push(s);
+        added++;
+      }
+      ta.value = existing.join('\n');
+      updatePartySeedCountBadge();
+      return added;
+    }
+
+    function openPartyAutopilotModal() {
+      const ev = document.getElementById('ap-event-type');
+      const dur = document.getElementById('ap-duration');
+      const lm = document.getElementById('ap-lang-mix');
+      const ea = document.getElementById('ap-energy-arc');
+      const ex = document.getElementById('ap-extra-rules');
+      const ta = document.getElementById('ap-seed-textarea');
+      if (ev) ev.value = partyAutopilotState.eventType || 'Σπιτικό Πάρτι';
+      if (dur) dur.value = String(partyAutopilotState.durationHours || 4);
+      if (lm) lm.value = partyAutopilotState.langMix || '50% Ελληνικά / 50% Ξένα';
+      if (ea) ea.value = partyAutopilotState.energyArc || 'Warm-up → Κορύφωση → Χαλάρωση';
+      if (ex) ex.value = partyAutopilotState.extraRules || '';
+      if (ta) ta.value = (partyAutopilotState.seedTracks || []).join('\n');
+
+      const plSel = document.getElementById('ap-shdj-list-select');
+      if (plSel) {
+        plSel.innerHTML = `<option value="__CURRENT__">📋 Τρέχουσα Ουρά (${queue.length})</option>` +
+          Object.values(savedPlaylists || {})
+            .filter(pl => pl && pl.id !== RADIO_PLAYLIST_ID && Array.isArray(pl.items) && pl.items.length > 0)
+            .map(pl => `<option value="${pl.id}">📁 ${pl.name} (${pl.items.length})</option>`)
+            .join('');
+      }
+      renderPartyAutopilotGenresUI();
+      updatePartySeedCountBadge();
+      document.getElementById('party-autopilot-modal').classList.add('open');
+    }
+
+    function closePartyAutopilotModal() {
+      document.getElementById('party-autopilot-modal').classList.remove('open');
+    }
+
+    function loadPartySeedFromSHandDj() {
+      const sel = document.getElementById('ap-shdj-list-select');
+      const val = sel ? sel.value : '__CURRENT__';
+      const items = val === '__CURRENT__'
+        ? queue
+        : (savedPlaylists[val]?.items || []);
+      const lines = items.filter(t => t && t.source !== 'radio' && t.title).map(t => t.title);
+      const added = appendPartySeedLines(lines);
+      showToast(added > 0 ? `📁 Προστέθηκαν ${added} κομμάτια από SHandDJ` : 'ℹ️ Δεν βρέθηκαν νέα κομμάτια');
+    }
+
+    async function loadPartySeedFromYouTube() {
+      if (!ensureYouTubeApiKey()) return;
+      const inp = document.getElementById('ap-yt-url');
+      const raw = (inp?.value || '').trim();
+      const m = raw.match(/[?&]list=([A-Za-z0-9_-]+)/);
+      const plId = m ? m[1] : (/^[A-Za-z0-9_-]{12,}$/.test(raw) ? raw : '');
+      if (!plId) { showToast('⚠️ Βάλε έγκυρο YouTube Playlist URL'); return; }
+      showToast('⏳ Φόρτωση YouTube Playlist...');
+      try {
+        const res = await fetchYouTubeApiWithFailover(
+          key => `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(plId)}&key=${encodeURIComponent(key)}`
+        );
+        const titles = (res?.items || [])
+          .map(it => it?.snippet?.title || '')
+          .filter(t => t && t !== 'Deleted video' && t !== 'Private video');
+        const added = appendPartySeedLines(titles);
+        showToast(`▶️ Προστέθηκαν ${added} κομμάτια από YouTube Playlist`);
+      } catch (e) {
+        showToast('❌ Αποτυχία φόρτωσης YouTube Playlist');
+      }
+    }
+
+    async function loadPartySeedFromLastFm() {
+      const inp = document.getElementById('ap-lfm-user');
+      const user = (inp?.value || '').trim();
+      const lfmKey = getEffectiveLastFmApiKey();
+      if (!user) { showToast('⚠️ Γράψε Last.fm username'); return; }
+      if (!lfmKey) { showToast('⚠️ Χρειάζεται Last.fm API Key στα Settings'); return; }
+      showToast('⏳ Φόρτωση από Last.fm...');
+      try {
+        const [topRes, loveRes] = await Promise.all([
+          fetch(`https://ws.audioscrobbler.com/2.0/?method=user.gettoptracks&user=${encodeURIComponent(user)}&limit=40&api_key=${encodeURIComponent(lfmKey)}&format=json`),
+          fetch(`https://ws.audioscrobbler.com/2.0/?method=user.getlovedtracks&user=${encodeURIComponent(user)}&limit=25&api_key=${encodeURIComponent(lfmKey)}&format=json`)
+        ]);
+        const lines = [];
+        if (loveRes.ok) {
+          const ld = await loveRes.json();
+          (ld?.lovedtracks?.track || []).forEach(t => {
+            if (t?.name && t?.artist?.name) lines.push(`${t.name} - ${t.artist.name}`);
+          });
+        }
+        if (topRes.ok) {
+          const td = await topRes.json();
+          (td?.toptracks?.track || []).forEach(t => {
+            if (t?.name && t?.artist?.name) lines.push(`${t.name} - ${t.artist.name}`);
+          });
+        }
+        const added = appendPartySeedLines(lines);
+        showToast(added > 0 ? `🎧 Προστέθηκαν ${added} κομμάτια από Last.fm (${user})` : '⚠️ Δεν βρέθηκαν κομμάτια για αυτό το προφίλ');
+      } catch (_) {
+        showToast('❌ Σφάλμα Last.fm');
+      }
+    }
+
+    async function loadPartySeedFromSpotify() {
+      const inp = document.getElementById('ap-spotify-url');
+      const raw = (inp?.value || '').trim();
+      const m = raw.match(/playlist[/:]([A-Za-z0-9]+)/);
+      if (!m) { showToast('⚠️ Βάλε έγκυρο Spotify Playlist URL'); return; }
+      const embedUrl = `https://open.spotify.com/embed/playlist/${m[1]}`;
+      showToast('⏳ Ανάγνωση Spotify Playlist...');
+      try {
+        let html = '';
+        for (const proxyUrl of [
+          `https://corsproxy.io/?${encodeURIComponent(embedUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(embedUrl)}`
+        ]) {
+          try {
+            const r = await fetch(proxyUrl);
+            if (r.ok) { html = await r.text(); if (html.includes('trackList') || html.includes('__NEXT_DATA__')) break; }
+          } catch (_) {}
+        }
+        const lines = [];
+        const nextMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+        if (nextMatch) {
+          const data = JSON.parse(nextMatch[1]);
+          const trackList = data?.props?.pageProps?.state?.data?.entity?.trackList || [];
+          trackList.forEach(tr => {
+            if (tr?.title && tr?.subtitle) lines.push(`${tr.title} - ${tr.subtitle}`);
+            else if (tr?.title) lines.push(tr.title);
+          });
+        }
+        const added = appendPartySeedLines(lines);
+        showToast(added > 0 ? `🟢 Προστέθηκαν ${added} κομμάτια από Spotify` : '⚠️ Δεν μπόρεσε να διαβαστεί αυτόματα — κάνε copy-paste από Spotify');
+      } catch (_) {
+        showToast('❌ Αδυναμία ανάγνωσης Spotify — δοκίμασε copy-paste');
+      }
+    }
+
+    function loadExternalScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Load failed'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function importPartySeedFromFile(file) {
+      if (!file) return;
+      const name = (file.name || '').toLowerCase();
+      try {
+        if (name.endsWith('.txt') || name.endsWith('.csv')) {
+          const text = await file.text();
+          const lines = text.split(/\r?\n/).map(line => {
+            const cleaned = line.trim();
+            if (!cleaned) return '';
+            if (name.endsWith('.csv')) {
+              const cols = cleaned.split(/[;,]/).map(c => c.replace(/^"|"$/g, '').trim()).filter(Boolean);
+              return cols.length >= 2 ? `${cols[0]} - ${cols[1]}` : (cols[0] || '');
+            }
+            return cleaned;
+          }).filter(Boolean);
+          const added = appendPartySeedLines(lines);
+          showToast(`📄 Εισήχθησαν ${added} κομμάτια από ${file.name}`);
+          return;
+        }
+        if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
+          showToast('⏳ Φόρτωση Excel parser...');
+          await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1 });
+          const lines = rows.map(r => {
+            const cols = (Array.isArray(r) ? r : []).map(c => String(c || '').trim()).filter(Boolean);
+            return cols.length >= 2 ? `${cols[0]} - ${cols[1]}` : (cols[0] || '');
+          }).filter(Boolean);
+          const added = appendPartySeedLines(lines);
+          showToast(`📊 Εισήχθησαν ${added} κομμάτια από ${file.name}`);
+          return;
+        }
+        if (name.endsWith('.docx')) {
+          showToast('⏳ Φόρτωση Word parser...');
+          await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+          const buf = await file.arrayBuffer();
+          const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+          const lines = (res?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          const added = appendPartySeedLines(lines);
+          showToast(`📝 Εισήχθησαν ${added} κομμάτια από ${file.name}`);
+        }
+      } catch (err) {
+        logAppError('PartyImportFile', err?.message || String(err));
+        showToast('❌ Σφάλμα ανάγνωσης αρχείου');
+      }
+    }
+
+    async function callPartyAiJson(promptText, timeoutMs = 45000) {
+      const gemKey = getAiProviderKey('gemini');
+      const gptKey = getAiProviderKey('gpt');
+      const useProvider = (aiProvider === 'gpt' && gptKey) ? 'gpt' : (gemKey ? 'gemini' : 'gpt');
+      const activeKey = useProvider === 'gemini' ? gemKey : gptKey;
+      if (!activeKey) throw new Error('Λείπει AI API Key');
+
+      if (useProvider === 'gemini') {
+        const res = await callGeminiGenerateContent(activeKey, {
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: {
+            temperature: 0.75,
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingBudget: 0 }
+          }
+        }, false, timeoutMs);
+        if (!res.ok) throw new Error(res.errorMessage || 'Gemini error');
+        return res.text || '';
+      } else {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeKey}` },
+          body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: promptText }], temperature: 0.75 })
+        });
+        const d = await res.json();
+        if (!res.ok || d?.error) throw new Error(d?.error?.message || `HTTP ${res.status}`);
+        return d?.choices?.[0]?.message?.content || '';
+      }
+    }
+
+    function getPartyPhaseDescription() {
+      const durMs = Math.max(1, (partyAutopilotState.durationHours || 4) * 3600000);
+      const elapsedMs = partyAutopilotState.startedAt ? Math.max(0, Date.now() - partyAutopilotState.startedAt) : 0;
+      const pct = Math.min(1, elapsedMs / durMs);
+      const hrStr = `${(elapsedMs / 3600000).toFixed(1)}/${partyAutopilotState.durationHours || 4}ω`;
+      let phase = 'Warm-up (Αρχή)';
+      if (pct >= 0.75) phase = 'After / Χαλάρωση';
+      else if (pct >= 0.3) phase = 'Κορύφωση / Χορός';
+      else if (pct >= 0.15) phase = 'Ανέβασμα ρυθμού';
+      return { pct, hrStr, phase };
+    }
+
+    function refreshPartyLiveBarUI() {
+      const bar = document.getElementById('party-live-bar');
+      const stEl = document.getElementById('party-live-status');
+      const hdrBtn = document.getElementById('btn-header-autopilot');
+      if (!bar) return;
+      const isOn = Boolean(partyAutopilotState.active);
+      bar.classList.toggle('active', isOn);
+      if (hdrBtn) hdrBtn.style.borderColor = isOn ? '#a78bfa' : '';
+      if (isOn && stEl) {
+        const { hrStr, phase } = getPartyPhaseDescription();
+        const dir = partyAutopilotState.liveDirective ? ` • «${partyAutopilotState.liveDirective}»` : '';
+        stEl.textContent = `🎭 Party AI (${hrStr} • ${phase})${dir}`;
+      }
+    }
+
+    async function startPartyAutopilot(startPlayback = true) {
+      if (!aiFeatureMasterEnabled || !hasAnyValidAiKey()) {
+        showToast('⚠️ Χρειάζεται Gemini ή ChatGPT API Key στα Settings');
+        return;
+      }
+      if (!ensureYouTubeApiKey()) return;
+
+      const ta = document.getElementById('ap-seed-textarea');
+      const seedLines = (ta?.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      partyAutopilotState = {
+        ...partyAutopilotState,
+        active: true,
+        startedAt: partyAutopilotState.active && partyAutopilotState.startedAt ? partyAutopilotState.startedAt : Date.now(),
+        eventType: document.getElementById('ap-event-type')?.value || 'Σπιτικό Πάρτι',
+        durationHours: parseInt(document.getElementById('ap-duration')?.value || '4', 10),
+        langMix: document.getElementById('ap-lang-mix')?.value || '50% Ελληνικά / 50% Ξένα',
+        energyArc: document.getElementById('ap-energy-arc')?.value || 'Warm-up → Κορύφωση → Χαλάρωση',
+        extraRules: (document.getElementById('ap-extra-rules')?.value || '').trim(),
+        seedTracks: seedLines.slice(0, 200),
+        dnaSummary: '',
+        waveCount: 0
+      };
+      savePartyAutopilotState();
+      closePartyAutopilotModal();
+
+      if (seedLines.length > 0) {
+        try {
+          showToast('🧠 Ανάλυση μουσικού DNA πάρτι...');
+          const sample = seedLines.slice(0, 45).join('\n');
+          const dnaPrompt = `Summarize the musical taste of these ${seedLines.length} favorite tracks in 3 concise bullet points (genres, eras, artists/vibe, Greek vs foreign balance) for an AI DJ. Return plain JSON {"summary":"..."}.\nTracks:\n${sample}`;
+          const rawDna = await callPartyAiJson(dnaPrompt, 25000);
+          const m = rawDna.match(/\{[\s\S]*\}/);
+          if (m) {
+            const p = JSON.parse(m[0]);
+            if (p?.summary) partyAutopilotState.dnaSummary = String(p.summary).slice(0, 450);
+          }
+        } catch (_) {}
+      }
+      savePartyAutopilotState();
+
+      const added = await generateNextPartyAutopilotWave(6, false);
+      if (added > 0 && startPlayback) {
+        if (!autoDJ) await toggleAutoDJ();
+        else if (!decks.A.playing && !decks.B.playing) loadNextUnplayedToDeck('A', true);
+      }
+    }
+
+    async function generateNextPartyAutopilotWave(count = 6, replaceUpcoming = false) {
+      if (partyWaveInProgress || !partyAutopilotState.active) return 0;
+      if (!ensureYouTubeApiKey(true)) return 0;
+      partyWaveInProgress = true;
+      try {
+        const { hrStr, phase } = getPartyPhaseDescription();
+        const recentTitles = getRecentAutoDjTracks(10).map(t => t.title);
+        const queuedTitles = (queue || []).slice(-12).map(t => t.title);
+        const seedSample = (partyAutopilotState.seedTracks || []).slice(0, 15);
+        showToast(`🌊 Party AI: Δημιουργία ${count} κομματιών (${phase})...`);
+
+        const prompt = [
+          `You are an expert live Party DJ programming the next ${count} real, popular songs.`,
+          `Event: ${partyAutopilotState.eventType} | Elapsed: ${hrStr} | Current Phase: ${phase}`,
+          `Language Mix: ${partyAutopilotState.langMix} | Energy Arc: ${partyAutopilotState.energyArc}`,
+          `Selected Genres: ${(partyAutopilotState.genres || []).join(', ') || 'Mixed Party'}`,
+          partyAutopilotState.extraRules ? `Extra Rules: ${partyAutopilotState.extraRules}` : '',
+          partyAutopilotState.dnaSummary ? `Customer Taste DNA: ${partyAutopilotState.dnaSummary}` : '',
+          seedSample.length ? `Favorite Seed Examples: ${seedSample.join(' | ')}` : '',
+          partyAutopilotState.liveDirective ? `URGENT LIVE HOST INSTRUCTION (Follow strictly now!): ${partyAutopilotState.liveDirective}` : '',
+          `Avoid repeating these recent/queued tracks or their artists for at least 5 tracks: ${[...recentTitles, ...queuedTitles].slice(0, 16).join(' | ')}`,
+          `Return ONLY a raw JSON array of ${count} search queries in "Song Title - Artist" format.`
+        ].filter(Boolean).join('\n');
+
+        const raw = await callPartyAiJson(prompt, 45000);
+        const m = raw.match(/\[[\s\S]*\]/);
+        const queries = m ? JSON.parse(m[0]) : [];
+        if (!Array.isArray(queries) || queries.length === 0) {
+          showToast('⚠️ Το Party AI δεν επέστρεψε προτάσεις');
+          return 0;
+        }
+
+        const usedUris = new Set((queue || []).map(q => q.uri));
+        const newTracks = [];
+        for (const q of queries.slice(0, count + 2)) {
+          if (newTracks.length >= count) break;
+          const qStr = String(q || '').trim();
+          if (!qStr) continue;
+          try {
+            const pool = await searchAndEnrichYouTubePool(qStr, null, 5);
+            const pick = pool.find(t =>
+              !usedUris.has(t.uri)
+              && !isTrackInCurrentQueue(t.uri, t.title)
+              && !isTrackRecentlyPlayed(t.uri, t.title)
+              && !isArtistInRecentTracks(t.title, t.channel, 5)
+              && !newTracks.some(nt => isSameArtist(nt.title, t.title, t.channel))
+            ) || pool.find(t => !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title));
+            if (pick) {
+              usedUris.add(pick.uri);
+              const tr = buildTrackFromSearchResult(pick);
+              tr.partyAutopilotWave = true;
+              newTracks.push(tr);
+            }
+          } catch (_) {}
+        }
+
+        if (newTracks.length === 0) return 0;
+
+        if (replaceUpcoming) {
+          queue = queue.filter(t => t && (t.played || !t.partyAutopilotWave));
+        }
+        if (viewingHistory) toggleHistoryView(false);
+        queue.push(...newTracks);
+        partyAutopilotState.waveCount = (partyAutopilotState.waveCount || 0) + 1;
+        saveQueueAndSyncPlaylist(false);
+        renderQueue();
+        savePartyAutopilotState();
+        showToast(`🎭 Προστέθηκαν ${newTracks.length} κομμάτια Party AI (${phase})`);
+        return newTracks.length;
+      } catch (err) {
+        logAppError('PartyAutopilot', err?.message || String(err));
+        showToast(`❌ Party AI: ${(err?.message || 'Σφάλμα').slice(0, 70)}`);
+        return 0;
+      } finally {
+        partyWaveInProgress = false;
+      }
+    }
+
+    async function applyPartyLivePrompt() {
+      const inp = document.getElementById('party-live-prompt-input');
+      const dir = (inp?.value || '').trim();
+      if (!dir) { showToast('Γράψε μια οδηγία (π.χ. ανέβασε ρυθμό)'); return; }
+      partyAutopilotState.liveDirective = dir;
+      savePartyAutopilotState();
+      if (inp) inp.value = '';
+      await generateNextPartyAutopilotWave(6, true);
+    }
+
+    function stopPartyAutopilot() {
+      partyAutopilotState.active = false;
+      partyAutopilotState.liveDirective = '';
+      savePartyAutopilotState();
+      showToast('🛑 Το AI Party Autopilot σταμάτησε');
+    }
+
     async function prepareNextAutoDJTrackForDeck(targetDeckId, autoPlay) {
+      if (partyAutopilotState.active && autoDJ) {
+        const unplayedCount = (queue || []).filter(t => t && !t.played && t.source !== 'radio').length;
+        if (unplayedCount === 0) {
+          await generateNextPartyAutopilotWave(6, false);
+        } else if (unplayedCount <= 1 && !partyWaveInProgress) {
+          generateNextPartyAutopilotWave(6, false);
+        }
+        if (loadNextUnplayedToDeck(targetDeckId, autoPlay)) {
+          return true;
+        }
+      }
+
       if (autoDJ && aiFeatureMasterEnabled && aiDjActive) {
         const seed = getSeedTrackForSimilar(targetDeckId);
         const aiTracks = await fetchAiRecommendedTracks(1, seed);
@@ -13040,12 +13668,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.41';
+    const CURRENT_RELEASE_TAG = 'v3.01.42';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.41',
+        version: 'v3.01.42',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎭 Νέο AI Party Autopilot (MVP): ερωτηματολόγιο εκδήλωσης (διάρκεια, αναλογία Ελληνικών/Ξένων, καμπύλη ενέργειας, είδη μουσικής όπως Ζεϊμπέκικα/Τσιφτετέλια/Λαϊκά/Ροκ/Dance κ.ά.), φόρτωση seed κομματιών από SHandDJ, YouTube Playlist, Last.fm, Spotify URL ή αρχεία (.txt/.csv/.xlsx/.docx), Wave Engine (κύματα 6 κομματιών με 5-track artist cooldown) & Live Prompt Bar για real-time οδηγίες.'
+        ]
+      },
+      {
+        version: 'v3.01.41',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🤖 Auto-DJ & Φίλτρο Καλλιτέχνη: σωστή αναγνώριση καλλιτέχνη τόσο σε «Τίτλος - Καλλιτέχνης» όσο και σε «Καλλιτέχνης - Τίτλος» + νέος κανόνας αποφυγής ίδιου καλλιτέχνη για 5 κομμάτια (με & χωρίς AI).'
         ]
@@ -13895,6 +14531,7 @@
       refreshPlaylistUI();
       refreshShuffleButtonUI();
       refreshPartyQrModalUI();
+      refreshPartyLiveBarUI();
       if (partyTopicId) startPartyPollingLoop();
       checkIncomingSharedPlaylistOnLoad();
       restoreDriveSessionOnLoad();
