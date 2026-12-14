@@ -3125,7 +3125,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.45)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.46)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3561,7 +3561,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.45</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.46</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3866,7 +3866,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.45';
+    const APP_VERSION = 'v3.01.46';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4830,10 +4830,19 @@
       }
     }
 
+    let remoteSyncInFlight = false;
+    let remoteSyncLastFailAt = 0;
+
     async function syncRemoteBridgeTick() {
       if (!remoteSyncEnabled) return;
       if (typeof guestParams !== 'undefined' && guestParams) return;
+      if (remoteSyncInFlight) return;
+      if (!remoteBridgeConnected && (Date.now() - remoteSyncLastFailAt) < 5000) return;
+
       const bridgeUrl = (typeof offlineBridgeUrl === 'string' && offlineBridgeUrl) ? offlineBridgeUrl : 'http://127.0.0.1:8765';
+      remoteSyncInFlight = true;
+      const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ac ? setTimeout(() => { try { ac.abort(); } catch (_) {} }, 3000) : null;
       try {
         const plName = activePlaylistId && savedPlaylists[activePlaylistId]
           ? savedPlaylists[activePlaylistId].name
@@ -4853,12 +4862,18 @@
         const stRes = await fetch(`${bridgeUrl}/remote/state`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(statePayload)
+          body: JSON.stringify(statePayload),
+          signal: ac ? ac.signal : undefined
         });
-        if (!stRes.ok) return;
+        if (!stRes.ok) {
+          remoteSyncLastFailAt = Date.now();
+          return;
+        }
         remoteBridgeConnected = true;
 
-        const pollRes = await fetch(`${bridgeUrl}/remote/poll?since=${remoteLastCmdId}`);
+        const pollRes = await fetch(`${bridgeUrl}/remote/poll?since=${remoteLastCmdId}`, {
+          signal: ac ? ac.signal : undefined
+        });
         if (pollRes.ok) {
           const d = await pollRes.json();
           if (d && d.ok && Array.isArray(d.cmds)) {
@@ -4870,12 +4885,16 @@
         }
       } catch (_) {
         remoteBridgeConnected = false;
+        remoteSyncLastFailAt = Date.now();
+      } finally {
+        if (timer) clearTimeout(timer);
+        remoteSyncInFlight = false;
       }
     }
 
     setTimeout(() => {
       if (remotePollTimer) clearInterval(remotePollTimer);
-      remotePollTimer = setInterval(syncRemoteBridgeTick, 700);
+      remotePollTimer = setInterval(syncRemoteBridgeTick, 1500);
     }, 2000);
 
     async function copyPartyGuestLink() {
@@ -14631,12 +14650,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.45';
+    const CURRENT_RELEASE_TAG = 'v3.01.46';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.45',
+        version: 'v3.01.46',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🛠️ Διόρθωση Bridge Failed to fetch: το Remote Sync (`/remote/state`) δεν μπουκώνει πλέον τις 6 συνδέσεις του browser προς το `127.0.0.1:8765` (in-flight lock, 3s timeout, 5s backoff), επιτρέποντας στα downloads MP3 να περνάνε αμέσως.'
+        ]
+      },
+      {
+        version: 'v3.01.45',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎭 Βελτιώσεις Party AI & DJ ροής: αυστηροί κανόνες ανά φάση (όχι remixes/απότομες βουτιές στο Warm-up), ομαλά blocks 2–3 κομματιών, αντιπροσωπευτικό δείγμα αγαπημένων & κουμπιά «🔥 Ανέβασε / 😌 Ανάσα».',
           '✂️ Μετονομασία κουμπιών Deck σε «✂️ Αρχή / ✂️ Τέλος».',
