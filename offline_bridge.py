@@ -22,6 +22,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+BRIDGE_VERSION = "0.1.0"
 HOST = "127.0.0.1"
 CLI_ARGS = sys.argv[1:]
 CLI_LOCAL_APP = "--local-app" in CLI_ARGS
@@ -461,21 +462,27 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
 
     def _send_json(self, code: int, payload: dict):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self._send_cors()
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self._send_cors()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError, OSError):
+            pass
 
     def _read_json(self) -> dict:
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length <= 0:
             return {}
         raw = self.rfile.read(length)
+        if not raw or not raw.strip():
+            return {}
         return json.loads(raw.decode("utf-8"))
 
     def do_OPTIONS(self):
@@ -579,7 +586,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/ping":
             self._send_json(200, {
                 "ok": True,
-                "version": "1.2",
+                "version": BRIDGE_VERSION,
                 "localApp": is_local_app_enabled(),
                 "cwd": os.getcwd(),
             })
@@ -805,7 +812,7 @@ if __name__ == "__main__":
     local_app_on = is_local_app_enabled()
     remote_on = bool(cfg.get("remoteControlEnabled", True))
     bind_host = "0.0.0.0" if remote_on else HOST
-    print(f"Single Hand DJ Offline Bridge listening on http://{HOST}:{PORT} (localApp={'ON' if local_app_on else 'OFF'}, remote={'ON' if remote_on else 'OFF'})", flush=True)
+    print(f"Single Hand DJ Offline Bridge v{BRIDGE_VERSION} listening on http://{HOST}:{PORT} (localApp={'ON' if local_app_on else 'OFF'}, remote={'ON' if remote_on else 'OFF'})", flush=True)
     if remote_on:
         lan_ip = get_lan_ip()
         print(f"Mobile Remote URL: http://{lan_ip}:{PORT}/remote?pin={cfg.get('remotePin', '')}", flush=True)
