@@ -2924,9 +2924,11 @@
             <div style="font-size:0.8em; color:var(--text-muted);">Πάτα <strong>🧪 Ξεκίνα Emulation</strong> ή <strong>🌊 +6 Τραγούδια</strong> για να δεις τα τραγούδια στην κυματομορφή.</div>
           </div>
 
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="ap-emu-live-prompt" placeholder="Live οδηγία από το επιλεγμένο σημείο (π.χ. βάλε 2 ζεϊμπέκικα, ανέβασε 90s dance)..." onkeydown="if(event.key==='Enter') applyPartyEmuLivePrompt()" style="flex:1; min-width:0; font-size:0.8em; padding:6px 8px;" />
-            <button type="button" class="btn-save-active" onclick="applyPartyEmuLivePrompt()" style="min-height:32px; padding:4px 10px; font-size:0.78em; white-space:nowrap;">⚡ Εντολή</button>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <input type="text" id="ap-emu-live-prompt" placeholder="Live οδηγία (π.χ. βάλε 2 ζεϊμπέκικα, ανέβασε 90s dance)..." onkeydown="if(event.key==='Enter') applyPartyEmuLivePrompt()" style="flex:1 1 180px; min-width:0; font-size:0.8em; padding:6px 8px;" />
+            <button type="button" class="btn-save-active" onclick="applyPartyEmuLivePrompt()" style="min-height:32px; padding:4px 9px; font-size:0.78em; white-space:nowrap;">⚡ Εντολή</button>
+            <button type="button" onclick="applyQuickPartyVibe('up', true)" style="min-height:32px; padding:4px 8px; font-size:0.76em; border-color:#f97316; color:#fed7aa; white-space:nowrap;" title="Ο κόσμος θέλει χορό τώρα — ανέβασε ρυθμό!">🔥 Ανέβασε</button>
+            <button type="button" onclick="applyQuickPartyVibe('breather', true)" style="min-height:32px; padding:4px 8px; font-size:0.76em; border-color:#38bdf8; color:#bae6fd; white-space:nowrap;" title="Πάρε μια ανάσα 2-3 πιο χαλαρά/τραγουδιστά κομμάτια">😌 Ανάσα</button>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -3123,7 +3125,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.44)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.45)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3559,7 +3561,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.44</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.45</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3637,9 +3639,9 @@
           <input type="range" class="seek-slider" id="seek-a" min="0" max="1000" value="0"
             oninput="onSeekInput('A', this.value)" onchange="onSeekCommit('A', this.value)" />
           <div class="cue-row">
-            <button id="cue-in-btn-a" onclick="setDeckCueIn('A')">📍 In: 00:00</button>
-            <button id="cue-out-btn-a" onclick="setDeckCueOut('A')">🏁 Out: Τέλος</button>
-            <button onclick="clearDeckCues('A')" title="Καθαρισμός Cue">✕</button>
+            <button id="cue-in-btn-a" onclick="setDeckCueIn('A')" title="Ορισμός σημείου έναρξης κομματιού (Cue In)">✂️ Αρχή: 00:00</button>
+            <button id="cue-out-btn-a" onclick="setDeckCueOut('A')" title="Ορισμός σημείου λήξης / αλλαγής κομματιού (Cue Out)">✂️ Τέλος: —</button>
+            <button onclick="clearDeckCues('A')" title="Καθαρισμός Αρχής/Τέλους">✕</button>
           </div>
           <div class="trim-row">
             <button onclick="adjustDeckTrackGain('A', -5)" title="Μείωση έντασης κομματιού (-5%)">🔉 -</button>
@@ -3669,9 +3671,9 @@
           <input type="range" class="seek-slider" id="seek-b" min="0" max="1000" value="0"
             oninput="onSeekInput('B', this.value)" onchange="onSeekCommit('B', this.value)" />
           <div class="cue-row">
-            <button id="cue-in-btn-b" onclick="setDeckCueIn('B')">📍 In: 00:00</button>
-            <button id="cue-out-btn-b" onclick="setDeckCueOut('B')">🏁 Out: Τέλος</button>
-            <button onclick="clearDeckCues('B')" title="Καθαρισμός Cue">✕</button>
+            <button id="cue-in-btn-b" onclick="setDeckCueIn('B')" title="Ορισμός σημείου έναρξης κομματιού (Cue In)">✂️ Αρχή: 00:00</button>
+            <button id="cue-out-btn-b" onclick="setDeckCueOut('B')" title="Ορισμός σημείου λήξης / αλλαγής κομματιού (Cue Out)">✂️ Τέλος: —</button>
+            <button onclick="clearDeckCues('B')" title="Καθαρισμός Αρχής/Τέλους">✕</button>
           </div>
           <div class="trim-row">
             <button onclick="adjustDeckTrackGain('B', -5)" title="Μείωση έντασης κομματιού (-5%)">🔉 -</button>
@@ -3782,9 +3784,11 @@
           <button type="button" onclick="generateNextPartyAutopilotWave(6, true)" style="border-color:#a78bfa; color:#ddd6fe;" title="Παραγωγή νέου κύματος 6 κομματιών για το τρέχον σημείο της κυματομορφής">🌊 Κύμα Εδώ</button>
           <button type="button" id="btn-party-emu-autorun" onclick="togglePartyEmulationAutoRun()" title="Αυτόματη γρήγορη προώθηση (10λ / 2.5δ)">⚡ Auto-Run</button>
         </div>
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="party-live-prompt-input" placeholder="Ζωντανή οδηγία (π.χ. ανέβασε 90s dance, πιο χαλαρά, βάλε νησιώτικα)..." onkeydown="if(event.key==='Enter') applyPartyLivePrompt()" style="flex:1; min-width:0; font-size:0.82em; padding:6px 8px;" />
-          <button type="button" class="btn-save-active" onclick="applyPartyLivePrompt()" style="min-height:32px; padding:4px 10px; font-size:0.8em; white-space:nowrap;">⚡ Εντολή</button>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <input type="text" id="party-live-prompt-input" placeholder="Ζωντανή οδηγία (π.χ. ανέβασε 90s dance, πιο χαλαρά, βάλε νησιώτικα)..." onkeydown="if(event.key==='Enter') applyPartyLivePrompt()" style="flex:1 1 180px; min-width:0; font-size:0.82em; padding:6px 8px;" />
+          <button type="button" class="btn-save-active" onclick="applyPartyLivePrompt()" style="min-height:32px; padding:4px 9px; font-size:0.8em; white-space:nowrap;">⚡ Εντολή</button>
+          <button type="button" onclick="applyQuickPartyVibe('up', false)" style="min-height:32px; padding:4px 8px; font-size:0.78em; border-color:#f97316; color:#fed7aa; white-space:nowrap;" title="Ανέβασε ρυθμό & χορό τώρα">🔥 Ανέβασε</button>
+          <button type="button" onclick="applyQuickPartyVibe('breather', false)" style="min-height:32px; padding:4px 8px; font-size:0.78em; border-color:#38bdf8; color:#bae6fd; white-space:nowrap;" title="Πάρε μια ανάσα 2-3 πιο χαλαρά κομμάτια">😌 Ανάσα</button>
         </div>
       </div>
 
@@ -3862,7 +3866,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.44';
+    const APP_VERSION = 'v3.01.45';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -8887,18 +8891,18 @@
       const outBtn = document.getElementById(`cue-out-btn-${id.toLowerCase()}`);
 
       if (track && track.cueIn > 0) {
-        inBtn.textContent = `📍 In: ${formatTime(track.cueIn)}`;
+        inBtn.textContent = `✂️ Αρχή: ${formatTime(track.cueIn)}`;
         inBtn.classList.add('cue-active');
       } else {
-        inBtn.textContent = '📍 In: 00:00';
+        inBtn.textContent = '✂️ Αρχή: 00:00';
         inBtn.classList.remove('cue-active');
       }
 
       if (track && track.cueOut > 0) {
-        outBtn.textContent = `🏁 Out: ${formatTime(track.cueOut)}`;
+        outBtn.textContent = `✂️ Τέλος: ${formatTime(track.cueOut)}`;
         outBtn.classList.add('cue-active');
       } else {
-        outBtn.textContent = '🏁 Out: Τέλος';
+        outBtn.textContent = '✂️ Τέλος: —';
         outBtn.classList.remove('cue-active');
       }
     }
@@ -9399,7 +9403,9 @@
 
     function onDeckError(id, errCode) {
       const d = decks[id];
+      const wasDeckActive = !d.userPaused || d.playing;
       d.readyToPlay = false;
+      d.playing = false;
       updateDeckUI(id);
 
       if (d.source === 'radio') {
@@ -9418,8 +9424,12 @@
         }
       }
       showToast(`🔒 Deck ${id}: Κλειδωμένο. Πάτα "🔎 Βρες άλλο"`);
-      if (autoDJ) {
-        setTimeout(() => prepareNextAutoDJTrackForDeck(id, true), 1200);
+      if (autoDJ && (wasDeckActive || decks.A.playing || decks.B.playing)) {
+        setTimeout(() => {
+          if (!autoDJ) return;
+          if (!decks.A.playing && !decks.B.playing && decks[id].userPaused) return;
+          prepareNextAutoDJTrackForDeck(id, true);
+        }, 1200);
       }
     }
 
@@ -11586,6 +11596,76 @@
       await generateEmuStudioWaves(waves);
     }
 
+    function samplePartySeedTracks(seeds, maxCount = 18) {
+      if (!Array.isArray(seeds) || seeds.length === 0) return [];
+      if (seeds.length <= maxCount) return seeds;
+      const step = seeds.length / maxCount;
+      const out = [];
+      for (let i = 0; i < maxCount; i++) {
+        const idx = Math.min(seeds.length - 1, Math.floor(i * step + Math.random() * Math.max(1, step * 0.6)));
+        if (seeds[idx]) out.push(seeds[idx]);
+      }
+      return out;
+    }
+
+    function isBadPartyYouTubeTitle(title, query, phase) {
+      const t = (title || '').toLowerCase();
+      const q = (query || '').toLowerCase();
+      const bannedAlways = ['nightcore', '8d audio', 'sped up', 'slowed + reverb', '1 hour', '10 hours', 'karaoke', 'instrumental cover', 'lyrics video reaction'];
+      if (bannedAlways.some(w => !q.includes(w) && t.includes(w))) return true;
+      if ((phase.includes('Warm-up') || phase.includes('Χαλάρωση')) && !q.includes('remix') && /\b(remix|bootleg|mashup|club mix|extended mix|dj set)\b/i.test(t)) {
+        return true;
+      }
+      return false;
+    }
+
+    function buildPartyWavePrompt(count, hrStr, phase, recentTitles = []) {
+      const seedSample = samplePartySeedTracks(partyAutopilotState.seedTracks || [], 18);
+      let phaseGuidance = 'WARM-UP (90-112 BPM): Welcoming, familiar, groovy feel-good tracks (soft entexna, chill pop, acoustic/groove, light lounge). STRICTLY NO club remixes, NO heavy zeibekika/tsiftetelia, NO peak-hour dance, and NO sudden drop from upbeat disco to a sad slow ballad.';
+      if (phase.includes('Ανέβασμα')) {
+        phaseGuidance = 'BUILDING ENERGY (105-120 BPM): Gradually lift the room with sing-along hits, upbeat pop/rock, light disco/funk. Keep transitions smooth with no sudden mood crashes.';
+      } else if (phase.includes('Κορύφωση')) {
+        phaseGuidance = 'PEAK DANCEFLOOR (118-132 BPM or high-energy Greek dance/laika/tsiftetelia/island): Keep people dancing! Maintain high energy and smooth flow.';
+      } else if (phase.includes('Χαλάρωση')) {
+        phaseGuidance = 'LATE-NIGHT WIND-DOWN (85-105 BPM): Emotional sing-alongs, classic zeibekika/entexna/rock ballads, warm nostalgic closers.';
+      }
+
+      return [
+        `You are an experienced, taste-driven human Party DJ programming the next ${count} real, popular songs.`,
+        `Event: ${partyAutopilotState.eventType} | Elapsed: ${hrStr} | Current Phase: ${phase}`,
+        `PHASE DJ RULE: ${phaseGuidance}`,
+        `DJ FLOW & BLOCKS RULE: Never zig-zag randomly between unrelated genres/languages on every track! Group tracks into coherent mini-sets of 2-3 songs (e.g. 3 Greek tracks of matching tempo/vibe, then 3 Foreign tracks of matching tempo/vibe) so transitions feel natural.`,
+        `Language Mix Target: ${partyAutopilotState.langMix} | Energy Arc: ${partyAutopilotState.energyArc}`,
+        `Selected Genres: ${(partyAutopilotState.genres || []).join(', ') || 'Mixed Party'}`,
+        partyAutopilotState.extraRules ? `Extra Rules: ${partyAutopilotState.extraRules}` : '',
+        partyAutopilotState.dnaSummary ? `Customer Taste DNA: ${partyAutopilotState.dnaSummary}` : '',
+        seedSample.length ? `Representative Customer Favorites: ${seedSample.join(' | ')}` : '',
+        partyAutopilotState.liveDirective ? `URGENT LIVE HOST / CROWD INSTRUCTION (Follow strictly now!): ${partyAutopilotState.liveDirective}` : '',
+        recentTitles.length ? `Avoid repeating these recent/queued tracks or their artists for at least 5 tracks: ${recentTitles.slice(-16).join(' | ')}` : '',
+        `Return ONLY a raw JSON array of ${count} clean canonical queries in "Song Title - Artist" format (original studio versions, NO "(Remix)" unless explicitly requested).`
+      ].filter(Boolean).join('\n');
+    }
+
+    async function applyQuickPartyVibe(mode, inModal = false) {
+      const directive = mode === 'up'
+        ? 'Ο κόσμος θέλει χορό τώρα! Ανέβασε αμέσως ρυθμό, ενέργεια και BPM με δυνατά χορευτικά κομμάτια (2-3 συνεχόμενα).'
+        : 'Πάρε μια ανάσα: βάλε 2-3 πιο χαλαρά, μελωδικά / τραγουδιστά κομμάτια (όχι βαριά κατάθλιψη) για να ξεκουραστεί λίγο ο κόσμος πριν ξανανεβάσουμε.';
+      partyAutopilotState.liveDirective = directive;
+      savePartyAutopilotState();
+      if (inModal) {
+        const tracks = Array.isArray(partyAutopilotState.emuTracks) ? partyAutopilotState.emuTracks : [];
+        if (tracks.length > 0) {
+          const cutIdx = Math.max(0, Math.min(tracks.length - 1, partyAutopilotState.emuSelectedIndex || tracks.length - 1));
+          partyAutopilotState.emuTracks = tracks.slice(0, cutIdx + 1);
+          savePartyAutopilotState();
+          refreshPartyEmuStudioUI(false);
+        }
+        await generateEmuStudioWaves(1);
+      } else {
+        await generateNextPartyAutopilotWave(6, true);
+      }
+    }
+
     async function generateEmuStudioWaves(waveCount = 1) {
       if (partyWaveInProgress) return 0;
       if (!aiFeatureMasterEnabled || !hasAnyValidAiKey()) {
@@ -11606,21 +11686,9 @@
           const hrStr = `${((existing.length * 3.8) / 60).toFixed(1)}/${partyAutopilotState.durationHours || 4}ω`;
           const { phase } = getPhaseMetaForPct(pct);
           const recentTitles = existing.slice(-14).map(t => (t.title || '').replace(/^🧪\s*/, ''));
-          const seedSample = (partyAutopilotState.seedTracks || []).slice(0, 15);
           showToast(`🧪 Emulation Κύμα ${w + 1}/${waveCount} (${phase}${isDryRun ? ' • 0 units' : ''})...`);
 
-          const prompt = [
-            `You are an expert live Party DJ programming the next 6 real, popular songs.`,
-            `Event: ${partyAutopilotState.eventType} | Elapsed: ${hrStr} | Current Phase: ${phase}`,
-            `Language Mix: ${partyAutopilotState.langMix} | Energy Arc: ${partyAutopilotState.energyArc}`,
-            `Selected Genres: ${(partyAutopilotState.genres || []).join(', ') || 'Mixed Party'}`,
-            partyAutopilotState.extraRules ? `Extra Rules: ${partyAutopilotState.extraRules}` : '',
-            partyAutopilotState.dnaSummary ? `Customer Taste DNA: ${partyAutopilotState.dnaSummary}` : '',
-            seedSample.length ? `Favorite Seed Examples: ${seedSample.join(' | ')}` : '',
-            partyAutopilotState.liveDirective ? `URGENT LIVE HOST INSTRUCTION (Follow strictly now!): ${partyAutopilotState.liveDirective}` : '',
-            `Avoid repeating these recent tracks or their artists for at least 5 tracks: ${recentTitles.join(' | ')}`,
-            `Return ONLY a raw JSON array of 6 search queries in "Song Title - Artist" format.`
-          ].filter(Boolean).join('\n');
+          const prompt = buildPartyWavePrompt(6, hrStr, phase, recentTitles);
 
           const raw = await callPartyAiJson(prompt, 45000);
           const m = raw.match(/\[[\s\S]*\]/);
@@ -11651,9 +11719,11 @@
               try {
                 const pool = await searchAndEnrichYouTubePool(qStr, null, 5);
                 const pick = pool.find(t =>
-                  !existing.some(et => et.uri === t.uri)
+                  !isBadPartyYouTubeTitle(t.title, qStr, phase)
+                  && !existing.some(et => et.uri === t.uri)
                   && !newBatch.some(nt => nt.uri === t.uri || isSameArtist(nt.title, t.title, t.channel))
-                ) || pool[0];
+                ) || pool.find(t => !isBadPartyYouTubeTitle(t.title, qStr, phase) && !existing.some(et => et.uri === t.uri))
+                  || pool[0];
                 if (pick) {
                   const tr = buildTrackFromSearchResult(pick);
                   tr.partyAutopilotWave = true;
@@ -11921,21 +11991,9 @@
         const { pct, hrStr, phase } = getPartyPhaseDescription();
         const recentTitles = getRecentAutoDjTracks(10).map(t => t.title);
         const queuedTitles = (queue || []).slice(-12).map(t => t.title);
-        const seedSample = (partyAutopilotState.seedTracks || []).slice(0, 15);
         showToast(`🌊 Party AI: Δημιουργία ${count} κομματιών (${phase}${isDryRun ? ' • 0 units' : ''})...`);
 
-        const prompt = [
-          `You are an expert live Party DJ programming the next ${count} real, popular songs.`,
-          `Event: ${partyAutopilotState.eventType} | Elapsed: ${hrStr} | Current Phase: ${phase}`,
-          `Language Mix: ${partyAutopilotState.langMix} | Energy Arc: ${partyAutopilotState.energyArc}`,
-          `Selected Genres: ${(partyAutopilotState.genres || []).join(', ') || 'Mixed Party'}`,
-          partyAutopilotState.extraRules ? `Extra Rules: ${partyAutopilotState.extraRules}` : '',
-          partyAutopilotState.dnaSummary ? `Customer Taste DNA: ${partyAutopilotState.dnaSummary}` : '',
-          seedSample.length ? `Favorite Seed Examples: ${seedSample.join(' | ')}` : '',
-          partyAutopilotState.liveDirective ? `URGENT LIVE HOST INSTRUCTION (Follow strictly now!): ${partyAutopilotState.liveDirective}` : '',
-          `Avoid repeating these recent/queued tracks or their artists for at least 5 tracks: ${[...recentTitles, ...queuedTitles].slice(0, 16).join(' | ')}`,
-          `Return ONLY a raw JSON array of ${count} search queries in "Song Title - Artist" format.`
-        ].filter(Boolean).join('\n');
+        const prompt = buildPartyWavePrompt(count, hrStr, phase, [...recentTitles, ...queuedTitles]);
 
         const raw = await callPartyAiJson(prompt, 45000);
         const m = raw.match(/\[[\s\S]*\]/);
@@ -11972,12 +12030,14 @@
           try {
             const pool = await searchAndEnrichYouTubePool(qStr, null, 5);
             const pick = pool.find(t =>
-              !usedUris.has(t.uri)
+              !isBadPartyYouTubeTitle(t.title, qStr, phase)
+              && !usedUris.has(t.uri)
               && !isTrackInCurrentQueue(t.uri, t.title)
               && !isTrackRecentlyPlayed(t.uri, t.title)
               && !isArtistInRecentTracks(t.title, t.channel, 5)
               && !newTracks.some(nt => isSameArtist(nt.title, t.title, t.channel))
-            ) || pool.find(t => !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title));
+            ) || pool.find(t => !isBadPartyYouTubeTitle(t.title, qStr, phase) && !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title))
+              || pool.find(t => !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title));
             if (pick) {
               usedUris.add(pick.uri);
               const tr = buildTrackFromSearchResult(pick);
@@ -12072,7 +12132,7 @@
         return true;
       }
 
-      if (autoDJ) {
+      if (autoDJ && radioMode) {
         const seed = getSeedTrackForSimilar(targetDeckId);
         const radioTrack = await fetchOneRadioTrack(seed);
         if (radioTrack) {
@@ -12080,6 +12140,10 @@
           showToast(`✨ Auto-Similar: ${radioTrack.title}`);
           return true;
         }
+      }
+
+      if (autoDJ && !radioMode && !aiDjActive) {
+        showToast('🏁 Τέλος λίστας (Auto-Similar: OFF)');
       }
 
       return false;
@@ -14233,6 +14297,11 @@
 
     function loadSavedPlaylist(plId) {
       if (viewingHistory) toggleHistoryView(false);
+      if (partyAutopilotState && partyAutopilotState.active) {
+        partyAutopilotState.active = false;
+        partyAutopilotState.liveDirective = '';
+        savePartyAutopilotState();
+      }
       resetAiArrangeState();
       clearListFilter();
       activePlaylistId = plId;
@@ -14562,12 +14631,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.44';
+    const CURRENT_RELEASE_TAG = 'v3.01.45';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.44',
+        version: 'v3.01.45',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎭 Βελτιώσεις Party AI & DJ ροής: αυστηροί κανόνες ανά φάση (όχι remixes/απότομες βουτιές στο Warm-up), ομαλά blocks 2–3 κομματιών, αντιπροσωπευτικό δείγμα αγαπημένων & κουμπιά «🔥 Ανέβασε / 😌 Ανάσα».',
+          '✂️ Μετονομασία κουμπιών Deck σε «✂️ Αρχή / ✂️ Τέλος».',
+          '🛠️ Διορθώσεις Auto-DJ: δεν ξαναπαίζει μόνο του από σφάλμα όταν έχεις σταματήσει και τα δύο decks, σέβεται το Auto-Similar OFF στο τέλος της λίστας και απενεργοποιεί το Party AI όταν αλλάζεις λίστα.'
+        ]
+      },
+      {
+        version: 'v3.01.44',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🧪 Party Emulator Studio μέσα στο Party AI: ευρεία διάταξη 2 στηλών σε PC, κυματομορφή τραγουδιών (κάθε γραμμούλα = 1 τραγούδι με κλικ για επιλογή & κάρτα προεπισκόπησης), ορατή σειρά αναπαραγωγής, Dry-Run (0 YouTube units), Live οδηγίες από επιλεγμένο σημείο & αποστολή στη λίστα.'
         ]
