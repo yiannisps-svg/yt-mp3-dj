@@ -2719,6 +2719,65 @@
       font-weight: 700;
     }
 
+    /* UI Mode & Custom Feature Visibility Rules */
+    body.ui-hide-remote #btn-header-remote { display: none !important; }
+    body.ui-hide-party-ai #btn-header-autopilot { display: none !important; }
+    body.ui-hide-help #btn-header-help { display: none !important; }
+    body.ui-hide-cue .cue-row { display: none !important; }
+    body.ui-hide-gain .trim-row { display: none !important; }
+    body.ui-hide-vol .vol-group { display: none !important; }
+    body.ui-hide-pl-manage .playlist-btns { display: none !important; }
+    body.ui-hide-pl-advanced #btn-merge-pl,
+    body.ui-hide-pl-advanced #btn-friends-pl { display: none !important; }
+    body.ui-hide-list-tools #btn-ai-arrange,
+    body.ui-hide-list-tools #btn-dedup-list,
+    body.ui-hide-list-tools #btn-alias-list,
+    body.ui-hide-list-tools #btn-reset-played { display: none !important; }
+    body.ui-hide-list-advanced #btn-ai-arrange,
+    body.ui-hide-list-advanced #btn-alias-list { display: none !important; }
+    body.ui-hide-offline-btn #btn-offline-dl-list { display: none !important; }
+    body.ui-hide-import .import-controls-area,
+    body.ui-hide-import .tab-import-mobile { display: none !important; }
+    body.ui-hide-bulk-import #btn-toggle-bulk-box,
+    body.ui-hide-bulk-import #bulk-box { display: none !important; }
+
+    .ui-mode-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ui-mode-pill-btn {
+      min-height: 38px;
+      padding: 6px 8px;
+      font-size: 0.84em;
+      border-radius: 8px;
+    }
+    .ui-mode-pill-btn.active {
+      background: #1e3a8a;
+      border-color: #60a5fa;
+      color: #eff6ff;
+    }
+    .ui-feat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 0.8em;
+    }
+    @media (max-width: 520px) {
+      .ui-feat-grid { grid-template-columns: 1fr; }
+    }
+    .ui-feat-chk-lbl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #09090b;
+      border: 1px solid #27272a;
+      border-radius: 6px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -3153,7 +3212,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.47)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.48)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3306,6 +3365,34 @@
       </div>
 
       <div id="settings-tab-general">
+
+      <!-- 0. UI Mode (Play / Basic / Advanced) + Custom Overrides -->
+      <div class="modal-section">
+        <div class="modal-section-title">0. Επίπεδο Εμφάνισης (Play / Basic / Advanced)</div>
+        <div class="ui-mode-pills">
+          <button type="button" class="ui-mode-pill-btn" id="btn-uimode-play" onclick="setUiMode('play')">🟢 Play</button>
+          <button type="button" class="ui-mode-pill-btn" id="btn-uimode-basic" onclick="setUiMode('basic')">🔵 Basic</button>
+          <button type="button" class="ui-mode-pill-btn" id="btn-uimode-advanced" onclick="setUiMode('advanced')">🟣 Advanced</button>
+        </div>
+        <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:8px;">
+          Κάθε Mode φορτώνει τις προεπιλογές του. Μπορείς να ανοίξεις/κλείσεις μεμονωμένα ό,τι χρειάζεσαι:
+        </div>
+        <div class="ui-feat-grid" id="ui-feat-overrides-grid">
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showCue" onchange="toggleUiFeature('showCue', this.checked)" /><span>✂️ Αρχή / ✂️ Τέλος (Cue)</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showGain" onchange="toggleUiFeature('showGain', this.checked)" /><span>🎚️ Gain +/- στα Decks</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showVol" onchange="toggleUiFeature('showVol', this.checked)" /><span>🔊 Volume Slider στα Decks</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPartyAi" onchange="toggleUiFeature('showPartyAi', this.checked)" /><span>🎭 Party AI</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showRemote" onchange="toggleUiFeature('showRemote', this.checked)" /><span>📱 Τηλεκοντρόλ (Remote)</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showHelp" onchange="toggleUiFeature('showHelp', this.checked)" /><span>❓ Κουμπί Οδηγού</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPlManage" onchange="toggleUiFeature('showPlManage', this.checked)" /><span>💾 Διαχείριση Λιστών (Save/Νέα/History/Share)</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPlAdvanced" onchange="toggleUiFeature('showPlAdvanced', this.checked)" /><span>🔀 Merge & Λίστες Φίλων</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showListTools" onchange="toggleUiFeature('showListTools', this.checked)" /><span>🧹 Διπλά & 🔄 Έλεγχος</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showListAdvanced" onchange="toggleUiFeature('showListAdvanced', this.checked)" /><span>✨ AI Arrange & 🏷️ Alias</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showOfflineBtn" onchange="toggleUiFeature('showOfflineBtn', this.checked)" /><span>⬇️ Offline MP3 στη Λίστα</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showImport" onchange="toggleUiFeature('showImport', this.checked)" /><span>🔗 URL / Paste / +MP3 / Drive</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showBulkImport" onchange="toggleUiFeature('showBulkImport', this.checked)" /><span>📥 Μαζική Εισαγωγή</span></label>
+        </div>
+      </div>
 
       <!-- 1. Auto-DJ & Anti-Repeat -->
       <div class="modal-section">
@@ -3589,16 +3676,17 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.47</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.48</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
+      <button id="btn-header-ui-mode" onclick="cycleUiMode()" title="Αλλαγή επιπέδου εμφάνισης (Play / Basic / Advanced)" style="border-color:#38bdf8; color:#bae6fd;">🟢 Play</button>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
       <button id="btn-header-remote" onclick="openRemoteQrModal()" title="Τηλεκοντρόλ Κινητού (Wi-Fi)">📱 Remote</button>
       <button class="btn-party" id="btn-header-autopilot" onclick="openPartyAutopilotModal()" title="AI Party Autopilot (Αυτόνομο Πάρτι)">🎭 Party AI</button>
       <button onclick="changeFontScale(-0.15)" aria-label="Μικρότερα γράμματα">A-</button>
       <button onclick="changeFontScale(0.15)" aria-label="Μεγαλύτερα γράμματα">A+</button>
       <button onclick="toggleFullScreen()" aria-label="Πλήρης οθόνη" title="Πλήρης οθόνη">⛶</button>
-      <button onclick="openHelpModal()" aria-label="Οδηγός Χρήσης" title="Οδηγός & Συντομεύσεις (?)">❓</button>
+      <button id="btn-header-help" onclick="openHelpModal()" aria-label="Οδηγός Χρήσης" title="Οδηγός & Συντομεύσεις (?)">❓</button>
       <button onclick="openSettings()" aria-label="Ρυθμίσεις">⚙️</button>
     </div>
   </header>
@@ -3759,7 +3847,7 @@
           <button id="btn-merge-pl" onclick="openMergePlaylistModal()" title="Συγχώνευση άλλης λίστας στην τρέχουσα">🔀 Merge</button>
           <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
           <button id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
-          <button onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
+          <button id="btn-friends-pl" onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
           <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
           <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
         </div>
@@ -3861,7 +3949,7 @@
           </div>
           <div class="quick-btns">
             <button onclick="smartPaste()">📋 Paste</button>
-            <button onclick="toggleBulkBox()">📥 Μαζικά</button>
+            <button id="btn-toggle-bulk-box" onclick="toggleBulkBox()">📥 Μαζικά</button>
             <button onclick="document.getElementById('mp3-picker').click()">📁 + MP3</button>
             <button onclick="openDriveBrowser()">☁️ Drive MP3</button>
             <input type="file" id="mp3-picker" accept="audio/*" multiple style="display:none" onchange="handleMP3Files(this.files)" />
@@ -3894,7 +3982,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.47';
+    const APP_VERSION = 'v3.01.48';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5057,6 +5145,8 @@
       document.getElementById('btn-header-party').style.display = 'none';
       const autopilotBtn = document.getElementById('btn-header-autopilot');
       if (autopilotBtn) autopilotBtn.style.display = 'none';
+      const uiModeBtn = document.getElementById('btn-header-ui-mode');
+      if (uiModeBtn) uiModeBtn.style.display = 'none';
       document.getElementById('guest-party-portal').style.display = 'block';
       updateGuestQuotaBadge();
       return true;
@@ -10429,15 +10519,8 @@
 
       if (mixerAiBtn) {
         mixerAiBtn.style.display = 'none';
-        mixerAiBtn.disabled = !anyKey;
-        mixerAiBtn.title = anyKey
-          ? `Έξυπνος AI DJ (${aiProvider.toUpperCase()}) βάσει των προτιμήσεών σου`
-          : 'Όρισε Gemini ή GPT API Key στα ⚙️ Settings για ενεργοποίηση του AI DJ';
-        mixerAiBtn.textContent = !anyKey
-          ? '🧠 AI DJ (No Key)'
-          : (aiDjActive ? '🧠 AI DJ: ON' : '🧠 AI DJ: OFF');
-        mixerAiBtn.classList.toggle('active', aiDjActive && aiFeatureMasterEnabled && anyKey);
       }
+      if (typeof refreshSimilarButtonUI === 'function') refreshSimilarButtonUI();
 
       const keyLabel = document.getElementById('ai-api-status-label');
       const keyInp = document.getElementById('ai-api-key-input');
@@ -12402,28 +12485,62 @@
       return false;
     }
 
+    function refreshSimilarButtonUI() {
+      const btn = document.getElementById('btn-radio-mode');
+      if (!btn) return;
+      const useAi = Boolean(aiFeatureMasterEnabled && hasAnyValidAiKey());
+      const isOn = useAi ? Boolean(aiDjActive) : Boolean(radioMode);
+      if (useAi) {
+        btn.textContent = isOn ? '🧠 AI Similar: ON' : '🧠 AI Similar: OFF';
+        btn.title = 'AI Similar: επιλέγει παρόμοια κομμάτια με AI βάσει γούστου/ιστορικού';
+      } else {
+        btn.textContent = isOn ? '✨ Similar: ON' : '✨ Similar: OFF';
+        btn.title = autoDJ
+          ? 'Similar: παίζει συνεχώς παρόμοια κομμάτια από YouTube εκτός λίστας'
+          : 'Ενεργοποιείται όταν το Auto-DJ είναι ON';
+      }
+      btn.classList.toggle('active', isOn);
+    }
+
     function toggleRadioMode() {
       if (!autoDJ) {
         showToast('⚠️ Ενεργοποίησε πρώτα το 🤖 Auto-DJ');
         return;
       }
-      if (!radioMode && !ensureYouTubeApiKey()) return;
+      const useAi = Boolean(aiFeatureMasterEnabled && hasAnyValidAiKey());
+      const currentlyOn = useAi ? aiDjActive : radioMode;
+      if (!currentlyOn && !ensureYouTubeApiKey()) return;
+
+      if (useAi) {
+        aiDjActive = !aiDjActive;
+        radioMode = false;
+        refreshSimilarButtonUI();
+        if (aiDjActive) {
+          showToast('🧠 AI Similar ON: Διαλέγει έξυπνα παρόμοια κομμάτια βάσει γούστου');
+          const activeId = crossfadeValue < 50 ? 'A' : 'B';
+          const standbyId = activeId === 'A' ? 'B' : 'A';
+          if (!decks[standbyId].playing) {
+            prepareNextAutoDJTrackForDeck(standbyId, false);
+          }
+        } else {
+          showToast('🧠 AI Similar OFF: Επιστροφή στη σειρά της λίστας');
+        }
+        return;
+      }
 
       radioMode = !radioMode;
-      const btn = document.getElementById('btn-radio-mode');
-      btn.textContent = radioMode ? '✨ Auto-Similar: ON' : '✨ Auto-Similar: OFF';
-      btn.classList.toggle('active', radioMode);
+      aiDjActive = false;
+      refreshSimilarButtonUI();
 
       if (radioMode) {
-        if (aiDjActive) { aiDjActive = false; refreshAiSettingsUI(); }
-        showToast('✨ Auto-Similar ON: Παίζει συνεχώς δημοφιλή παρόμοια εκτός λίστας');
+        showToast('✨ Similar ON: Παίζει συνεχώς δημοφιλή παρόμοια εκτός λίστας');
         const activeId = crossfadeValue < 50 ? 'A' : 'B';
         const standbyId = activeId === 'A' ? 'B' : 'A';
         if (!decks[standbyId].playing) {
           prepareNextAutoDJTrackForDeck(standbyId, false);
         }
       } else {
-        showToast('✨ Auto-Similar OFF: Επιστροφή στη σειρά της λίστας');
+        showToast('✨ Similar OFF: Επιστροφή στη σειρά της λίστας');
       }
     }
 
@@ -12443,10 +12560,11 @@
 
       if (!autoDJ) {
         radioMode = false;
-        radioBtn.textContent = '✨ Auto-Similar: OFF';
-        radioBtn.classList.remove('active');
+        aiDjActive = false;
+        refreshSimilarButtonUI();
         return;
       }
+      refreshSimilarButtonUI();
 
       showToast(`Auto-DJ ON (Mix ${autoFadeSec}s, ${autoLeadSec}s πριν το τέλος)`);
       if (!decks.A.playing && !decks.B.playing) {
@@ -14885,12 +15003,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.47';
+    const CURRENT_RELEASE_TAG = 'v3.01.48';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.47',
+        version: 'v3.01.48',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎚️ Νέα 3 Επίπεδα Εμφάνισης (Play / Basic / Advanced) με προσαρμογή ανά επιλογή στα ⚙️ Settings (προεπιλογή Play: καθαρή οθόνη με μόνο τα απαραίτητα για live παίξιμο).',
+          '🧠 Ενοποίηση Similar & AI DJ: όταν υπάρχει AI Key, το κουμπί στο Mixer γίνεται αυτόματα «🧠 AI Similar» (αντί για 2 ξεχωριστά κουμπιά).'
+        ]
+      },
+      {
+        version: 'v3.01.47',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📱 Mobile Header 2 σειρών: τα κουμπιά στο πάνω μέρος κατεβαίνουν πλέον σε 2η σειρά στο κινητό ώστε να χωράνε όλα στην οθόνη.',
           '🔒 Καθυστέρηση 1s (αντί 2s) σε Seek/Volume, Crossfader & κουμπιά «100% A / 50-50 / 100% B» όταν παίζει Deck.',
@@ -15765,9 +15892,143 @@
       });
     }
 
+    // --- UI MODES (PLAY / BASIC / ADVANCED) + CUSTOM OVERRIDES ---
+    const UI_MODE_PRESETS = {
+      play: {
+        showRemote: false,
+        showPartyAi: false,
+        showHelp: false,
+        showCue: false,
+        showGain: false,
+        showVol: false,
+        showPlManage: false,
+        showPlAdvanced: false,
+        showListTools: false,
+        showListAdvanced: false,
+        showOfflineBtn: false,
+        showImport: false,
+        showBulkImport: false
+      },
+      basic: {
+        showRemote: false,
+        showPartyAi: true,
+        showHelp: true,
+        showCue: false,
+        showGain: false,
+        showVol: false,
+        showPlManage: true,
+        showPlAdvanced: false,
+        showListTools: true,
+        showListAdvanced: false,
+        showOfflineBtn: false,
+        showImport: true,
+        showBulkImport: false
+      },
+      advanced: {
+        showRemote: true,
+        showPartyAi: true,
+        showHelp: true,
+        showCue: true,
+        showGain: true,
+        showVol: true,
+        showPlManage: true,
+        showPlAdvanced: true,
+        showListTools: true,
+        showListAdvanced: true,
+        showOfflineBtn: true,
+        showImport: true,
+        showBulkImport: true
+      }
+    };
+
+    let currentUiMode = (() => {
+      const saved = localStorage.getItem('shdj_ui_mode');
+      return (saved && UI_MODE_PRESETS[saved]) ? saved : 'play';
+    })();
+
+    let uiFeatureFlags = (() => {
+      try {
+        const raw = localStorage.getItem('shdj_ui_features');
+        if (raw) return { ...UI_MODE_PRESETS[currentUiMode], ...JSON.parse(raw) };
+      } catch (_) {}
+      return { ...UI_MODE_PRESETS[currentUiMode] };
+    })();
+
+    function applyUiModeAndFeatures() {
+      const f = uiFeatureFlags;
+      const body = document.body;
+      body.classList.toggle('ui-hide-remote', !f.showRemote);
+      body.classList.toggle('ui-hide-party-ai', !f.showPartyAi);
+      body.classList.toggle('ui-hide-help', !f.showHelp);
+      body.classList.toggle('ui-hide-cue', !f.showCue);
+      body.classList.toggle('ui-hide-gain', !f.showGain);
+      body.classList.toggle('ui-hide-vol', !f.showVol);
+      body.classList.toggle('ui-hide-pl-manage', !f.showPlManage);
+      body.classList.toggle('ui-hide-pl-advanced', !f.showPlAdvanced);
+      body.classList.toggle('ui-hide-list-tools', !f.showListTools);
+      body.classList.toggle('ui-hide-list-advanced', !f.showListAdvanced);
+      body.classList.toggle('ui-hide-offline-btn', !f.showOfflineBtn);
+      body.classList.toggle('ui-hide-import', !f.showImport);
+      body.classList.toggle('ui-hide-bulk-import', !f.showBulkImport);
+
+      const modeMeta = {
+        play: { label: '🟢 Play', border: '#22c55e', color: '#bbf7d0' },
+        basic: { label: '🔵 Basic', border: '#38bdf8', color: '#bae6fd' },
+        advanced: { label: '🟣 Adv', border: '#a78bfa', color: '#ddd6fe' }
+      }[currentUiMode] || { label: '🟢 Play', border: '#22c55e', color: '#bbf7d0' };
+
+      const hdrBtn = document.getElementById('btn-header-ui-mode');
+      if (hdrBtn) {
+        hdrBtn.textContent = modeMeta.label;
+        hdrBtn.style.borderColor = modeMeta.border;
+        hdrBtn.style.color = modeMeta.color;
+      }
+
+      ['play', 'basic', 'advanced'].forEach(m => {
+        const b = document.getElementById(`btn-uimode-${m}`);
+        if (b) b.classList.toggle('active', currentUiMode === m);
+      });
+
+      document.querySelectorAll('#ui-feat-overrides-grid input[data-ui-feat]').forEach(chk => {
+        const k = chk.getAttribute('data-ui-feat');
+        chk.checked = Boolean(f[k]);
+      });
+
+      if (!f.showImport && typeof setMobileRightPanelMode === 'function') {
+        const addBox = document.querySelector('.right-search-col .add-box');
+        if (addBox && addBox.classList.contains('mobile-import-open')) {
+          setMobileRightPanelMode('search');
+        }
+      }
+    }
+
+    function setUiMode(mode) {
+      if (!UI_MODE_PRESETS[mode]) return;
+      currentUiMode = mode;
+      uiFeatureFlags = { ...UI_MODE_PRESETS[mode] };
+      localStorage.setItem('shdj_ui_mode', currentUiMode);
+      localStorage.setItem('shdj_ui_features', JSON.stringify(uiFeatureFlags));
+      applyUiModeAndFeatures();
+      const labels = { play: '🟢 Play (Μόνο τα απαραίτητα)', basic: '🔵 Basic (Καθημερινή χρήση)', advanced: '🟣 Advanced (Όλα ανοιχτά)' };
+      showToast(`🎚️ Επίπεδο: ${labels[mode] || mode}`);
+    }
+
+    function cycleUiMode() {
+      const order = ['play', 'basic', 'advanced'];
+      const next = order[(order.indexOf(currentUiMode) + 1) % order.length];
+      setUiMode(next);
+    }
+
+    function toggleUiFeature(featKey, enabled) {
+      uiFeatureFlags[featKey] = Boolean(enabled);
+      localStorage.setItem('shdj_ui_features', JSON.stringify(uiFeatureFlags));
+      applyUiModeAndFeatures();
+    }
+
     // Init
     syncStickyBarFontLayout();
     const isGuestPortal = initGuestPartyPortalIfNeeded();
+    applyUiModeAndFeatures();
     refreshPinUI();
     refreshDeckAutoStartUI();
     applyDeckVolumeSlidersVisibility();
