@@ -541,6 +541,7 @@
     .seek-slider::-webkit-slider-runnable-track {
       height: 8px !important;
       border-radius: 4px !important;
+      background: var(--seek-track-bg, #27272a);
     }
 
     .seek-slider::-webkit-slider-thumb {
@@ -3212,7 +3213,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.48)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.49)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3676,10 +3677,14 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.48</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.49</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
-      <button id="btn-header-ui-mode" onclick="cycleUiMode()" title="Αλλαγή επιπέδου εμφάνισης (Play / Basic / Advanced)" style="border-color:#38bdf8; color:#bae6fd;">🟢 Play</button>
+      <select id="header-ui-mode-select" onchange="setUiMode(this.value)" title="Επίπεδο εμφάνισης (Play / Basic / Advanced)" style="min-height:34px; padding:4px 6px; font-size:0.78em; font-weight:700; border-radius:8px; background:#09090b; color:#bbf7d0; border:1px solid #22c55e; width:auto; flex:0 0 auto;">
+        <option value="play">🟢 Play</option>
+        <option value="basic">🔵 Basic</option>
+        <option value="advanced">🟣 Adv</option>
+      </select>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
       <button id="btn-header-remote" onclick="openRemoteQrModal()" title="Τηλεκοντρόλ Κινητού (Wi-Fi)">📱 Remote</button>
       <button class="btn-party" id="btn-header-autopilot" onclick="openPartyAutopilotModal()" title="AI Party Autopilot (Αυτόνομο Πάρτι)">🎭 Party AI</button>
@@ -3742,7 +3747,7 @@
           </div>
           <div class="title-row">
             <div class="track-title" id="title-a">Empty Deck - Load Track</div>
-            <button class="btn-similar-deck" id="sim-a" onclick="suggestSimilarForDeck('A')" title="Πρότεινέ μου παρόμοια">✨ Παρόμοια</button>
+            <button class="btn-similar-deck" id="sim-a" onclick="suggestSimilarForDeck('A')" title="Πρότεινέ μου παρόμοια">✨</button>
             <button class="btn-alt-deck" id="alt-a" onclick="searchAlternativeForDeck('A')">🔎 Βρες άλλο</button>
           </div>
           <div class="deck-controls">
@@ -3774,7 +3779,7 @@
           </div>
           <div class="title-row">
             <div class="track-title" id="title-b">Empty Deck - Load Track</div>
-            <button class="btn-similar-deck" id="sim-b" onclick="suggestSimilarForDeck('B')" title="Πρότεινέ μου παρόμοια">✨ Παρόμοια</button>
+            <button class="btn-similar-deck" id="sim-b" onclick="suggestSimilarForDeck('B')" title="Πρότεινέ μου παρόμοια">✨</button>
             <button class="btn-alt-deck" id="alt-b" onclick="searchAlternativeForDeck('B')">🔎 Βρες άλλο</button>
           </div>
           <div class="deck-controls">
@@ -3982,7 +3987,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.48';
+    const APP_VERSION = 'v3.01.49';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5145,8 +5150,8 @@
       document.getElementById('btn-header-party').style.display = 'none';
       const autopilotBtn = document.getElementById('btn-header-autopilot');
       if (autopilotBtn) autopilotBtn.style.display = 'none';
-      const uiModeBtn = document.getElementById('btn-header-ui-mode');
-      if (uiModeBtn) uiModeBtn.style.display = 'none';
+      const uiModeSel = document.getElementById('header-ui-mode-select');
+      if (uiModeSel) uiModeSel.style.display = 'none';
       document.getElementById('guest-party-portal').style.display = 'block';
       updateGuestQuotaBadge();
       return true;
@@ -8666,6 +8671,26 @@
       }
     }
 
+    window.addEventListener('online', () => {
+      ['A', 'B'].forEach(id => {
+        const d = decks[id];
+        if (!d || d.source !== 'youtube' || !d.track || !d.ytReady || d.userPaused) return;
+        let st = -1;
+        try { st = d.ytPlayer.getPlayerState(); } catch (_) {}
+        if (d.ytNeedsReload || st !== YT.PlayerState.PLAYING) {
+          const resumeSec = (typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1)
+            ? d.savedResumeSec
+            : (d.currentTime > 1 ? d.currentTime : (d.track.cueIn || 0));
+          d.ytNeedsReload = false;
+          d.appliedCueIn = true;
+          try {
+            d.ytPlayer.loadVideoById({ videoId: d.track.uri, startSeconds: resumeSec });
+            showToast(`🌐 Επανήλθε το ίντερνετ — συνέχιση Deck ${id}`);
+          } catch (_) {}
+        }
+      });
+    });
+
     let aliasSuggestSource = localStorage.getItem('shdj_alias_suggest_source') || 'itunes';
     let singleAliasAiEnabled = localStorage.getItem('shdj_single_alias_ai') === '1';
 
@@ -9142,6 +9167,33 @@
         outBtn.textContent = '✂️ Τέλος: —';
         outBtn.classList.remove('cue-active');
       }
+      updateSeekBarCueHighlight(id);
+    }
+
+    function updateSeekBarCueHighlight(id) {
+      const d = decks[id];
+      const seekEl = document.getElementById(`seek-${id.toLowerCase()}`);
+      if (!seekEl) return;
+      const dur = (d && d.duration > 0) ? d.duration : ((d && d.track && d.track.durationSec > 0) ? d.track.durationSec : 0);
+      const cueIn = Math.max(0, Number(d?.track?.cueIn) || 0);
+      const cueOut = Math.max(0, Number(d?.track?.cueOut) || 0);
+      const hasTrim = dur > 0 && (cueIn > 0 || (cueOut > 0 && cueOut < dur));
+      const key = hasTrim ? `${dur.toFixed(1)}:${cueIn.toFixed(1)}:${cueOut.toFixed(1)}` : 'none';
+      if (d && d._lastCueGradKey === key) return;
+      if (d) d._lastCueGradKey = key;
+
+      if (!hasTrim) {
+        seekEl.style.removeProperty('--seek-track-bg');
+        return;
+      }
+      const inPct = cueIn > 0 ? Math.min(100, Math.max(0, (cueIn / dur) * 100)) : 0;
+      const outPct = (cueOut > 0 && cueOut < dur) ? Math.min(100, Math.max(inPct, (cueOut / dur) * 100)) : 100;
+      const trimColor = '#f59e0b';
+      const activeColor = '#27272a';
+      seekEl.style.setProperty(
+        '--seek-track-bg',
+        `linear-gradient(to right, ${trimColor} 0%, ${trimColor} ${inPct.toFixed(2)}%, ${activeColor} ${inPct.toFixed(2)}%, ${activeColor} ${outPct.toFixed(2)}%, ${trimColor} ${outPct.toFixed(2)}%, ${trimColor} 100%)`
+      );
     }
 
     function syncTrackCuesToQueue(track) {
@@ -9751,6 +9803,13 @@
       d.playing = false;
       updateDeckUI(id);
 
+      if (!navigator.onLine) {
+        if (d.currentTime > 1) d.savedResumeSec = d.currentTime;
+        d.ytNeedsReload = true;
+        showToast(`📡 Deck ${id}: Διακοπή ίντερνετ — πάτα Play μόλις επανέλθει`);
+        return;
+      }
+
       if (d.source === 'radio') {
         showToast(`📻 Deck ${id}: Ο σταθμός δεν αποκρίνεται (δοκίμασε άλλον)`);
         return;
@@ -10260,18 +10319,33 @@
 
       d.readyToPlay = false;
       if (d.source === 'youtube' && d.ytReady) {
-        if (d.playing) {
+        let ytSt = -1;
+        try { ytSt = d.ytPlayer.getPlayerState(); } catch (_) {}
+        const isActuallyPlaying = d.playing && ytSt === YT.PlayerState.PLAYING;
+        if (isActuallyPlaying) {
           d.userPaused = true;
           d.savedResumeSec = d.currentTime || 0;
           d.ytPlayer.pauseVideo();
         } else {
           if (isIOSDevice) focusDeckForIOS(id);
+          const wasStalledPlaying = d.playing && ytSt !== YT.PlayerState.PLAYING;
           d.userPaused = false;
           const resumeSec = (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0)
             ? d.pendingSeekSec
-            : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : (d.track.cueIn || 0));
+            : ((wasStalledPlaying && d.currentTime > 1)
+                ? d.currentTime
+                : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : (d.track.cueIn || 0)));
           d.pendingSeekSec = null;
-          if (isIOSDevice && resumeSec > 0) {
+          const mustReload = Boolean(
+            d.ytNeedsReload ||
+            wasStalledPlaying ||
+            ytSt === -1 ||
+            ytSt === YT.PlayerState.BUFFERING ||
+            ytSt === YT.PlayerState.ENDED ||
+            (isIOSDevice && resumeSec > 0)
+          );
+          if (mustReload) {
+            d.ytNeedsReload = false;
             d.appliedCueIn = true;
             d.ytPlayer.loadVideoById({ videoId: d.track.uri, startSeconds: resumeSec });
           } else {
@@ -10280,6 +10354,16 @@
               try { d.ytPlayer.seekTo(resumeSec, true); } catch (e) {}
             }
             d.ytPlayer.playVideo();
+            const targetUri = d.track.uri;
+            setTimeout(() => {
+              if (d.userPaused || !d.track || d.track.uri !== targetUri || d.source !== 'youtube' || !d.ytReady) return;
+              let stAfter = -1;
+              try { stAfter = d.ytPlayer.getPlayerState(); } catch (_) {}
+              if (stAfter !== YT.PlayerState.PLAYING) {
+                d.appliedCueIn = true;
+                d.ytPlayer.loadVideoById({ videoId: targetUri, startSeconds: resumeSec });
+              }
+            }, 1600);
           }
         }
       } else if (d.source === 'radio') {
@@ -12745,6 +12829,7 @@
           const isCurrentActive = (id === 'A' && crossfadeValue < 50) || (id === 'B' && crossfadeValue >= 50) || !decks[otherId].playing;
           if (isCurrentActive) triggerAutoTransition();
         }
+        updateSeekBarCueHighlight(id);
       });
     }, 350);
 
@@ -14121,7 +14206,10 @@
         if (!item || item.source === 'radio' || item.embedStatus === 'blocked') return { sec: 0, est: false };
         const cueIn = Math.max(0, Number(item.cueIn) || 0);
         const cueOut = Math.max(0, Number(item.cueOut) || 0);
-        if (cueOut > cueIn) return { sec: cueOut - cueIn, est: false };
+        if (cueOut > cueIn) {
+          const effOut = (item.durationSec && item.durationSec > 0) ? Math.min(cueOut, item.durationSec) : cueOut;
+          return { sec: Math.max(0, effOut - cueIn), est: false };
+        }
         if (item.durationSec && item.durationSec > 0) return { sec: Math.max(0, item.durationSec - cueIn), est: false };
         return { sec: 216, est: true };
       };
@@ -14155,7 +14243,7 @@
 
       const nonRadioCount = filteredEntries.filter(({ item }) => item.source !== 'radio').length;
       const estDurationTag = (!isRadioPlaylist && !viewingHistory && nonRadioCount > 0 && runningSec > 0)
-        ? ` • ${formatCumDur(unplayedSec > 0 && unplayedSec < runningSec ? unplayedSec : runningSec, unplayedSec > 0 && unplayedSec < runningSec ? unplayedHasEst : runningHasEst)}`
+        ? ` • ⏱️ Υπ: ${formatCumDur(unplayedSec, unplayedHasEst)} / Σύν: ${formatCumDur(runningSec, runningHasEst)}`
         : '';
 
       const countDisplay = listFilterQuery
@@ -15003,12 +15091,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.48';
+    const CURRENT_RELEASE_TAG = 'v3.01.49';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.48',
+        version: 'v3.01.49',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎚️ Dropdown επιλογής Mode στο header, «✂️ Αρχή / ✂️ Τέλος» ενεργά στο Basic mode, εικονίδιο «✨» μόνο στα Decks & πορτοκαλί χρωματισμός Seek Bar στα κομμένα σημεία Αρχή/Τέλος.',
+          '⏱️ Εμφάνιση Υπόλοιπου & Συνολικού χρόνου στη λίστα («Υπ: ... / Σύν: ...») μετά την αφαίρεση των Αρχή/Τέλος.',
+          '🌐 Ανάκτηση Play μετά από διακοπή ίντερνετ: το Play ξαναφορτώνει παγωμένο YouTube stream και συνεχίζει αυτόματα μόλις επανέλθει το δίκτυο.'
+        ]
+      },
+      {
+        version: 'v3.01.48',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎚️ Νέα 3 Επίπεδα Εμφάνισης (Play / Basic / Advanced) με προσαρμογή ανά επιλογή στα ⚙️ Settings (προεπιλογή Play: καθαρή οθόνη με μόνο τα απαραίτητα για live παίξιμο).',
           '🧠 Ενοποίηση Similar & AI DJ: όταν υπάρχει AI Key, το κουμπί στο Mixer γίνεται αυτόματα «🧠 AI Similar» (αντί για 2 ξεχωριστά κουμπιά).'
@@ -15913,7 +16011,7 @@
         showRemote: false,
         showPartyAi: true,
         showHelp: true,
-        showCue: false,
+        showCue: true,
         showGain: false,
         showVol: false,
         showPlManage: true,
@@ -15977,11 +16075,15 @@
         advanced: { label: '🟣 Adv', border: '#a78bfa', color: '#ddd6fe' }
       }[currentUiMode] || { label: '🟢 Play', border: '#22c55e', color: '#bbf7d0' };
 
-      const hdrBtn = document.getElementById('btn-header-ui-mode');
-      if (hdrBtn) {
-        hdrBtn.textContent = modeMeta.label;
-        hdrBtn.style.borderColor = modeMeta.border;
-        hdrBtn.style.color = modeMeta.color;
+      const hdrSel = document.getElementById('header-ui-mode-select');
+      if (hdrSel) {
+        hdrSel.value = currentUiMode;
+        hdrSel.style.borderColor = modeMeta.border;
+        hdrSel.style.color = modeMeta.color;
+      }
+      if (typeof updateSeekBarCueHighlight === 'function') {
+        updateSeekBarCueHighlight('A');
+        updateSeekBarCueHighlight('B');
       }
 
       ['play', 'basic', 'advanced'].forEach(m => {
