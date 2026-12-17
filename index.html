@@ -1352,9 +1352,127 @@
     }
 
     .playlist-row {
+      position: relative;
       display: flex;
       gap: 8px;
       margin-bottom: 8px;
+    }
+
+    .playlist-dropdown-trigger {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95em;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .playlist-dropdown-trigger-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .playlist-dropdown-arrow {
+      flex-shrink: 0;
+      font-size: 0.78em;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+    }
+
+    .playlist-dropdown-trigger.open .playlist-dropdown-arrow {
+      transform: rotate(180deg);
+    }
+
+    .playlist-dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 650;
+      background: #18181b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+      padding: 8px;
+    }
+
+    .playlist-dropdown-menu.open {
+      display: block;
+    }
+
+    .playlist-dropdown-search-wrap {
+      margin-bottom: 6px;
+    }
+
+    #playlist-dropdown-search {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 0.9em;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #09090b;
+      color: var(--text-main);
+    }
+
+    .playlist-dropdown-list {
+      max-height: 260px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .playlist-dropdown-item {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start;
+      padding: 9px 10px;
+      min-height: 38px;
+      font-size: 0.88em;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .playlist-dropdown-item:hover {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .playlist-dropdown-item.active {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #bbf7d0;
+      font-weight: 700;
+    }
+
+    .playlist-dropdown-empty {
+      padding: 12px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85em;
     }
 
     select {
@@ -3219,7 +3337,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.51)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.52)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3683,14 +3801,9 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.51</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.52</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
-      <select id="header-ui-mode-select" onchange="setUiMode(this.value)" title="Επίπεδο εμφάνισης (Play / Basic / Advanced)" style="min-height:34px; padding:4px 6px; font-size:0.78em; font-weight:700; border-radius:8px; background:#09090b; color:#bbf7d0; border:1px solid #22c55e; width:auto; flex:0 0 auto;">
-        <option value="play">🟢 Play</option>
-        <option value="basic">🔵 Basic</option>
-        <option value="advanced">🟣 Adv</option>
-      </select>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
       <button id="btn-header-remote" onclick="openRemoteQrModal()" title="Τηλεκοντρόλ Κινητού (Wi-Fi)">📱 Remote</button>
       <button class="btn-party" id="btn-header-autopilot" onclick="openPartyAutopilotModal()" title="AI Party Autopilot (Αυτόνομο Πάρτι)">🎭 Party AI</button>
@@ -3698,6 +3811,11 @@
       <button onclick="changeFontScale(0.15)" aria-label="Μεγαλύτερα γράμματα">A+</button>
       <button onclick="toggleFullScreen()" aria-label="Πλήρης οθόνη" title="Πλήρης οθόνη">⛶</button>
       <button id="btn-header-help" onclick="openHelpModal()" aria-label="Οδηγός Χρήσης" title="Οδηγός & Συντομεύσεις (?)">❓</button>
+      <select id="header-ui-mode-select" onchange="setUiMode(this.value)" title="Επίπεδο εμφάνισης (Play / Basic / Advanced)" style="min-height:34px; padding:4px 6px; font-size:0.78em; font-weight:700; border-radius:8px; background:#09090b; color:#bbf7d0; border:1px solid #22c55e; width:auto; flex:0 0 auto;">
+        <option value="play">🟢 Play</option>
+        <option value="basic">🔵 Basic</option>
+        <option value="advanced">🟣 Adv</option>
+      </select>
       <button onclick="openSettings()" aria-label="Ρυθμίσεις">⚙️</button>
     </div>
   </header>
@@ -3846,9 +3964,19 @@
           <span class="active-pl-badge" id="active-pl-label" title="Κράτα πατημένο ή δεξί κλικ για Κλείδωμα/Ξεκλείδωμα λίστας">Πρόχειρη Λίστα</span>
         </div>
         <div class="playlist-row" id="playlist-select-wrap" title="Κράτα πατημένο ή δεξί κλικ για Κλείδωμα/Ξεκλείδωμα λίστας">
-          <select id="saved-playlists" onchange="loadSavedPlaylist(this.value)">
+          <select id="saved-playlists" onchange="loadSavedPlaylist(this.value)" style="display:none;">
             <option value="">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</option>
           </select>
+          <button type="button" class="playlist-dropdown-trigger" id="playlist-dropdown-trigger" onclick="togglePlaylistDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
+            <span class="playlist-dropdown-trigger-label" id="playlist-dropdown-trigger-label">-- Πρόχειρη Λίστα (Χωρίς όνομα) --</span>
+            <span class="playlist-dropdown-arrow">▼</span>
+          </button>
+          <div class="playlist-dropdown-menu" id="playlist-dropdown-menu" role="listbox">
+            <div class="playlist-dropdown-search-wrap">
+              <input type="search" id="playlist-dropdown-search" placeholder="🔍 Αναζήτηση λίστας..." oninput="renderPlaylistDropdownList()" onkeydown="handlePlaylistDropdownSearchKey(event)" autocomplete="off" />
+            </div>
+            <div class="playlist-dropdown-list" id="playlist-dropdown-list"></div>
+          </div>
         </div>
         <div class="playlist-btns">
           <button class="btn-save-active" id="btn-update-pl" onclick="updateActivePlaylist()" style="display:none;">💾 Save</button>
@@ -3993,7 +4121,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.51';
+    const APP_VERSION = 'v3.01.52';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -14598,7 +14726,111 @@
           if (btnClear) btnClear.style.display = 'none';
         }
       }
+
+      const triggerLabel = document.getElementById('playlist-dropdown-trigger-label');
+      if (triggerLabel && sel) {
+        const selectedOpt = sel.options[sel.selectedIndex] || sel.options[0];
+        triggerLabel.textContent = selectedOpt ? selectedOpt.textContent : '-- Πρόχειρη Λίστα (Χωρίς όνομα) --';
+      }
+      renderPlaylistDropdownList();
     }
+
+    function normalizePlaylistSearchText(str) {
+      return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function closePlaylistDropdown() {
+      const menu = document.getElementById('playlist-dropdown-menu');
+      const trigger = document.getElementById('playlist-dropdown-trigger');
+      if (menu) menu.classList.remove('open');
+      if (trigger) {
+        trigger.classList.remove('open');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function togglePlaylistDropdown(event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById('playlist-dropdown-menu');
+      const trigger = document.getElementById('playlist-dropdown-trigger');
+      const searchEl = document.getElementById('playlist-dropdown-search');
+      if (!menu || !trigger) return;
+      const isOpen = menu.classList.contains('open');
+      if (isOpen) {
+        closePlaylistDropdown();
+        return;
+      }
+      if (searchEl) searchEl.value = '';
+      renderPlaylistDropdownList();
+      menu.classList.add('open');
+      trigger.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      if (searchEl) {
+        setTimeout(() => {
+          try { searchEl.focus(); } catch (_) {}
+        }, 30);
+      }
+    }
+
+    function renderPlaylistDropdownList() {
+      const sel = document.getElementById('saved-playlists');
+      const listEl = document.getElementById('playlist-dropdown-list');
+      const searchEl = document.getElementById('playlist-dropdown-search');
+      if (!sel || !listEl) return;
+
+      const q = normalizePlaylistSearchText(searchEl ? searchEl.value : '');
+      listEl.innerHTML = '';
+      let matchCount = 0;
+
+      Array.from(sel.options).forEach(opt => {
+        const text = opt.textContent || '';
+        if (q && !normalizePlaylistSearchText(text).includes(q)) return;
+        matchCount++;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'playlist-dropdown-item' + (opt.value === (activePlaylistId || '') ? ' active' : '');
+        btn.textContent = text;
+        btn.setAttribute('role', 'option');
+        btn.setAttribute('aria-selected', opt.value === (activePlaylistId || '') ? 'true' : 'false');
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          selectPlaylistFromDropdown(opt.value);
+        };
+        listEl.appendChild(btn);
+      });
+
+      if (matchCount === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'playlist-dropdown-empty';
+        empty.textContent = 'Δεν βρέθηκε λίστα';
+        listEl.appendChild(empty);
+      }
+    }
+
+    function selectPlaylistFromDropdown(val) {
+      closePlaylistDropdown();
+      const sel = document.getElementById('saved-playlists');
+      if (sel) sel.value = val;
+      loadSavedPlaylist(val);
+    }
+
+    function handlePlaylistDropdownSearchKey(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePlaylistDropdown();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const firstBtn = document.querySelector('#playlist-dropdown-list .playlist-dropdown-item');
+        if (firstBtn) firstBtn.click();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('playlist-select-wrap');
+      if (wrap && !wrap.contains(e.target)) {
+        closePlaylistDropdown();
+      }
+    });
 
     function isPlaylistLocked(plId = activePlaylistId) {
       if (viewingHistory) return false;
@@ -14629,7 +14861,7 @@
 
     function initPlaylistLockGestures() {
       const targets = [
-        document.getElementById('playlist-select-wrap'),
+        document.getElementById('playlist-dropdown-trigger'),
         document.getElementById('active-pl-label')
       ].filter(Boolean);
 
@@ -15119,12 +15351,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.51';
+    const CURRENT_RELEASE_TAG = 'v3.01.52';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.51',
+        version: 'v3.01.52',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔍 Προστέθηκε πεδίο αναζήτησης μέσα στο dropdown επιλογής λίστας (χωρίς διάκριση τόνων, με υποστήριξη Enter / Esc).',
+          '🎛️ Το dropdown επιλογής Mode μετακινήθηκε ακριβώς πριν από το κουμπί ⚙️ Settings.'
+        ]
+      },
+      {
+        version: 'v3.01.51',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🧹 Καθαρή λίστα: αφαιρέθηκε το `⏱ ...` από κάθε γραμμή τραγουδιού (παραμένει το `⏱️ Υπ / Σύν` στο header της λίστας).',
           '📱 Διόρθωση Mobile Drag & Drop: οι 6 τελίτσες κεντραρίστηκαν με το νούμερο στην 1η σειρά, προστέθηκε `passive: false` + fallback εύρεσης στόχου και δεν μπερδεύεται πλέον με δεξί κλικ / long-press.'
