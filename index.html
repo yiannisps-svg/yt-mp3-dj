@@ -1898,8 +1898,14 @@
       }
 
       .drag-handle {
-        padding: 4px 2px;
-        font-size: 1em;
+        padding: 2px 6px;
+        min-width: 30px;
+        height: 22px;
+        min-height: 22px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05em;
       }
 
       .q-info {
@@ -3213,7 +3219,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.50)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.51)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3677,7 +3683,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.50</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.51</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <select id="header-ui-mode-select" onchange="setUiMode(this.value)" title="Επίπεδο εμφάνισης (Play / Basic / Advanced)" style="min-height:34px; padding:4px 6px; font-size:0.78em; font-weight:700; border-radius:8px; background:#09090b; color:#bbf7d0; border:1px solid #22c55e; width:auto; flex:0 0 auto;">
@@ -3987,7 +3993,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.50';
+    const APP_VERSION = 'v3.01.51';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -14082,6 +14088,7 @@
       infoArea.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         cancelPress();
+        if (dragSourceIndex !== null) return;
         openTrackActionModal(idx);
       });
     }
@@ -14144,20 +14151,34 @@
       let currentTargetPlace = 'top';
 
       handle.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         touchDragActive = true;
         dragSourceIndex = idx;
         currentTargetIdx = idx;
         currentTargetPlace = 'top';
         li.classList.add('dragging');
-      }, { passive: true });
+        if (navigator.vibrate) { try { navigator.vibrate(20); } catch (_) {} }
+      }, { passive: false });
 
       handle.addEventListener('touchmove', (e) => {
         if (!touchDragActive) return;
         e.preventDefault();
+        e.stopPropagation();
         const touch = e.touches[0];
+        if (!touch) return;
         updateDragAutoScroll(touch.clientY);
         const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
-        const targetLi = elemBelow ? elemBelow.closest('.queue-item[data-idx]') : null;
+        let targetLi = elemBelow ? elemBelow.closest('.queue-item[data-idx]') : null;
+        if (!targetLi) {
+          let bestDist = Infinity;
+          document.querySelectorAll('#queue-list .queue-item[data-idx]').forEach(cand => {
+            const r = cand.getBoundingClientRect();
+            const mid = r.top + r.height / 2;
+            const d = Math.abs(touch.clientY - mid);
+            if (d < bestDist) { bestDist = d; targetLi = cand; }
+          });
+        }
         clearDragOverOnly();
         if (targetLi) {
           const tIdx = parseInt(targetLi.getAttribute('data-idx'), 10);
@@ -14172,8 +14193,10 @@
         }
       }, { passive: false });
 
-      const finishTouchDrag = () => {
+      const finishTouchDrag = (e) => {
         if (!touchDragActive) return;
+        if (e && e.cancelable) e.preventDefault();
+        if (e) e.stopPropagation();
         touchDragActive = false;
         stopDragAutoScroll();
         dragSourceIndex = null;
@@ -14184,8 +14207,12 @@
         }
       };
 
-      handle.addEventListener('touchend', finishTouchDrag);
+      handle.addEventListener('touchend', finishTouchDrag, { passive: false });
       handle.addEventListener('touchcancel', finishTouchDrag);
+      handle.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
     }
 
     function renderQueue() {
@@ -14304,10 +14331,7 @@
         const cueBadge = (!isRadio && (item.cueIn > 0 || item.cueOut > 0))
           ? `<span class="q-cue-tag">✂️ ${item.cueIn > 0 ? formatTime(item.cueIn) : '00:00'}→${item.cueOut > 0 ? formatTime(item.cueOut) : 'End'}</span>`
           : '';
-        const cumInfo = cumDurationByIdx[idx];
-        const cumDurBadge = (!viewingHistory && !isRadio && !isBlocked && !item.played && cumInfo && cumInfo.sec > 0)
-          ? `<span class="q-cum-dur" title="Προοδευτική διάρκεια από τα άπαιχτα κομμάτια">⏱ ${formatCumDur(cumInfo.sec, cumInfo.est)}</span>`
-          : '';
+        const cumDurBadge = '';
         const playedBadge = (!viewingHistory && !isRadio && item.played) ? '<span class="q-status-played">✓</span>' : '';
         const safeTitle = item.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
@@ -15095,12 +15119,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.50';
+    const CURRENT_RELEASE_TAG = 'v3.01.51';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.50',
+        version: 'v3.01.51',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🧹 Καθαρή λίστα: αφαιρέθηκε το `⏱ ...` από κάθε γραμμή τραγουδιού (παραμένει το `⏱️ Υπ / Σύν` στο header της λίστας).',
+          '📱 Διόρθωση Mobile Drag & Drop: οι 6 τελίτσες κεντραρίστηκαν με το νούμερο στην 1η σειρά, προστέθηκε `passive: false` + fallback εύρεσης στόχου και δεν μπερδεύεται πλέον με δεξί κλικ / long-press.'
+        ]
+      },
+      {
+        version: 'v3.01.50',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛠️ Διόρθωση CSS specificity ώστε να φαίνεται καθαρά ο πορτοκαλί χρωματισμός «Αρχή / Τέλος» πάνω στη Seek Bar.',
           '⏱️ Βελτίωση υπολογισμού Υπόλοιπου & Συνολικού χρόνου στη λίστα (συγχρονισμός durationSec από τα Decks & αφαίρεση Αρχής ακόμα και σε εκτιμώμενη διάρκεια).'
