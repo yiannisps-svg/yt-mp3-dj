@@ -538,10 +538,10 @@
       margin-top: 2px;
     }
 
-    .seek-slider::-webkit-slider-runnable-track {
+    input[type="range"].seek-slider::-webkit-slider-runnable-track {
       height: 8px !important;
       border-radius: 4px !important;
-      background: var(--seek-track-bg, #27272a);
+      background: var(--seek-track-bg, var(--bg-input)) !important;
     }
 
     .seek-slider::-webkit-slider-thumb {
@@ -3213,7 +3213,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.49)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.50)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3677,7 +3677,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.49</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.50</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <select id="header-ui-mode-select" onchange="setUiMode(this.value)" title="Επίπεδο εμφάνισης (Play / Basic / Advanced)" style="min-height:34px; padding:4px 6px; font-size:0.78em; font-weight:700; border-radius:8px; background:#09090b; color:#bbf7d0; border:1px solid #22c55e; width:auto; flex:0 0 auto;">
@@ -3987,7 +3987,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.49';
+    const APP_VERSION = 'v3.01.50';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -9198,10 +9198,14 @@
 
     function syncTrackCuesToQueue(track) {
       if (!track) return;
+      const matchingDeck = ['A', 'B'].map(id => decks[id]).find(d => d && d.track && d.track.uri === track.uri && d.track.source === track.source);
+      const liveDur = (matchingDeck && matchingDeck.duration > 0) ? Math.round(matchingDeck.duration) : 0;
+      if (liveDur > 0 && !track.durationSec) track.durationSec = liveDur;
       const inQ = queue.find(q => q.uri === track.uri && q.source === track.source);
       if (inQ) {
         inQ.cueIn = track.cueIn || 0;
         inQ.cueOut = track.cueOut || 0;
+        if (liveDur > 0 && !inQ.durationSec) inQ.durationSec = liveDur;
       }
       const inH = ytHistory.find(h => h.uri === track.uri && (h.source || 'youtube') === track.source);
       if (inH) {
@@ -14211,7 +14215,7 @@
           return { sec: Math.max(0, effOut - cueIn), est: false };
         }
         if (item.durationSec && item.durationSec > 0) return { sec: Math.max(0, item.durationSec - cueIn), est: false };
-        return { sec: 216, est: true };
+        return { sec: Math.max(0, 216 - cueIn), est: true };
       };
       const formatCumDur = (totalSec, hasEst) => {
         const s = Math.max(0, Math.round(totalSec));
@@ -15091,12 +15095,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.49';
+    const CURRENT_RELEASE_TAG = 'v3.01.50';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.49',
+        version: 'v3.01.50',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🛠️ Διόρθωση CSS specificity ώστε να φαίνεται καθαρά ο πορτοκαλί χρωματισμός «Αρχή / Τέλος» πάνω στη Seek Bar.',
+          '⏱️ Βελτίωση υπολογισμού Υπόλοιπου & Συνολικού χρόνου στη λίστα (συγχρονισμός durationSec από τα Decks & αφαίρεση Αρχής ακόμα και σε εκτιμώμενη διάρκεια).'
+        ]
+      },
+      {
+        version: 'v3.01.49',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎚️ Dropdown επιλογής Mode στο header, «✂️ Αρχή / ✂️ Τέλος» ενεργά στο Basic mode, εικονίδιο «✨» μόνο στα Decks & πορτοκαλί χρωματισμός Seek Bar στα κομμένα σημεία Αρχή/Τέλος.',
           '⏱️ Εμφάνιση Υπόλοιπου & Συνολικού χρόνου στη λίστα («Υπ: ... / Σύν: ...») μετά την αφαίρεση των Αρχή/Τέλος.',
