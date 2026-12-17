@@ -12,9 +12,11 @@ import mimetypes
 import os
 import random
 import re
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -22,7 +24,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-BRIDGE_VERSION = "0.1.1"
+BRIDGE_VERSION = "0.1.2"
 HOST = "127.0.0.1"
 CLI_ARGS = sys.argv[1:]
 CLI_LOCAL_APP = "--local-app" in CLI_ARGS
@@ -704,7 +706,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 return
 
             safe_title = sanitize_filename(title)
-            out_tmpl = os.path.join(folder, f"{safe_title} [{video_id}].%(ext)s")
+            tmp_dir = tempfile.mkdtemp(prefix=".shdj_dl_", dir=folder)
+            out_tmpl = os.path.join(tmp_dir, f"{safe_title} [{video_id}].%(ext)s")
             url = f"https://www.youtube.com/watch?v={video_id}"
             cmd = [
                 yt_dlp,
@@ -726,34 +729,50 @@ class BridgeHandler(BaseHTTPRequestHandler):
             cmd.append(url)
 
             try:
-                proc = subprocess.run(
-                    cmd,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=240,
-                )
-            except FileNotFoundError:
-                err_msg = f"Executable not found: {yt_dlp}"
-                print(f"[Bridge ERROR] {err_msg}", flush=True)
-                self._send_json(500, {"ok": False, "error": err_msg})
-                return
-            except subprocess.TimeoutExpired:
-                err_msg = "Download timed out"
-                print(f"[Bridge ERROR] {err_msg}", flush=True)
-                self._send_json(504, {"ok": False, "error": err_msg})
-                return
+                try:
+                    proc = subprocess.run(
+                        cmd,
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        timeout=240,
+                    )
+                except FileNotFoundError:
+                    err_msg = f"Executable not found: {yt_dlp}"
+                    print(f"[Bridge ERROR] {err_msg}", flush=True)
+                    self._send_json(500, {"ok": False, "error": err_msg})
+                    return
+                except subprocess.TimeoutExpired:
+                    err_msg = "Download timed out"
+                    print(f"[Bridge ERROR] {err_msg}", flush=True)
+                    self._send_json(504, {"ok": False, "error": err_msg})
+                    return
 
-            if proc.returncode != 0:
-                lines = (proc.stderr or proc.stdout or "yt-dlp failed").strip().splitlines()
-                err_tail = lines[-1] if lines else "yt-dlp failed"
-                print(f"[Bridge ERROR] {video_id}: {err_tail}", flush=True)
-                self._send_json(500, {"ok": False, "error": err_tail[:300]})
-                return
+                if proc.returncode != 0:
+                    lines = (proc.stderr or proc.stdout or "yt-dlp failed").strip().splitlines()
+                    err_tail = lines[-1] if lines else "yt-dlp failed"
+                    print(f"[Bridge ERROR] {video_id}: {err_tail}", flush=True)
+                    self._send_json(500, {"ok": False, "error": err_tail[:300]})
+                    return
 
-            saved = [f for f in scan_folder(folder) if f["videoId"] == video_id]
-            filename = saved[0]["name"] if saved else f"{safe_title} [{video_id}].mp3"
+                ready_files = [
+                    f for f in sorted(os.listdir(tmp_dir))
+                    if os.path.isfile(os.path.join(tmp_dir, f))
+                    and os.path.splitext(f)[1].lower() in AUDIO_EXTS
+                    and os.path.getsize(os.path.join(tmp_dir, f)) > 0
+                ]
+                if not ready_files:
+                    err_msg = "No completed audio file produced"
+                    print(f"[Bridge ERROR] {video_id}: {err_msg}", flush=True)
+                    self._send_json(500, {"ok": False, "error": err_msg})
+                    return
+
+                filename = ready_files[0]
+                os.replace(os.path.join(tmp_dir, filename), os.path.join(folder, filename))
+            finally:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+
             self._send_json(200, {
                 "ok": True,
                 "skipped": False,
