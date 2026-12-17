@@ -261,6 +261,28 @@
     }
 
     @media (max-width: 819px) {
+      header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .logo {
+        flex: 1 1 100%;
+        justify-content: flex-start;
+      }
+      .logo .drive-pill {
+        margin-left: auto;
+      }
+      .header-controls {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 5px;
+      }
+      .header-controls button {
+        padding: 5px 8px;
+        font-size: 0.78em;
+        min-height: 34px;
+      }
       .left-console-col { order: 1; }
       .right-search-col { order: 2; }
       .middle-playlists-col { order: 3; }
@@ -569,7 +591,13 @@
     .slider-unlocking::-webkit-slider-thumb {
       background: #facc15 !important;
       border: 3px solid #ffffff !important;
-      animation: sliderHoldCharge 2s linear forwards;
+      animation: sliderHoldCharge 1s linear forwards;
+    }
+
+    .xf-preset-holding {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45) !important;
+      transition: box-shadow 1s linear, border-color 0.15s ease;
     }
 
     .slider-unlocked {
@@ -3125,7 +3153,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.46)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.47)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3320,7 +3348,7 @@
           🔊 Deck Volume Sliders: Εμφάνιση (ON)
         </button>
         <button id="btn-toggle-slider-hold" class="autostart-btn on" onclick="toggleSliderHoldProtectionSetting()" style="width:100%; margin-bottom:8px;">
-          🔒 Καθυστέρηση 2s στις Μπάρες (Όταν παίζει): Ενεργή
+          🔒 Καθυστέρηση 1s στις Μπάρες & Crossfader (Όταν παίζει): Ενεργή
         </button>
         <button id="btn-toggle-tablet-decks-side" class="autostart-btn on" onclick="toggleTabletDecksSideSetting()" style="width:100%; margin-bottom:8px;">
           🖥️ Tablet/PC Layout: Decks Αριστερά
@@ -3561,7 +3589,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.46</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.47</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3696,9 +3724,9 @@
           <span class="badge-b">DECK B</span>
         </div>
         <div class="xfader-presets">
-          <button class="xf-preset-a" onclick="setCrossfaderPreset(0)" title="100% Deck A">◀ 100% A</button>
-          <button onclick="setCrossfaderPreset(50)" title="50/50 Και τα δύο Decks">⚖️ 50 / 50</button>
-          <button class="xf-preset-b" onclick="setCrossfaderPreset(100)" title="100% Deck B">100% B ▶</button>
+          <button class="xf-preset-a" data-xf-preset="0" onclick="setCrossfaderPreset(0)" title="100% Deck A (κράτα 1s όταν παίζει)">◀ 100% A</button>
+          <button data-xf-preset="50" onclick="setCrossfaderPreset(50)" title="50/50 Και τα δύο Decks (κράτα 1s όταν παίζει)">⚖️ 50 / 50</button>
+          <button class="xf-preset-b" data-xf-preset="100" onclick="setCrossfaderPreset(100)" title="100% Deck B (κράτα 1s όταν παίζει)">100% B ▶</button>
         </div>
         <button type="button" class="btn-ios-mix-now" id="btn-ios-mix-now" onclick="triggerAutoTransition()">⏭️ Mix Now</button>
         <input type="range" id="crossfader" min="0" max="100" value="0" oninput="onCrossfade(this.value)" />
@@ -3866,7 +3894,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.46';
+    const APP_VERSION = 'v3.01.47';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -6967,6 +6995,8 @@
       }
       targetItem.title = newTitle;
 
+      const otherPlaylistsUpdated = propagateTrackTitlesAcrossAllLists([targetItem]);
+
       if (isHist) {
         localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
         scheduleDrivePush();
@@ -6976,17 +7006,91 @@
 
       ['A', 'B'].forEach(deckId => {
         const dt = decks[deckId]?.track;
-        if (dt && dt.source === targetItem.source && dt.uri === targetItem.uri) {
+        if (dt && (dt.source || 'youtube') === (targetItem.source || 'youtube') && dt.uri === targetItem.uri) {
           dt.title = newTitle;
           if (targetItem.originalTitle) dt.originalTitle = targetItem.originalTitle;
           else delete dt.originalTitle;
+          if (targetItem.customAlias) dt.customAlias = true;
+          else delete dt.customAlias;
           const titleEl = document.getElementById(`title-${deckId.toLowerCase()}`);
           if (titleEl) titleEl.textContent = newTitle;
         }
       });
       updateStickyPlayingBar();
       renderQueue();
-      showToast(restored ? `↩️ Επαναφορά τίτλου: ${newTitle}` : `✏️ Μετονομάστηκε: ${newTitle}`);
+      const extraNote = otherPlaylistsUpdated > 0 ? ` (και σε ${otherPlaylistsUpdated} άλλες λίστες)` : '';
+      showToast(restored ? `↩️ Επαναφορά τίτλου: ${newTitle}${extraNote}` : `✏️ Μετονομάστηκε: ${newTitle}${extraNote}`);
+    }
+
+    function propagateTrackTitlesAcrossAllLists(updatedItems) {
+      if (!Array.isArray(updatedItems) || updatedItems.length === 0) return 0;
+      const byKey = new Map();
+      updatedItems.forEach(it => {
+        if (!it || !it.uri || it.source === 'radio') return;
+        byKey.set(`${it.source || 'youtube'}::${it.uri}`, it);
+      });
+      if (byKey.size === 0) return 0;
+
+      const syncItemFields = (dst, src) => {
+        let changed = false;
+        if (dst.title !== src.title) { dst.title = src.title; changed = true; }
+        if (src.originalTitle) {
+          if (dst.originalTitle !== src.originalTitle) { dst.originalTitle = src.originalTitle; changed = true; }
+        } else if (dst.originalTitle) {
+          delete dst.originalTitle; changed = true;
+        }
+        if (src.customAlias) {
+          if (!dst.customAlias) { dst.customAlias = true; changed = true; }
+        } else if (dst.customAlias) {
+          delete dst.customAlias; changed = true;
+        }
+        return changed;
+      };
+
+      let queueChanged = false;
+      (queue || []).forEach(qItem => {
+        if (!qItem || !qItem.uri || qItem.source === 'radio') return;
+        const src = byKey.get(`${qItem.source || 'youtube'}::${qItem.uri}`);
+        if (src && syncItemFields(qItem, src)) queueChanged = true;
+      });
+      if (queueChanged) {
+        localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
+      }
+
+      let histChanged = false;
+      (ytHistory || []).forEach(hItem => {
+        if (!hItem || !hItem.uri || hItem.source === 'radio') return;
+        const src = byKey.get(`${hItem.source || 'youtube'}::${hItem.uri}`);
+        if (src && syncItemFields(hItem, src)) histChanged = true;
+      });
+      if (histChanged) {
+        localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
+      }
+
+      let otherPlaylistsUpdated = 0;
+      let anyPlaylistChanged = false;
+      Object.values(savedPlaylists || {}).forEach(pl => {
+        if (!pl || !Array.isArray(pl.items) || pl.id === RADIO_PLAYLIST_ID) return;
+        let plChanged = false;
+        pl.items.forEach(plItem => {
+          if (!plItem || !plItem.uri || plItem.source === 'radio') return;
+          const src = byKey.get(`${plItem.source || 'youtube'}::${plItem.uri}`);
+          if (src && syncItemFields(plItem, src)) plChanged = true;
+        });
+        if (plChanged) {
+          pl.updatedAt = new Date().toISOString();
+          anyPlaylistChanged = true;
+          if (pl.id !== activePlaylistId) otherPlaylistsUpdated++;
+        }
+      });
+
+      if (anyPlaylistChanged) {
+        localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      }
+      if (anyPlaylistChanged || histChanged) {
+        scheduleDrivePush();
+      }
+      return otherPlaylistsUpdated;
     }
 
     async function findTrackAlternativeVersionFromModal() {
@@ -7416,6 +7520,7 @@
 
       pushUndoSnapshot(undoLabel || 'διόρθωση τίτλων');
       let applied = 0;
+      const updatedItems = [];
       for (const c of chosen) {
         const item = queue[c.queueIdx];
         if (!item || item.source === 'radio') continue;
@@ -7428,13 +7533,17 @@
           item.customAlias = true;
         }
         item.title = c.newTitle;
+        updatedItems.push(item);
         applied++;
       }
       if (applied === 0) return;
+      const isSingleTrackEdit = items.length === 1 && undoLabel === 'διόρθωση τίτλου';
+      const otherPlaylistsUpdated = isSingleTrackEdit ? propagateTrackTitlesAcrossAllLists(updatedItems) : 0;
       saveQueueAndSyncPlaylist(true);
       syncLoadedDecksWithQueueTitles();
       renderQueue();
-      showToast(`✅ Ενημερώθηκαν ${applied} τίτλοι (υποστηρίζεται Undo)`);
+      const extraNote = otherPlaylistsUpdated > 0 ? ` • ενημερώθηκαν και ${otherPlaylistsUpdated} άλλες λίστες` : '';
+      showToast(`✅ Ενημερώθηκαν ${applied} τίτλοι${extraNote} (υποστηρίζεται Undo)`);
     }
 
     function autoAliasTrackFromModal() {
@@ -8275,8 +8384,13 @@
       localStorage.setItem('dj_lead_sec', autoLeadSec);
     }
 
-    // --- 2s HOLD-TO-UNLOCK SLIDER SETTING (ON by default, optional OFF for instant PC/mouse drag) ---
+    // --- 1s HOLD-TO-UNLOCK SLIDER & CROSSFADER SETTING (ON by default, optional OFF for instant PC/mouse drag) ---
+    const SLIDER_HOLD_UNLOCK_MS = 1000;
     let sliderHoldProtectionEnabled = localStorage.getItem('dj_slider_hold_protection') !== '0';
+
+    function isCrossfaderHoldActive() {
+      return Boolean(sliderHoldProtectionEnabled && (decks.A?.playing || decks.B?.playing));
+    }
 
     function syncAllSlidersAfterHoldSettingChange() {
       ['A', 'B'].forEach(deckId => {
@@ -8296,14 +8410,28 @@
           }
         });
       });
+
+      const xfEl = document.getElementById('crossfader');
+      const xfSt = sliderGuardState['crossfader'];
+      if (xfEl && xfSt) {
+        if (xfSt.timer) {
+          clearTimeout(xfSt.timer);
+          xfSt.timer = null;
+        }
+        xfSt.unlocked = false;
+        xfEl.classList.remove('slider-locked', 'slider-unlocking', 'slider-unlocked');
+        if (isCrossfaderHoldActive()) {
+          xfEl.classList.add('slider-locked');
+        }
+      }
     }
 
     function applySliderHoldProtectionUI() {
       const btn = document.getElementById('btn-toggle-slider-hold');
       if (btn) {
         btn.textContent = sliderHoldProtectionEnabled
-          ? '🔒 Καθυστέρηση 2s στις Μπάρες (Όταν παίζει): Ενεργή'
-          : '⚡ Άμεσος Σύρτης Μπάρων (Χωρίς 2s καθυστέρηση)';
+          ? '🔒 Καθυστέρηση 1s στις Μπάρες & Crossfader (Όταν παίζει): Ενεργή'
+          : '⚡ Άμεσος Σύρτης Μπάρων & Crossfader (Χωρίς 1s καθυστέρηση)';
         btn.classList.toggle('on', sliderHoldProtectionEnabled);
         btn.classList.toggle('off', !sliderHoldProtectionEnabled);
       }
@@ -8316,8 +8444,8 @@
       applySliderHoldProtectionUI();
       refreshAiSettingsUI();
       showToast(sliderHoldProtectionEnabled
-        ? '🔒 Ενεργή η καθυστέρηση 2s στις μπάρες όταν παίζει Deck'
-        : '⚡ Άμεσος χειρισμός μπάρων χωρίς καθυστέρηση 2s');
+        ? '🔒 Ενεργή η καθυστέρηση 1s στις μπάρες & crossfader όταν παίζει Deck'
+        : '⚡ Άμεσος χειρισμός μπάρων & crossfader χωρίς καθυστέρηση 1s');
     }
 
     // --- (#3) HIDE DECK VOLUME SLIDERS SETTING (LOCK AT 100%) ---
@@ -9072,12 +9200,13 @@
       setTimeout(() => { d.isSeeking = false; }, 250);
     }
 
-    // --- 2-SECOND HOLD-TO-UNLOCK PROTECTION FOR ACTIVE DECK SEEK & VOLUME SLIDERS ---
+    // --- 1-SECOND HOLD-TO-UNLOCK PROTECTION FOR ACTIVE DECK SEEK, VOLUME & CROSSFADER SLIDERS ---
     const sliderGuardState = {
       'vol-a': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 100 },
       'vol-b': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 100 },
       'seek-a': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 0 },
-      'seek-b': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 0 }
+      'seek-b': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 0 },
+      'crossfader': { unlocked: false, timer: null, startX: 0, startY: 0, savedVal: 0 }
     };
 
     function syncDeckSliderLockClasses(deckId) {
@@ -9097,6 +9226,20 @@
           el.classList.remove('slider-unlocked');
         }
       });
+
+      const xfEl = document.getElementById('crossfader');
+      const xfSt = sliderGuardState['crossfader'];
+      if (xfEl && xfSt) {
+        if (!isCrossfaderHoldActive()) {
+          clearTimeout(xfSt.timer);
+          xfSt.timer = null;
+          xfSt.unlocked = false;
+          xfEl.classList.remove('slider-locked', 'slider-unlocking', 'slider-unlocked');
+        } else if (!xfSt.unlocked) {
+          xfEl.classList.add('slider-locked');
+          xfEl.classList.remove('slider-unlocked');
+        }
+      }
     }
 
     function computeSliderValueFromClientX(el, clientX) {
@@ -9113,7 +9256,9 @@
       const newVal = computeSliderValueFromClientX(el, clientX);
       el.value = newVal;
       sliderGuardState[elId].savedVal = newVal;
-      if (elId.startsWith('vol-')) {
+      if (elId === 'crossfader') {
+        onCrossfade(newVal);
+      } else if (elId.startsWith('vol-')) {
         setDeckVolume(deckId, newVal);
       } else if (elId.startsWith('seek-')) {
         onSeekInput(deckId, newVal);
@@ -9123,135 +9268,224 @@
       }
     }
 
+    function initCrossfaderPresetHoldProtection() {
+      const buttons = document.querySelectorAll('.xfader-presets button[data-xf-preset]');
+      buttons.forEach(btn => {
+        if (btn.dataset.holdBound === '1') return;
+        btn.dataset.holdBound = '1';
+        const val = Number(btn.dataset.xfPreset);
+        let holdTimer = null;
+        let justFired = false;
+        let startX = 0;
+        let startY = 0;
+
+        const cancelHold = (showHint = false) => {
+          const hadTimer = Boolean(holdTimer);
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+          btn.classList.remove('xf-preset-holding');
+          if (showHint && hadTimer && !justFired && isCrossfaderHoldActive()) {
+            showToast('🔒 Κράτα πατημένο 1s για αλλαγή Crossfader');
+          }
+        };
+
+        const startHold = (cx, cy) => {
+          justFired = false;
+          if (!isCrossfaderHoldActive()) return;
+          startX = cx;
+          startY = cy;
+          btn.classList.add('xf-preset-holding');
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            justFired = true;
+            btn.classList.remove('xf-preset-holding');
+            if (navigator.vibrate) {
+              try { navigator.vibrate(50); } catch (e) {}
+            }
+            setCrossfaderPreset(val);
+            setTimeout(() => { justFired = false; }, 350);
+          }, SLIDER_HOLD_UNLOCK_MS);
+        };
+
+        btn.addEventListener('touchstart', e => {
+          if (e.touches && e.touches.length === 1) {
+            startHold(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        btn.addEventListener('touchmove', e => {
+          if (!holdTimer || !e.touches || e.touches.length !== 1) return;
+          if (Math.abs(e.touches[0].clientX - startX) > 16 || Math.abs(e.touches[0].clientY - startY) > 16) {
+            cancelHold(false);
+          }
+        }, { passive: true });
+        btn.addEventListener('touchend', () => cancelHold(true));
+        btn.addEventListener('touchcancel', () => cancelHold(false));
+
+        btn.addEventListener('mousedown', e => {
+          if (e.button === 0) startHold(e.clientX, e.clientY);
+        });
+        btn.addEventListener('mousemove', e => {
+          if (!holdTimer) return;
+          if (Math.abs(e.clientX - startX) > 16 || Math.abs(e.clientY - startY) > 16) {
+            cancelHold(false);
+          }
+        });
+        btn.addEventListener('mouseup', () => cancelHold(true));
+        btn.addEventListener('mouseleave', () => cancelHold(false));
+
+        btn.addEventListener('click', e => {
+          if (!isCrossfaderHoldActive()) return;
+          if (justFired) {
+            justFired = false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+          }
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }, true);
+      });
+    }
+
     function initDeckSliderHoldProtection() {
+      const bindSliderGuard = (elId, deckId, isLockedFn, unlockToastText) => {
+        const el = document.getElementById(elId);
+        const st = sliderGuardState[elId];
+        if (!el || !st) return;
+
+        st.lastClientX = 0;
+
+        const cancelHoldTimer = () => {
+          if (st.timer) {
+            clearTimeout(st.timer);
+            st.timer = null;
+          }
+          el.classList.remove('slider-unlocking');
+        };
+
+        const lockAfterRelease = (clientX = null) => {
+          const wasUnlocked = st.unlocked;
+          cancelHoldTimer();
+          if (wasUnlocked && isLockedFn()) {
+            const finalX = clientX !== null ? clientX : st.lastClientX;
+            if (finalX > 0) {
+              applyUnlockedSliderDrag(deckId, elId, el, finalX, true);
+            }
+          }
+          st.unlocked = false;
+          el.classList.remove('slider-unlocked', 'slider-unlocking');
+          if (isLockedFn()) {
+            el.classList.add('slider-locked');
+          }
+        };
+
+        const beginHoldCheck = (clientX, clientY) => {
+          if (!isLockedFn()) {
+            st.unlocked = true;
+            return;
+          }
+          st.unlocked = false;
+          st.startX = clientX;
+          st.startY = clientY;
+          st.lastClientX = clientX;
+          st.savedVal = Number(el.value);
+          el.classList.add('slider-locked', 'slider-unlocking');
+
+          clearTimeout(st.timer);
+          st.timer = setTimeout(() => {
+            st.timer = null;
+            st.unlocked = true;
+            el.classList.remove('slider-locked', 'slider-unlocking');
+            el.classList.add('slider-unlocked');
+            if (navigator.vibrate) {
+              try { navigator.vibrate(50); } catch (e) {}
+            }
+            applyUnlockedSliderDrag(deckId, elId, el, st.lastClientX, false);
+            showToast(unlockToastText);
+          }, SLIDER_HOLD_UNLOCK_MS);
+        };
+
+        el.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length === 1) {
+            beginHoldCheck(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+
+        el.addEventListener('touchmove', (e) => {
+          if (!isLockedFn()) return;
+          if (!e.touches || e.touches.length !== 1) return;
+          const cx = e.touches[0].clientX;
+          const cy = e.touches[0].clientY;
+          st.lastClientX = cx;
+
+          if (!st.unlocked) {
+            const dx = Math.abs(cx - st.startX);
+            const dy = Math.abs(cy - st.startY);
+            if (dx > 14 || dy > 14) {
+              cancelHoldTimer();
+              el.value = st.savedVal;
+            }
+            return;
+          }
+
+          e.preventDefault();
+          applyUnlockedSliderDrag(deckId, elId, el, cx, false);
+        }, { passive: false });
+
+        el.addEventListener('touchend', (e) => {
+          const endX = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0].clientX : null;
+          lockAfterRelease(endX);
+        });
+        el.addEventListener('touchcancel', () => lockAfterRelease(null));
+
+        el.addEventListener('mousedown', (e) => {
+          if (e.button === 0) beginHoldCheck(e.clientX, e.clientY);
+        });
+        el.addEventListener('mousemove', (e) => {
+          if (!isLockedFn()) return;
+          st.lastClientX = e.clientX;
+          if (!st.unlocked) {
+            if (st.timer && (Math.abs(e.clientX - st.startX) > 14 || Math.abs(e.clientY - st.startY) > 14)) {
+              cancelHoldTimer();
+              el.value = st.savedVal;
+            }
+            return;
+          }
+          applyUnlockedSliderDrag(deckId, elId, el, e.clientX, false);
+        });
+        el.addEventListener('mouseup', (e) => lockAfterRelease(e.clientX));
+        el.addEventListener('mouseleave', () => {
+          if (!st.unlocked) cancelHoldTimer();
+        });
+
+        // Block browser native range jumps while active deck is locked or custom-dragged
+        el.addEventListener('input', (e) => {
+          if (isLockedFn()) {
+            el.value = st.savedVal;
+            e.stopImmediatePropagation();
+          }
+        }, true);
+
+        el.addEventListener('change', (e) => {
+          if (isLockedFn()) {
+            el.value = st.savedVal;
+            e.stopImmediatePropagation();
+          }
+        }, true);
+      };
+
       ['A', 'B'].forEach(deckId => {
         const lower = deckId.toLowerCase();
-        [`vol-${lower}`, `seek-${lower}`].forEach(elId => {
-          const el = document.getElementById(elId);
-          const st = sliderGuardState[elId];
-          if (!el || !st) return;
-
-          st.lastClientX = 0;
-
-          const cancelHoldTimer = () => {
-            if (st.timer) {
-              clearTimeout(st.timer);
-              st.timer = null;
-            }
-            el.classList.remove('slider-unlocking');
-          };
-
-          const lockAfterRelease = (clientX = null) => {
-            const wasUnlocked = st.unlocked;
-            cancelHoldTimer();
-            if (wasUnlocked && decks[deckId].playing) {
-              const finalX = clientX !== null ? clientX : st.lastClientX;
-              if (finalX > 0) {
-                applyUnlockedSliderDrag(deckId, elId, el, finalX, true);
-              }
-            }
-            st.unlocked = false;
-            el.classList.remove('slider-unlocked', 'slider-unlocking');
-            if (decks[deckId].playing) {
-              el.classList.add('slider-locked');
-            }
-          };
-
-          const beginHoldCheck = (clientX, clientY) => {
-            if (!decks[deckId].playing || !sliderHoldProtectionEnabled) {
-              st.unlocked = true;
-              return;
-            }
-            st.unlocked = false;
-            st.startX = clientX;
-            st.startY = clientY;
-            st.lastClientX = clientX;
-            st.savedVal = Number(el.value);
-            el.classList.add('slider-locked', 'slider-unlocking');
-
-            clearTimeout(st.timer);
-            st.timer = setTimeout(() => {
-              st.timer = null;
-              st.unlocked = true;
-              el.classList.remove('slider-locked', 'slider-unlocking');
-              el.classList.add('slider-unlocked');
-              if (navigator.vibrate) {
-                try { navigator.vibrate(50); } catch (e) {}
-              }
-              applyUnlockedSliderDrag(deckId, elId, el, st.lastClientX, false);
-              showToast(`🔓 Μπάρα Deck ${deckId} ξεκλείδωσε — σύρε τώρα`);
-            }, 2000);
-          };
-
-          el.addEventListener('touchstart', (e) => {
-            if (e.touches && e.touches.length === 1) {
-              beginHoldCheck(e.touches[0].clientX, e.touches[0].clientY);
-            }
-          }, { passive: true });
-
-          el.addEventListener('touchmove', (e) => {
-            if (!decks[deckId].playing || !sliderHoldProtectionEnabled) return;
-            if (!e.touches || e.touches.length !== 1) return;
-            const cx = e.touches[0].clientX;
-            const cy = e.touches[0].clientY;
-            st.lastClientX = cx;
-
-            if (!st.unlocked) {
-              const dx = Math.abs(cx - st.startX);
-              const dy = Math.abs(cy - st.startY);
-              if (dx > 14 || dy > 14) {
-                cancelHoldTimer();
-                el.value = st.savedVal;
-              }
-              return;
-            }
-
-            e.preventDefault();
-            applyUnlockedSliderDrag(deckId, elId, el, cx, false);
-          }, { passive: false });
-
-          el.addEventListener('touchend', (e) => {
-            const endX = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches[0].clientX : null;
-            lockAfterRelease(endX);
-          });
-          el.addEventListener('touchcancel', () => lockAfterRelease(null));
-
-          el.addEventListener('mousedown', (e) => {
-            if (e.button === 0) beginHoldCheck(e.clientX, e.clientY);
-          });
-          el.addEventListener('mousemove', (e) => {
-            if (!decks[deckId].playing || !sliderHoldProtectionEnabled) return;
-            st.lastClientX = e.clientX;
-            if (!st.unlocked) {
-              if (st.timer && (Math.abs(e.clientX - st.startX) > 14 || Math.abs(e.clientY - st.startY) > 14)) {
-                cancelHoldTimer();
-                el.value = st.savedVal;
-              }
-              return;
-            }
-            applyUnlockedSliderDrag(deckId, elId, el, e.clientX, false);
-          });
-          el.addEventListener('mouseup', (e) => lockAfterRelease(e.clientX));
-          el.addEventListener('mouseleave', () => {
-            if (!st.unlocked) cancelHoldTimer();
-          });
-
-          // Block browser native range jumps while active deck is locked or custom-dragged
-          el.addEventListener('input', (e) => {
-            if (decks[deckId].playing && sliderHoldProtectionEnabled) {
-              el.value = st.savedVal;
-              e.stopImmediatePropagation();
-            }
-          }, true);
-
-          el.addEventListener('change', (e) => {
-            if (decks[deckId].playing && sliderHoldProtectionEnabled) {
-              el.value = st.savedVal;
-              e.stopImmediatePropagation();
-            }
-          }, true);
-        });
+        const isDeckLocked = () => Boolean(decks[deckId].playing && sliderHoldProtectionEnabled);
+        bindSliderGuard(`vol-${lower}`, deckId, isDeckLocked, `🔓 Μπάρα Deck ${deckId} ξεκλείδωσε — σύρε τώρα`);
+        bindSliderGuard(`seek-${lower}`, deckId, isDeckLocked, `🔓 Μπάρα Deck ${deckId} ξεκλείδωσε — σύρε τώρα`);
       });
+
+      bindSliderGuard('crossfader', null, isCrossfaderHoldActive, '🔓 Crossfader ξεκλείδωσε — σύρε τώρα');
+      initCrossfaderPresetHoldProtection();
     }
 
     // --- YOUTUBE API & BATCH VALIDATOR SETUP ---
@@ -12230,11 +12464,12 @@
     }
 
     async function handleTrackEnded(endedId) {
+      if (isTransitioning) return;
       const nextId = endedId === 'A' ? 'B' : 'A';
       if (decks[nextId].track && !decks[nextId].playing) {
         triggerAutoTransition();
       } else {
-        await prepareNextAutoDJTrackForDeck(endedId, true);
+        await prepareNextAutoDJTrackForDeck(endedId, !decks[nextId].playing);
       }
     }
 
@@ -14650,12 +14885,23 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.46';
+    const CURRENT_RELEASE_TAG = 'v3.01.47';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.46',
+        version: 'v3.01.47',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📱 Mobile Header 2 σειρών: τα κουμπιά στο πάνω μέρος κατεβαίνουν πλέον σε 2η σειρά στο κινητό ώστε να χωράνε όλα στην οθόνη.',
+          '🔒 Καθυστέρηση 1s (αντί 2s) σε Seek/Volume, Crossfader & κουμπιά «100% A / 50-50 / 100% B» όταν παίζει Deck.',
+          '🏷️ Μεμονωμένη αποθήκευση τίτλου τραγουδιού: ενημερώνει αυτόματα τον τίτλο σε όλες τις λίστες όπου υπάρχει το ίδιο κομμάτι.',
+          '🛠️ Διόρθωση Auto-DJ: δεν παρεμβάλλεται πλέον για 1–2 δευτερόλεπτα 3ο τραγούδι κατά τη διάρκεια crossfade.'
+        ]
+      },
+      {
+        version: 'v3.01.46',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛠️ Διόρθωση Bridge Failed to fetch: το Remote Sync (`/remote/state`) δεν μπουκώνει πλέον τις 6 συνδέσεις του browser προς το `127.0.0.1:8765` (in-flight lock, 3s timeout, 5s backoff), επιτρέποντας στα downloads MP3 να περνάνε αμέσως.'
         ]
