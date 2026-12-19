@@ -3724,7 +3724,8 @@
         <div class="modal-section-title">7. Offline MP3 & Local Bridge (PC / Mobile)</div>
         <div class="drive-info-box" style="font-size:0.8em; margin-bottom:8px;">
           <div>Κατάσταση: <strong id="offline-status-text" style="color:var(--text-muted);">Χωρίς σάρωση</strong></div>
-          <div id="offline-count-text" style="font-size:0.9em; color:var(--text-muted); margin-top:2px;">0 offline κομμάτια (PC Bridge + Mobile Cache)</div>
+          <div id="offline-count-text" style="font-size:0.9em; color:var(--text-muted); margin-top:2px;">0 offline κομμάτια (PC Bridge + Mobile Index)</div>
+          <div id="offline-index-detail-text" style="font-size:0.85em; color:var(--text-muted); margin-top:3px;"></div>
         </div>
         <button id="btn-offline-prefer" class="autostart-btn" onclick="toggleOfflinePreferSetting()" style="width:100%; margin-bottom:8px;">
           💾 Προτίμηση Offline MP3 όταν υπάρχει: OFF
@@ -3752,14 +3753,18 @@
         </button>
 
         <div style="font-size:0.82em; font-weight:700; color:var(--accent-auto); margin:6px 0 4px 0;">📱 Κινητό / Browser Offline Φάκελος</div>
-        <label class="flag-label" style="font-size:0.8em; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="offline-mobile-idb-chk" checked onchange="saveOfflineSettings()" />
-          <span>Αποθήκευση επιλεγμένων MP3 μόνιμα στη μνήμη (IndexedDB)</span>
+        <label class="flag-label" style="font-size:0.8em; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="offline-mobile-idb-chk" onchange="saveOfflineSettings()" />
+          <span>💾 Αυτόματη φόρτωση MP3 στο άνοιγμα (Αποθήκευση στον Browser)</span>
         </label>
-        <div class="drive-actions-grid">
-          <button onclick="document.getElementById('offline-folder-picker').click()">📱 Επιλογή Φακέλου / MP3</button>
-          <button class="btn-del" onclick="clearOfflineMobileCache()">🗑️ Καθαρισμός Cache</button>
+        <div style="font-size:0.75em; color:var(--text-muted); margin-bottom:8px; line-height:1.35;">
+          ON: Τα MP3 ανοίγουν αυτόματα σε PC, Android &amp; iPhone. OFF: Κρατάει μόνο το ελαφρύ Index (0 χώρος), αλλά μετά από reload θέλει «Ανανέωση Index».
         </div>
+        <div class="drive-actions-grid" style="margin-bottom:6px;">
+          <button onclick="pickOfflineFolder()">📱 Επιλογή Φακέλου / MP3</button>
+          <button id="btn-offline-refresh-index" onclick="refreshOfflineIndex()">🔄 Ανανέωση Index</button>
+        </div>
+        <button class="btn-del" onclick="clearOfflineMobileCache()" style="width:100%;">🗑️ Καθαρισμός Index & Cache</button>
         <input type="file" id="offline-folder-picker" webkitdirectory multiple accept="audio/*" style="display:none" onchange="handleOfflineFolderFiles(this.files)" />
       </div>
 
@@ -3798,6 +3803,7 @@
       <span class="brand-full">Single Hand DJ</span>
       <span class="brand-short" style="display:none;">S Hand DJ</span>
       <span class="drive-pill" id="header-drive-pill" onclick="connectGoogleDrive(false)" title="Σύνδεση / Ανανέωση Google Drive">☁️ Offline</span>
+      <button id="btn-header-offline-reconnect" onclick="refreshOfflineIndex()" style="display:none; min-height:28px; padding:3px 9px; font-size:0.75em; font-weight:700; border-radius:999px; background:#451a03; color:#fbbf24; border:1px solid #f59e0b; cursor:pointer;" title="1-κλικ επανασύνδεση τοπικού φακέλου MP3">📂 Σύνδεση MP3</button>
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
@@ -7963,29 +7969,113 @@
     let offlineFfmpegPath = localStorage.getItem('dj_offline_ffmpeg_path') || 'ffmpeg.exe';
     let offlineCookiesSource = localStorage.getItem('dj_offline_cookies') || '';
     let offlinePreferLocal = localStorage.getItem('dj_offline_prefer_local') === '1';
-    let offlineMobileIdbEnabled = localStorage.getItem('dj_offline_mobile_idb') !== '0';
+    let offlineMobileIdbEnabled = localStorage.getItem('dj_offline_mobile_idb') === '1';
 
     const offlineBridgeById = new Map();
     const offlineBridgeByTitle = new Map();
     const offlineMobileById = new Map();
     const offlineMobileByTitle = new Map();
+    const offlineMobileIndexRecords = new Map();
     let offlineBridgeConnected = false;
+    let offlineDirectoryHandle = null;
+    let offlineDirectoryPermissionState = 'none';
+    let offlineIndexScanning = false;
+    let offlineScanProgress = { done: 0, total: 0 };
+    let offlineIndexState = {
+      id: 'indexState',
+      totalCount: 0,
+      folderName: '',
+      lastIndexedAt: 0,
+      activePlaylistId: '',
+      linkedPlaylists: [],
+      sourceMode: '',
+      needsRefresh: false,
+      needsRefreshReason: ''
+    };
 
     const OFFLINE_IDB_NAME = 'shdj_offline_mp3_db';
+    const OFFLINE_IDB_VERSION = 2;
     const OFFLINE_IDB_STORE = 'files';
+    const OFFLINE_IDB_INDEX_STORE = 'index';
+    const OFFLINE_IDB_META_STORE = 'meta';
+    const OFFLINE_INDEX_BATCH_SIZE = 35;
+    const OFFLINE_AUDIO_EXT_RE = /\.(mp3|m4a|opus|wav|ogg|aac)$/i;
 
     function openOfflineIdb() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
-        const req = indexedDB.open(OFFLINE_IDB_NAME, 1);
+        const req = indexedDB.open(OFFLINE_IDB_NAME, OFFLINE_IDB_VERSION);
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(OFFLINE_IDB_STORE)) {
             db.createObjectStore(OFFLINE_IDB_STORE, { keyPath: 'key' });
           }
+          if (!db.objectStoreNames.contains(OFFLINE_IDB_INDEX_STORE)) {
+            db.createObjectStore(OFFLINE_IDB_INDEX_STORE, { keyPath: 'key' });
+          }
+          if (!db.objectStoreNames.contains(OFFLINE_IDB_META_STORE)) {
+            db.createObjectStore(OFFLINE_IDB_META_STORE, { keyPath: 'id' });
+          }
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
+      });
+    }
+
+    function yieldOfflineUi() {
+      return new Promise(resolve => {
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => setTimeout(resolve, 0));
+        } else {
+          setTimeout(resolve, 0);
+        }
+      });
+    }
+
+    function idbPutMeta(db, record) {
+      return new Promise((resolve, reject) => {
+        try {
+          const tx = db.transaction(OFFLINE_IDB_META_STORE, 'readwrite');
+          tx.objectStore(OFFLINE_IDB_META_STORE).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function idbPutBatch(db, storeName, records) {
+      if (!records || records.length === 0) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        try {
+          const tx = db.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          for (const rec of records) {
+            store.put(rec);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function idbDeleteKeys(db, storeName, keys) {
+      if (!keys || keys.length === 0) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        try {
+          const tx = db.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          for (const k of keys) {
+            store.delete(k);
+          }
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        } catch (err) {
+          reject(err);
+        }
       });
     }
 
@@ -8002,6 +8092,17 @@
       return m ? m[1] : '';
     }
 
+    function isPlayableOfflineEntry(entry) {
+      return Boolean(entry && (entry.blob || entry.fileHandle || entry.url));
+    }
+
+    function getPlayableMobileCount() {
+      const seen = new Set();
+      offlineMobileById.forEach(e => { if (isPlayableOfflineEntry(e)) seen.add(e.key || e.name); });
+      offlineMobileByTitle.forEach(e => { if (isPlayableOfflineEntry(e)) seen.add(e.key || e.name); });
+      return seen.size;
+    }
+
     function refreshOfflineSettingsUI() {
       const uEl = document.getElementById('offline-bridge-url-input');
       const fEl = document.getElementById('offline-folder-input');
@@ -8012,6 +8113,8 @@
       const prefBtn = document.getElementById('btn-offline-prefer');
       const statusEl = document.getElementById('offline-status-text');
       const countEl = document.getElementById('offline-count-text');
+      const detailEl = document.getElementById('offline-index-detail-text');
+      const refreshBtn = document.getElementById('btn-offline-refresh-index');
 
       if (uEl) uEl.value = offlineBridgeUrl;
       if (fEl) fEl.value = offlineFolderPath;
@@ -8025,15 +8128,113 @@
           : '💾 Προτίμηση Offline MP3 όταν υπάρχει: OFF';
         prefBtn.classList.toggle('on', offlinePreferLocal);
       }
+
+      const indexedCount = offlineMobileIndexRecords.size || offlineIndexState.totalCount || 0;
+      const playableMobileCount = getPlayableMobileCount();
+      const needsRefresh = Boolean(offlineIndexState.needsRefresh);
+
       if (statusEl) {
-        statusEl.textContent = offlineBridgeConnected ? 'PC Bridge Συνδεδεμένο' : 'Τοπική Μνήμη / Bridge ανενεργό';
-        statusEl.style.color = offlineBridgeConnected ? 'var(--accent-save)' : 'var(--text-muted)';
+        if (offlineIndexScanning) {
+          const pct = offlineScanProgress.total > 0
+            ? ` (${offlineScanProgress.done}/${offlineScanProgress.total})`
+            : ` (${offlineScanProgress.done})`;
+          statusEl.textContent = `⏳ Ευρετηρίαση MP3${pct}...`;
+          statusEl.style.color = 'var(--accent-auto)';
+        } else if (needsRefresh && indexedCount > 0) {
+          statusEl.textContent = `⚠️ Χρειάζεται «Ανανέωση Index» (${indexedCount} indexed)`;
+          statusEl.style.color = '#f59e0b';
+        } else if (offlineBridgeConnected && playableMobileCount > 0) {
+          statusEl.textContent = 'PC Bridge + Mobile Index Ενεργά';
+          statusEl.style.color = 'var(--accent-save)';
+        } else if (offlineBridgeConnected) {
+          statusEl.textContent = 'PC Bridge Συνδεδεμένο';
+          statusEl.style.color = 'var(--accent-save)';
+        } else if (playableMobileCount > 0) {
+          statusEl.textContent = `✅ Έτοιμο (${playableMobileCount} MP3 ενεργά)`;
+          statusEl.style.color = 'var(--accent-save)';
+        } else if (indexedCount > 0) {
+          statusEl.textContent = `📇 ${indexedCount} στο Index (χωρίς ενεργό φάκελο)`;
+          statusEl.style.color = '#f59e0b';
+        } else {
+          statusEl.textContent = 'Τοπική Μνήμη / Bridge ανενεργό';
+          statusEl.style.color = 'var(--text-muted)';
+        }
       }
+
       if (countEl) {
-        const pcCount = offlineBridgeById.size + offlineBridgeByTitle.size;
-        const mobCount = offlineMobileById.size + offlineMobileByTitle.size;
-        countEl.textContent = `PC Bridge: ${offlineBridgeByTitle.size} αρχεία • Mobile/Browser: ${offlineMobileByTitle.size} αρχεία`;
+        const folderTxt = offlineIndexState.folderName ? ` (${offlineIndexState.folderName})` : '';
+        countEl.textContent = `PC Bridge: ${offlineBridgeByTitle.size} • Indexed: ${indexedCount} MP3${folderTxt} • Ενεργά: ${playableMobileCount}`;
       }
+
+      if (detailEl) {
+        const parts = [];
+        if (offlineDirectoryHandle) {
+          parts.push(offlineDirectoryPermissionState === 'granted'
+            ? '📂 Directory Handle: Συνδεδεμένο (1-κλικ)'
+            : '📂 Directory Handle: Αποθηκευμένο (1-κλικ επανασύνδεση)');
+        } else if (indexedCount > 0) {
+          parts.push(offlineMobileIdbEnabled ? '💾 Μόνιμη Cache: ON' : '📇 Ελαφρύ Index μόνο (Cache OFF)');
+        }
+        if (offlineIndexState.lastIndexedAt) {
+          const dt = new Date(offlineIndexState.lastIndexedAt);
+          parts.push(`Τελευταία σάρωση: ${dt.toLocaleDateString()} ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+        }
+        if (needsRefresh && offlineIndexState.needsRefreshReason) {
+          parts.push(offlineIndexState.needsRefreshReason);
+        }
+        detailEl.textContent = parts.join(' • ');
+        detailEl.style.color = needsRefresh ? '#f59e0b' : 'var(--text-muted)';
+      }
+
+      if (refreshBtn) {
+        refreshBtn.textContent = offlineIndexScanning
+          ? '⏳ Σάρωση...'
+          : (needsRefresh ? '⚠️ Ανανέωση Index (προτείνεται)' : '🔄 Ανανέωση Index');
+        refreshBtn.style.borderColor = needsRefresh ? '#f59e0b' : '';
+        refreshBtn.style.color = needsRefresh ? '#fbbf24' : '';
+      }
+
+      const hdrOfflineBtn = document.getElementById('btn-header-offline-reconnect');
+      if (hdrOfflineBtn) {
+        if (offlineIndexScanning) {
+          const pct = offlineScanProgress.total > 0
+            ? ` ${offlineScanProgress.done}/${offlineScanProgress.total}`
+            : ` ${offlineScanProgress.done}`;
+          hdrOfflineBtn.textContent = `⏳ MP3${pct}`;
+          hdrOfflineBtn.style.display = 'inline-flex';
+        } else if (indexedCount > 0 && playableMobileCount === 0 && !offlineBridgeConnected) {
+          hdrOfflineBtn.textContent = `📂 Σύνδεση MP3 (${indexedCount})`;
+          hdrOfflineBtn.style.display = 'inline-flex';
+        } else {
+          hdrOfflineBtn.style.display = 'none';
+        }
+      }
+    }
+
+    async function syncOfflineIndexActivePlaylist(plId) {
+      const cleanId = plId || '';
+      if (offlineIndexState.activePlaylistId === cleanId && (!cleanId || (offlineIndexState.linkedPlaylists || []).includes(cleanId))) {
+        return;
+      }
+      offlineIndexState.activePlaylistId = cleanId;
+      const linked = new Set(Array.isArray(offlineIndexState.linkedPlaylists) ? offlineIndexState.linkedPlaylists : []);
+      if (cleanId) linked.add(cleanId);
+      offlineIndexState.linkedPlaylists = Array.from(linked);
+      try {
+        const db = await openOfflineIdb();
+        await idbPutMeta(db, { ...offlineIndexState, id: 'indexState' });
+      } catch (_) {}
+    }
+
+    async function markOfflineIndexNeedsRefresh(reason = 'Προστέθηκαν νέα κομμάτια — πάτα Ανανέωση Index αν έβαλες νέα MP3') {
+      if (offlineMobileIndexRecords.size === 0 && !offlineDirectoryHandle) return;
+      offlineIndexState.needsRefresh = true;
+      offlineIndexState.needsRefreshReason = reason;
+      refreshOfflineSettingsUI();
+      try {
+        const db = await openOfflineIdb();
+        await idbPutMeta(db, { ...offlineIndexState, id: 'indexState' });
+      } catch (_) {}
     }
 
     function saveOfflineSettings(notify = false) {
@@ -8073,9 +8274,15 @@
       const vid = track.uri || '';
       const normTitle = normalizeOfflineTitleKey(track.originalTitle || track.title || '');
 
-      if (vid && offlineMobileById.has(vid)) return offlineMobileById.get(vid);
+      if (vid && offlineMobileById.has(vid)) {
+        const e = offlineMobileById.get(vid);
+        if (isPlayableOfflineEntry(e)) return e;
+      }
       if (vid && offlineBridgeById.has(vid)) return offlineBridgeById.get(vid);
-      if (normTitle && offlineMobileByTitle.has(normTitle)) return offlineMobileByTitle.get(normTitle);
+      if (normTitle && offlineMobileByTitle.has(normTitle)) {
+        const e = offlineMobileByTitle.get(normTitle);
+        if (isPlayableOfflineEntry(e)) return e;
+      }
       if (normTitle && offlineBridgeByTitle.has(normTitle)) return offlineBridgeByTitle.get(normTitle);
       return null;
     }
@@ -8117,78 +8324,457 @@
       }
     }
 
+    function registerOfflineEntryInMemory(rec, extra = {}) {
+      if (!rec) return;
+      const entry = {
+        kind: 'mobile',
+        key: rec.key,
+        name: rec.name,
+        relativePath: rec.relativePath || rec.name,
+        size: rec.size || 0,
+        lastModified: rec.lastModified || 0,
+        duration: rec.duration || 0,
+        hash: rec.hash || '',
+        videoId: rec.videoId || '',
+        blob: extra.blob || null,
+        fileHandle: extra.fileHandle || null
+      };
+      if (isPlayableOfflineEntry(entry)) {
+        if (entry.videoId) offlineMobileById.set(entry.videoId, entry);
+        const tk = rec.titleKey || normalizeOfflineTitleKey(rec.name);
+        if (tk) offlineMobileByTitle.set(tk, entry);
+      }
+    }
+
     async function loadOfflineMobileFilesFromIdb() {
       try {
         const db = await openOfflineIdb();
-        const tx = db.transaction(OFFLINE_IDB_STORE, 'readonly');
-        const store = tx.objectStore(OFFLINE_IDB_STORE);
-        const all = await new Promise((resolve, reject) => {
-          const req = store.getAll();
-          req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => reject(req.error);
+        const readStoreAll = (storeName) => new Promise((resolve) => {
+          try {
+            if (!db.objectStoreNames.contains(storeName)) { resolve([]); return; }
+            const tx = db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve([]);
+          } catch (_) {
+            resolve([]);
+          }
         });
+
+        const [metaList, indexList, fileList] = await Promise.all([
+          readStoreAll(OFFLINE_IDB_META_STORE),
+          readStoreAll(OFFLINE_IDB_INDEX_STORE),
+          readStoreAll(OFFLINE_IDB_STORE)
+        ]);
+
+        const metaMap = new Map();
+        metaList.forEach(m => { if (m && m.id) metaMap.set(m.id, m); });
+        if (metaMap.has('indexState')) {
+          offlineIndexState = { ...offlineIndexState, ...metaMap.get('indexState') };
+        }
+        if (metaMap.has('dirHandle') && metaMap.get('dirHandle')?.handle) {
+          offlineDirectoryHandle = metaMap.get('dirHandle').handle;
+          try {
+            offlineDirectoryPermissionState = await offlineDirectoryHandle.queryPermission({ mode: 'read' });
+          } catch (_) {
+            offlineDirectoryPermissionState = 'prompt';
+          }
+        }
+
+        offlineMobileIndexRecords.clear();
+        indexList.forEach(rec => {
+          if (rec && rec.key) offlineMobileIndexRecords.set(rec.key, rec);
+        });
+
+        const blobByKey = new Map();
+        fileList.forEach(rec => {
+          if (!rec || !rec.blob) return;
+          const k = rec.key || rec.relativePath || rec.name;
+          blobByKey.set(k, rec.blob);
+          if (!offlineMobileIndexRecords.has(k)) {
+            offlineMobileIndexRecords.set(k, {
+              key: k,
+              name: rec.name,
+              relativePath: rec.relativePath || rec.name,
+              size: rec.size || rec.blob.size || 0,
+              lastModified: rec.lastModified || rec.blob.lastModified || 0,
+              duration: rec.duration || 0,
+              hash: rec.hash || `${rec.size || rec.blob.size || 0}_${rec.lastModified || rec.blob.lastModified || 0}`,
+              videoId: rec.videoId || '',
+              titleKey: normalizeOfflineTitleKey(rec.name),
+              playlistId: activePlaylistId || '',
+              indexedAt: Date.now()
+            });
+          }
+        });
+
         offlineMobileById.clear();
         offlineMobileByTitle.clear();
-        all.forEach(rec => {
-          if (!rec || !rec.blob) return;
-          const entry = { kind: 'mobile', name: rec.name, videoId: rec.videoId || '', blob: rec.blob };
-          if (rec.videoId) offlineMobileById.set(rec.videoId, entry);
-          const tk = normalizeOfflineTitleKey(rec.name);
-          if (tk) offlineMobileByTitle.set(tk, entry);
+        offlineMobileIndexRecords.forEach((rec, key) => {
+          const blob = blobByKey.get(key) || blobByKey.get(rec.videoId) || blobByKey.get(rec.titleKey) || null;
+          if (blob) {
+            registerOfflineEntryInMemory(rec, { blob });
+          }
         });
+
+        const playableCount = getPlayableMobileCount();
+        if (offlineMobileIndexRecords.size > 0 && playableCount === 0) {
+          if (offlineDirectoryHandle && offlineDirectoryPermissionState === 'granted') {
+            refreshOfflineSettingsUI();
+            scanOfflineDirectoryHandle(offlineDirectoryHandle, { silent: true, resetMissing: true });
+            return;
+          }
+          offlineIndexState.needsRefresh = true;
+          offlineIndexState.needsRefreshReason = offlineDirectoryHandle
+            ? 'Πάτα «Ανανέωση Index» (1 κλικ) για επανασύνδεση φακέλου'
+            : 'Υπάρχει αποθηκευμένο Index — πάτα «Ανανέωση Index» για επανασύνδεση φακέλου';
+        }
+
         refreshOfflineSettingsUI();
-        if (!viewingHistory && all.length > 0) renderQueue();
+        if (!viewingHistory && playableCount > 0) renderQueue();
       } catch (_) {}
     }
 
+    async function processOfflineAudioBatchItems(items, options = {}) {
+      const {
+        folderName = '',
+        sourceMode = 'webkitdirectory',
+        silent = false,
+        resetMissing = false
+      } = options;
+
+      if (offlineIndexScanning) return;
+      offlineIndexScanning = true;
+      offlineScanProgress = { done: 0, total: items.length };
+      refreshOfflineSettingsUI();
+
+      let db = null;
+      try { db = await openOfflineIdb(); } catch (_) {}
+
+      let addedCount = 0;
+      let updatedCount = 0;
+      const seenKeys = new Set();
+
+      try {
+        for (let i = 0; i < items.length; i += OFFLINE_INDEX_BATCH_SIZE) {
+          const slice = items.slice(i, i + OFFLINE_INDEX_BATCH_SIZE);
+          const indexBatch = [];
+          const blobBatch = [];
+
+          for (const item of slice) {
+            const file = item.file || null;
+            const fileHandle = item.fileHandle || null;
+            const name = item.name || file?.name || fileHandle?.name || '';
+            if (!name) continue;
+            const relativePath = item.relativePath || file?.webkitRelativePath || name;
+            const key = relativePath || name;
+            const size = Number(item.size ?? file?.size ?? 0);
+            const lastModified = Number(item.lastModified ?? file?.lastModified ?? 0);
+            const hash = `${size}_${lastModified}`;
+            const videoId = extractYtIdFromFilename(name);
+            const titleKey = normalizeOfflineTitleKey(name);
+
+            seenKeys.add(key);
+            const prevRec = offlineMobileIndexRecords.get(key);
+            const isUnchanged = Boolean(prevRec && prevRec.hash === hash && size > 0);
+            if (!prevRec) addedCount++;
+            else if (!isUnchanged) updatedCount++;
+
+            const rec = {
+              key,
+              name,
+              relativePath,
+              size,
+              lastModified,
+              duration: Number(item.duration ?? prevRec?.duration ?? 0),
+              hash,
+              videoId,
+              titleKey,
+              playlistId: activePlaylistId || prevRec?.playlistId || '',
+              indexedAt: Date.now()
+            };
+
+            offlineMobileIndexRecords.set(key, rec);
+            registerOfflineEntryInMemory(rec, { blob: file, fileHandle });
+            indexBatch.push(rec);
+
+            if (db && offlineMobileIdbEnabled && file && !isUnchanged) {
+              blobBatch.push({
+                key,
+                name,
+                relativePath,
+                size,
+                lastModified,
+                hash,
+                videoId,
+                blob: file
+              });
+            }
+          }
+
+          if (db) {
+            try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, indexBatch); } catch (_) {}
+            if (blobBatch.length > 0) {
+              try { await idbPutBatch(db, OFFLINE_IDB_STORE, blobBatch); } catch (_) {}
+            }
+          }
+
+          offlineScanProgress.done = Math.min(items.length, i + slice.length);
+          refreshOfflineSettingsUI();
+          await yieldOfflineUi();
+        }
+
+        if (resetMissing && seenKeys.size > 0) {
+          const removedKeys = [];
+          offlineMobileIndexRecords.forEach((_, k) => {
+            if (!seenKeys.has(k)) removedKeys.push(k);
+          });
+          if (removedKeys.length > 0) {
+            removedKeys.forEach(k => offlineMobileIndexRecords.delete(k));
+            if (db) {
+              try { await idbDeleteKeys(db, OFFLINE_IDB_INDEX_STORE, removedKeys); } catch (_) {}
+              if (offlineMobileIdbEnabled) {
+                try { await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedKeys); } catch (_) {}
+              }
+            }
+            // Rebuild playable maps cleanly without deleted keys
+            const prevEntries = new Map();
+            offlineMobileById.forEach(e => { if (e && !removedKeys.includes(e.key)) prevEntries.set(e.key, e); });
+            offlineMobileByTitle.forEach(e => { if (e && !removedKeys.includes(e.key)) prevEntries.set(e.key, e); });
+            offlineMobileById.clear();
+            offlineMobileByTitle.clear();
+            prevEntries.forEach(e => {
+              if (e.videoId) offlineMobileById.set(e.videoId, e);
+              const tk = normalizeOfflineTitleKey(e.name);
+              if (tk) offlineMobileByTitle.set(tk, e);
+            });
+          }
+        }
+
+        const linked = new Set(Array.isArray(offlineIndexState.linkedPlaylists) ? offlineIndexState.linkedPlaylists : []);
+        if (activePlaylistId) linked.add(activePlaylistId);
+
+        offlineIndexState = {
+          id: 'indexState',
+          totalCount: offlineMobileIndexRecords.size,
+          folderName: folderName || offlineIndexState.folderName || '',
+          lastIndexedAt: Date.now(),
+          activePlaylistId: activePlaylistId || '',
+          linkedPlaylists: Array.from(linked),
+          sourceMode,
+          needsRefresh: false,
+          needsRefreshReason: ''
+        };
+
+        if (db) {
+          try { await idbPutMeta(db, offlineIndexState); } catch (_) {}
+        }
+      } finally {
+        offlineIndexScanning = false;
+        refreshOfflineSettingsUI();
+        if (!viewingHistory) renderQueue();
+      }
+
+      if (!silent) {
+        const diffNotes = [];
+        if (addedCount > 0) diffNotes.push(`+${addedCount} νέα`);
+        if (updatedCount > 0) diffNotes.push(`${updatedCount} ενημερώθηκαν`);
+        const suffix = diffNotes.length > 0 ? ` (${diffNotes.join(', ')})` : '';
+        showToast(`📱 Indexed ${offlineMobileIndexRecords.size} offline MP3${suffix}`);
+      }
+    }
+
+    async function collectDirectoryHandleAudioEntries(dirHandle, prefix = '', out = []) {
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind === 'file') {
+          if (OFFLINE_AUDIO_EXT_RE.test(entry.name)) {
+            const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+            out.push({ name: entry.name, relativePath: rel, fileHandle: entry });
+          }
+        } else if (entry.kind === 'directory') {
+          const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+          await collectDirectoryHandleAudioEntries(entry, nextPrefix, out);
+        }
+        if (out.length % 100 === 0) {
+          await yieldOfflineUi();
+        }
+      }
+      return out;
+    }
+
+    async function scanOfflineDirectoryHandle(dirHandle, options = {}) {
+      if (!dirHandle) return;
+      const { silent = false, resetMissing = true } = options;
+      try {
+        offlineDirectoryPermissionState = await dirHandle.queryPermission({ mode: 'read' });
+        if (offlineDirectoryPermissionState !== 'granted') {
+          if (silent) return;
+          offlineDirectoryPermissionState = await dirHandle.requestPermission({ mode: 'read' });
+        }
+        if (offlineDirectoryPermissionState !== 'granted') {
+          showToast('⚠️ Δεν δόθηκε άδεια ανάγνωσης στον φάκελο');
+          refreshOfflineSettingsUI();
+          return;
+        }
+
+        offlineIndexScanning = true;
+        offlineScanProgress = { done: 0, total: 0 };
+        refreshOfflineSettingsUI();
+
+        const rawEntries = await collectDirectoryHandleAudioEntries(dirHandle, dirHandle.name || '');
+        if (rawEntries.length === 0) {
+          offlineIndexScanning = false;
+          refreshOfflineSettingsUI();
+          if (!silent) showToast('⚠️ Δεν βρέθηκαν αρχεία ήχου στον φάκελο');
+          return;
+        }
+
+        // Read metadata (and File when IDB cache is ON) in small batches
+        const prepared = [];
+        for (let i = 0; i < rawEntries.length; i += OFFLINE_INDEX_BATCH_SIZE) {
+          const slice = rawEntries.slice(i, i + OFFLINE_INDEX_BATCH_SIZE);
+          const batchFiles = await Promise.all(slice.map(async (item) => {
+            try {
+              const file = await item.fileHandle.getFile();
+              return {
+                name: item.name,
+                relativePath: item.relativePath,
+                size: file.size,
+                lastModified: file.lastModified,
+                fileHandle: item.fileHandle,
+                file: offlineMobileIdbEnabled ? file : file
+              };
+            } catch (_) {
+              return null;
+            }
+          }));
+          batchFiles.forEach(x => { if (x) prepared.push(x); });
+          offlineScanProgress = { done: prepared.length, total: rawEntries.length };
+          refreshOfflineSettingsUI();
+          await yieldOfflineUi();
+        }
+
+        offlineIndexScanning = false;
+        await processOfflineAudioBatchItems(prepared, {
+          folderName: dirHandle.name || '',
+          sourceMode: 'fsa',
+          silent,
+          resetMissing
+        });
+      } catch (err) {
+        offlineIndexScanning = false;
+        refreshOfflineSettingsUI();
+        if (!silent) showToast('⚠️ Σφάλμα ανάγνωσης φακέλου — δοκίμασε ξανά');
+      }
+    }
+
+    async function pickOfflineFolder() {
+      if (offlineIndexScanning) {
+        showToast('⏳ Η ευρετηρίαση είναι ήδη σε εξέλιξη...');
+        return;
+      }
+      if (typeof window.showDirectoryPicker === 'function') {
+        try {
+          const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+          offlineDirectoryHandle = dirHandle;
+          offlineDirectoryPermissionState = 'granted';
+          try {
+            const db = await openOfflineIdb();
+            await idbPutMeta(db, {
+              id: 'dirHandle',
+              handle: dirHandle,
+              name: dirHandle.name || '',
+              savedAt: Date.now()
+            });
+          } catch (_) {}
+          await scanOfflineDirectoryHandle(dirHandle, { silent: false, resetMissing: true });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          // Fallback to webkitdirectory on browsers/Android where showDirectoryPicker throws NotAllowed/SecurityError
+        }
+      }
+      const picker = document.getElementById('offline-folder-picker');
+      if (picker) {
+        picker.value = '';
+        picker.click();
+      }
+    }
+
+    async function refreshOfflineIndex() {
+      if (offlineIndexScanning) {
+        showToast('⏳ Η ευρετηρίαση είναι ήδη σε εξέλιξη...');
+        return;
+      }
+      if (offlineDirectoryHandle) {
+        try {
+          const perm = await offlineDirectoryHandle.requestPermission({ mode: 'read' });
+          offlineDirectoryPermissionState = perm;
+          if (perm === 'granted') {
+            await scanOfflineDirectoryHandle(offlineDirectoryHandle, { silent: false, resetMissing: true });
+            return;
+          }
+        } catch (_) {}
+      }
+      const picker = document.getElementById('offline-folder-picker');
+      if (picker) {
+        picker.value = '';
+        picker.click();
+      }
+    }
+
     async function handleOfflineFolderFiles(fileList) {
-      const files = Array.from(fileList || []).filter(f => /\.(mp3|m4a|opus|wav|ogg|aac)$/i.test(f.name));
+      const files = Array.from(fileList || []).filter(f => OFFLINE_AUDIO_EXT_RE.test(f.name));
       if (files.length === 0) {
         showToast('⚠️ Δεν βρέθηκαν αρχεία ήχου στον φάκελο');
         return;
       }
-      let savedCount = 0;
-      let db = null;
-      if (offlineMobileIdbEnabled) {
-        try { db = await openOfflineIdb(); } catch (_) {}
-      }
-
-      for (const file of files) {
-        const videoId = extractYtIdFromFilename(file.name);
-        const entry = { kind: 'mobile', name: file.name, videoId, blob: file };
-        if (videoId) offlineMobileById.set(videoId, entry);
-        const tk = normalizeOfflineTitleKey(file.name);
-        if (tk) offlineMobileByTitle.set(tk, entry);
-        savedCount++;
-
-        if (db) {
-          try {
-            const tx = db.transaction(OFFLINE_IDB_STORE, 'readwrite');
-            tx.objectStore(OFFLINE_IDB_STORE).put({
-              key: videoId || tk || file.name,
-              name: file.name,
-              videoId,
-              blob: file
-            });
-          } catch (_) {}
-        }
-      }
-      refreshOfflineSettingsUI();
-      if (!viewingHistory) renderQueue();
-      showToast(`📱 Φορτώθηκαν ${savedCount} offline αρχεία${db ? ' (αποθηκεύτηκαν στη μνήμη)' : ''}`);
+      const firstRel = files[0]?.webkitRelativePath || '';
+      const folderName = firstRel.includes('/') ? firstRel.split('/')[0] : '';
+      const items = files.map(file => ({
+        name: file.name,
+        relativePath: file.webkitRelativePath || file.name,
+        size: file.size || 0,
+        lastModified: file.lastModified || 0,
+        file
+      }));
+      await processOfflineAudioBatchItems(items, {
+        folderName,
+        sourceMode: 'webkitdirectory',
+        silent: false,
+        resetMissing: true
+      });
     }
 
     async function clearOfflineMobileCache() {
       offlineMobileById.clear();
       offlineMobileByTitle.clear();
+      offlineMobileIndexRecords.clear();
+      offlineDirectoryHandle = null;
+      offlineDirectoryPermissionState = 'none';
+      offlineIndexState = {
+        id: 'indexState',
+        totalCount: 0,
+        folderName: '',
+        lastIndexedAt: 0,
+        activePlaylistId: activePlaylistId || '',
+        linkedPlaylists: [],
+        sourceMode: '',
+        needsRefresh: false,
+        needsRefreshReason: ''
+      };
       try {
         const db = await openOfflineIdb();
-        const tx = db.transaction(OFFLINE_IDB_STORE, 'readwrite');
-        tx.objectStore(OFFLINE_IDB_STORE).clear();
+        const stores = [OFFLINE_IDB_STORE, OFFLINE_IDB_INDEX_STORE, OFFLINE_IDB_META_STORE]
+          .filter(s => db.objectStoreNames.contains(s));
+        if (stores.length > 0) {
+          const tx = db.transaction(stores, 'readwrite');
+          stores.forEach(s => tx.objectStore(s).clear());
+        }
       } catch (_) {}
       refreshOfflineSettingsUI();
       if (!viewingHistory) renderQueue();
-      showToast('🗑️ Καθαρίστηκε η Offline Mobile Cache');
+      showToast('🗑️ Καθαρίστηκε το Offline Index & Cache');
     }
 
     async function downloadSingleTrackViaBridge(track) {
@@ -10330,9 +10916,22 @@
         d.source = 'mp3';
         overlay.style.display = 'flex';
         overlay.textContent = `💾 Offline MP3: ${track.title}`;
-        const playUrl = offlineEntry.blob
-          ? URL.createObjectURL(offlineEntry.blob)
-          : offlineEntry.url;
+        let playUrl = '';
+        if (offlineEntry.blob) {
+          playUrl = URL.createObjectURL(offlineEntry.blob);
+        } else if (offlineEntry.fileHandle) {
+          try {
+            const file = await offlineEntry.fileHandle.getFile();
+            if (d.track !== track) return;
+            offlineEntry.blob = file;
+            playUrl = URL.createObjectURL(file);
+          } catch (_) {
+            showToast('⚠️ Πάτα «Ανανέωση Index» στα Settings για επανασύνδεση φακέλου');
+            return;
+          }
+        } else {
+          playUrl = offlineEntry.url || '';
+        }
         ensureMp3AudioLevelerForDeck(id);
         d.audioEl.src = playUrl;
         if (track.cueIn > 0) {
@@ -15038,6 +15637,7 @@
       }
 
       localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
+      syncOfflineIndexActivePlaylist(activePlaylistId);
       renderQueue();
       refreshPlaylistUI();
       scheduleBatchValidation();
