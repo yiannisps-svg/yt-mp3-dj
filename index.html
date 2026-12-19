@@ -3337,7 +3337,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.52)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.53)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3807,7 +3807,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.52</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.53</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4127,7 +4127,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.52';
+    const APP_VERSION = 'v3.01.53';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -15951,12 +15951,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.52';
+    const CURRENT_RELEASE_TAG = 'v3.01.53';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.52',
+        version: 'v3.01.53',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📂 Μόνιμο ελαφρύ Offline MP3 Index (IndexedDB v2) χωρίς επαναφόρτωση σε αλλαγή λίστας & χωρίς αποθήκευση αντιγράφων MP3 στον browser από προεπιλογή (OFF).',
+          '⚡ Υποστήριξη `showDirectoryPicker` (1-κλικ επανασύνδεση) + ασφαλές batched fallback (35 αρχεία/batch) για Android.',
+          '🔌 Κουμπί 1-κλικ `📂 Σύνδεση MP3` στην αρχική οθόνη για άμεση επανασύνδεση φακέλου.'
+        ]
+      },
+      {
+        version: 'v3.01.52',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔍 Προστέθηκε πεδίο αναζήτησης μέσα στο dropdown επιλογής λίστας (χωρίς διάκριση τόνων, με υποστήριξη Enter / Esc).',
           '🎛️ Το dropdown επιλογής Mode μετακινήθηκε ακριβώς πριν από το κουμπί ⚙️ Settings.'
