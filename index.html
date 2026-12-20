@@ -3341,7 +3341,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.55)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.56)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3818,7 +3818,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.55</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.56</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4138,7 +4138,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.55';
+    const APP_VERSION = 'v3.01.56';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -8339,8 +8339,6 @@
         handleOfflineDriveSyncBtn();
       } else if (offlineDriveFolderId) {
         syncOfflineMp3FromDrive({ silent: false, force: true });
-      } else {
-        refreshOfflineIndex();
       }
     }
 
@@ -8495,9 +8493,6 @@
             ? ` ${offlineScanProgress.done}/${offlineScanProgress.total}`
             : ` ${offlineScanProgress.done}`;
           hdrOfflineBtn.textContent = `⏳ MP3${pct}`;
-          hdrOfflineBtn.style.display = 'inline-flex';
-        } else if (!offlineDriveFolderId && indexedCount > 0 && playableMobileCount === 0 && !offlineBridgeConnected) {
-          hdrOfflineBtn.textContent = `📂 Σύνδεση MP3 (${indexedCount})`;
           hdrOfflineBtn.style.display = 'inline-flex';
         } else {
           hdrOfflineBtn.style.display = 'none';
@@ -9014,84 +9009,6 @@
         refreshOfflineSettingsUI();
         if (!silent) showToast('⚠️ Σφάλμα ανάγνωσης φακέλου — δοκίμασε ξανά');
       }
-    }
-
-    async function pickOfflineFolder() {
-      if (offlineIndexScanning) {
-        showToast('⏳ Η ευρετηρίαση είναι ήδη σε εξέλιξη...');
-        return;
-      }
-      if (typeof window.showDirectoryPicker === 'function') {
-        try {
-          const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
-          offlineDirectoryHandle = dirHandle;
-          offlineDirectoryPermissionState = 'granted';
-          try {
-            const db = await openOfflineIdb();
-            await idbPutMeta(db, {
-              id: 'dirHandle',
-              handle: dirHandle,
-              name: dirHandle.name || '',
-              savedAt: Date.now()
-            });
-          } catch (_) {}
-          await scanOfflineDirectoryHandle(dirHandle, { silent: false, resetMissing: true });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-          // Fallback to webkitdirectory on browsers/Android where showDirectoryPicker throws NotAllowed/SecurityError
-        }
-      }
-      const picker = document.getElementById('offline-folder-picker');
-      if (picker) {
-        picker.value = '';
-        picker.click();
-      }
-    }
-
-    async function refreshOfflineIndex() {
-      if (offlineIndexScanning) {
-        showToast('⏳ Η ευρετηρίαση είναι ήδη σε εξέλιξη...');
-        return;
-      }
-      if (offlineDirectoryHandle) {
-        try {
-          const perm = await offlineDirectoryHandle.requestPermission({ mode: 'read' });
-          offlineDirectoryPermissionState = perm;
-          if (perm === 'granted') {
-            await scanOfflineDirectoryHandle(offlineDirectoryHandle, { silent: false, resetMissing: true });
-            return;
-          }
-        } catch (_) {}
-      }
-      const picker = document.getElementById('offline-folder-picker');
-      if (picker) {
-        picker.value = '';
-        picker.click();
-      }
-    }
-
-    async function handleOfflineFolderFiles(fileList) {
-      const files = Array.from(fileList || []).filter(f => OFFLINE_AUDIO_EXT_RE.test(f.name));
-      if (files.length === 0) {
-        showToast('⚠️ Δεν βρέθηκαν αρχεία ήχου στον φάκελο');
-        return;
-      }
-      const firstRel = files[0]?.webkitRelativePath || '';
-      const folderName = firstRel.includes('/') ? firstRel.split('/')[0] : '';
-      const items = files.map(file => ({
-        name: file.name,
-        relativePath: file.webkitRelativePath || file.name,
-        size: file.size || 0,
-        lastModified: file.lastModified || 0,
-        file
-      }));
-      await processOfflineAudioBatchItems(items, {
-        folderName,
-        sourceMode: 'webkitdirectory',
-        silent: false,
-        resetMissing: true
-      });
     }
 
     function extractDriveFolderIdFromInput(raw) {
@@ -16703,12 +16620,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.55';
+    const CURRENT_RELEASE_TAG = 'v3.01.56';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.55',
+        version: 'v3.01.56',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🧹 Καθαρισμός κώδικα: αφαιρέθηκε το ορφανό μονοπάτι «τοπικός φάκελος browser» (κουμπί «Σύνδεση MP3» στο header που δεν έκανε τίποτα). Drive Sync και PC Bridge δεν επηρεάζονται.'
+        ]
+      },
+      {
+        version: 'v3.01.55',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🧹 Απλοποίηση ρυθμίσεων Offline MP3: αφαιρέθηκε η ενότητα «Κινητό / Browser Offline Φάκελος» από τα Settings (παραμένουν το PC Bridge, το Google Drive Offline MP3 Sync και το κουμπί «🗑️ Καθαρισμός Offline Cache»).'
         ]
