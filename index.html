@@ -553,11 +553,14 @@
     }
 
     .viz-fs-time {
+      font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Roboto Mono", monospace;
       font-size: 0.85em;
       font-weight: 700;
       color: #cbd5e1;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      min-width: 13ch;
+      text-align: right;
     }
 
     .viz-fs-next {
@@ -641,14 +644,53 @@
     .badge-a { color: var(--accent-a); }
     .badge-b { color: var(--accent-b); }
 
-    #time-a,
-    #time-b {
-      font-variant-numeric: tabular-nums;
-      font-feature-settings: "tnum" 1;
+    .deck-timers {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    #time-a,
+    #time-b,
+    #time-cut-a,
+    #time-cut-b {
+      font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Roboto Mono", monospace;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      letter-spacing: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
       white-space: nowrap;
+      min-width: 13ch;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .deck-time-cut {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.10);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 6px;
+      padding: 1px 6px;
+      min-width: calc(13ch + 14px);
+    }
+
+    .deck-time-cut.has-cuts {
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.72);
+    }
+
+    @media (max-width: 480px) {
+      .deck-timers {
+        gap: 5px;
+        font-size: 0.9em;
+      }
     }
 
     .live-pill {
@@ -3628,7 +3670,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.62)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.63)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4137,7 +4179,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.62</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.63</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4223,7 +4265,10 @@
         <div class="deck deck-a" id="card-a">
           <div class="deck-header">
             <span class="badge-a">DECK A</span>
-            <span id="time-a">00:00 / 00:00</span>
+            <div class="deck-timers">
+              <span id="time-a" title="Πραγματικός χρόνος τραγουδιού">00:00 / 00:00</span>
+              <span class="deck-time-cut" id="time-cut-a" title="Χρόνος μετά τα κοψίματα (Αρχή / Τέλος)">00:00 / 00:00</span>
+            </div>
           </div>
           <div class="title-row">
             <div class="track-title" id="title-a">Empty Deck - Load Track</div>
@@ -4255,7 +4300,10 @@
         <div class="deck deck-b" id="card-b">
           <div class="deck-header">
             <span class="badge-b">DECK B</span>
-            <span id="time-b">00:00 / 00:00</span>
+            <div class="deck-timers">
+              <span id="time-b" title="Πραγματικός χρόνος τραγουδιού">00:00 / 00:00</span>
+              <span class="deck-time-cut" id="time-cut-b" title="Χρόνος μετά τα κοψίματα (Αρχή / Τέλος)">00:00 / 00:00</span>
+            </div>
           </div>
           <div class="title-row">
             <div class="track-title" id="title-b">Empty Deck - Load Track</div>
@@ -4490,7 +4538,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.62';
+    const APP_VERSION = 'v3.01.63';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -7420,7 +7468,7 @@
     async function fetchAiSimilarResolvedTracks(seedTitle, excludeUri = null, count = 8, otherArtistsOnly = true) {
       if (!aiFeatureMasterEnabled || !hasAnyValidAiKey()) return [];
       try {
-        const queries = await askAiForTrackQueries(count, { title: seedTitle }, otherArtistsOnly);
+        const queries = await askAiForTrackQueries(count, { title: seedTitle }, otherArtistsOnly, { includeActivePlaylist: false });
         if (!Array.isArray(queries) || queries.length === 0) return [];
         const items = queries.map(q => ({ query: q, source: 'ai' }));
         return await resolveQueriesToYouTubeTracks(items, seedTitle, excludeUri);
@@ -10910,6 +10958,46 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
+    function computeTrimmedDeckTime(track, cur, dur) {
+      const safeCur = Math.max(0, Number(cur) || 0);
+      const safeDur = Math.max(0, Number(dur) || 0);
+      const rawIn = Math.max(0, Number(track?.cueIn) || 0);
+      const rawOut = Math.max(0, Number(track?.cueOut) || 0);
+      const hasCueIn = rawIn > 0 && (safeDur === 0 || rawIn < safeDur);
+      const hasCueOut = rawOut > 0 && (safeDur === 0 || rawOut < safeDur);
+      const cutStart = hasCueIn ? rawIn : 0;
+      const cutEnd = hasCueOut ? rawOut : safeDur;
+      const cutDur = Math.max(0, cutEnd - cutStart);
+      const cutCur = cutDur > 0 ? Math.max(0, Math.min(cutDur, safeCur - cutStart)) : 0;
+      return { cutCur, cutDur, hasCuts: hasCueIn || hasCueOut };
+    }
+
+    function updateDeckTimeDisplay(id, cur, dur) {
+      const lower = id.toLowerCase();
+      const d = decks[id];
+      const rawEl = document.getElementById(`time-${lower}`);
+      const cutEl = document.getElementById(`time-cut-${lower}`);
+      const isLiveRadio = Boolean(d && d.source === 'radio');
+
+      if (rawEl) {
+        if (isLiveRadio) {
+          rawEl.innerHTML = `<span class="live-pill">🔴 LIVE</span> ${formatTime(cur)}`;
+        } else {
+          rawEl.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+        }
+      }
+      if (cutEl) {
+        if (isLiveRadio) {
+          cutEl.style.display = 'none';
+        } else {
+          cutEl.style.display = 'inline-flex';
+          const { cutCur, cutDur, hasCuts } = computeTrimmedDeckTime(d?.track, cur, dur);
+          cutEl.textContent = `${formatTime(cutCur)} / ${formatTime(cutDur)}`;
+          cutEl.classList.toggle('has-cuts', hasCuts);
+        }
+      }
+    }
+
     function openYouTubeSearch(title) {
       setSearchMode('youtube');
       document.getElementById('yt-search-input').value = title;
@@ -10952,6 +11040,7 @@
         outBtn.classList.remove('cue-active');
       }
       updateSeekBarCueHighlight(id);
+      updateDeckTimeDisplay(id, decks[id]?.currentTime || 0, decks[id]?.duration || 0);
     }
 
     function updateSeekBarCueHighlight(id) {
@@ -11090,7 +11179,7 @@
       const dur = d.duration > 0 ? d.duration : (d.track && d.track.cueOut > 0 ? d.track.cueOut : 0);
       if (dur > 0) {
         const previewSec = (Number(val) / 1000) * dur;
-        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(previewSec)} / ${formatTime(dur)}`;
+        updateDeckTimeDisplay(id, previewSec, dur);
       }
     }
 
@@ -11125,7 +11214,7 @@
           d.audioEl.currentTime = targetSec;
           if (!wasPlaying && !d.audioEl.paused) d.audioEl.pause();
         }
-        document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(targetSec)} / ${formatTime(d.duration || dur)}`;
+        updateDeckTimeDisplay(id, targetSec, d.duration || dur);
       }
       setTimeout(() => { d.isSeeking = false; }, 250);
     }
@@ -11998,9 +12087,7 @@
       document.getElementById(`title-${id.toLowerCase()}`).textContent = track.title;
       document.getElementById(`sim-${id.toLowerCase()}`).style.display = isLiveRadio ? 'none' : 'inline-flex';
       document.getElementById(`alt-${id.toLowerCase()}`).style.display = (!isLiveRadio && track.embedStatus === 'blocked') ? 'inline-flex' : 'none';
-      document.getElementById(`time-${id.toLowerCase()}`).innerHTML = isLiveRadio
-        ? '<span class="live-pill">🔴 LIVE</span> 00:00'
-        : '00:00 / 00:00';
+      updateDeckTimeDisplay(id, 0, 0);
       updateDeckCueButtons(id);
       updateDeckGainButton(id);
 
@@ -13246,78 +13333,170 @@
       };
     }
 
-    async function askAiForTrackQueries(count = 5, seedTrack = null, otherArtistsOnly = false) {
+    function buildAiTrackQueryContext(seedTrack = null, options = {}) {
       const prof = getAiTasteProfile();
       const topArtists = Object.entries(prof.artists)
         .filter(([, sc]) => sc > 0)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 8)
         .map(([name]) => name);
+      const seedTitle = seedTrack ? cleanTrackTitleForQuery(seedTrack.title) : '';
+      const nonRadioQueue = Array.isArray(queue) ? queue.filter(q => q && q.source !== 'radio' && q.title) : [];
+      const queueMatchesSeed = !seedTrack || nonRadioQueue.some(q =>
+        (seedTrack.uri && q.uri && q.uri === seedTrack.uri) ||
+        (seedTrack.title && q.title && isSameSongTitle(q.title, seedTrack.title))
+      );
+
       const recentNames = Array.from(new Set([
         ...getRecentPlayedEntries().slice(-15).map(e => e.normTitle),
-        ...(Array.isArray(queue) ? queue : []).slice(0, 20).map(q => cleanTrackTitleForQuery(q?.title || ''))
+        ...(options.includeActivePlaylist !== false && queueMatchesSeed ? nonRadioQueue : []).slice(0, 20).map(q => cleanTrackTitleForQuery(q.title))
       ])).filter(Boolean);
-      const recentSetTracks = (Array.isArray(ytHistory) ? ytHistory : [])
-        .slice(0, 5)
-        .map(h => cleanTrackTitleForQuery(h?.title || ''))
-        .filter(Boolean);
-      const seedTitle = seedTrack ? cleanTrackTitleForQuery(seedTrack.title) : '';
+
+      const SESSION_WINDOW_MS = 3 * 60 * 60 * 1000;
+      const cutoffMs = Date.now() - SESSION_WINDOW_MS;
+      const recentSetTracks = [];
+      const seenRecentSet = new Set();
+      if (Array.isArray(ytHistory)) {
+        for (const h of ytHistory) {
+          if (!h || h.source === 'radio' || !h.title) continue;
+          const ts = Date.parse(h.lastPlayedAt || '');
+          if (!Number.isFinite(ts) || ts < cutoffMs) continue;
+          const cleaned = cleanTrackTitleForQuery(h.title);
+          const key = cleaned.toLowerCase();
+          if (!cleaned || seenRecentSet.has(key)) continue;
+          seenRecentSet.add(key);
+          recentSetTracks.push(cleaned);
+          if (recentSetTracks.length >= 8) break;
+        }
+      }
+
+      let activeQueueSample = [];
+      let activePlName = '';
+      if (options.includeActivePlaylist !== false && nonRadioQueue.length > 0 && queueMatchesSeed) {
+        activeQueueSample = Array.from(new Set(
+          nonRadioQueue.slice(0, 6).map(q => cleanTrackTitleForQuery(q.title)).filter(Boolean)
+        ));
+        if (typeof activePlaylistId !== 'undefined' && activePlaylistId && typeof savedPlaylists !== 'undefined' && savedPlaylists[activePlaylistId]) {
+          activePlName = savedPlaylists[activePlaylistId].name || '';
+        }
+      }
+
+      const recentArtistsToAvoid = [];
+      const seenArtists = new Set();
+      const recentTracks = typeof getRecentAutoDjTracks === 'function' ? getRecentAutoDjTracks(5) : [];
+      for (const t of recentTracks) {
+        if (!t || !t.title) continue;
+        const cleaned = cleanTrackTitleForQuery(t.title);
+        const parts = cleaned.split(/\s[-–—|:•]\s/);
+        let artistName = parts.length >= 2 ? parts[0].trim() : '';
+        if (!artistName && typeof extractArtistAndSong === 'function') {
+          artistName = extractArtistAndSong(t.title).artist || '';
+        }
+        const normArt = artistName.toLowerCase();
+        if (!artistName || seenArtists.has(normArt)) continue;
+        seenArtists.add(normArt);
+        recentArtistsToAvoid.push(artistName);
+        if (recentArtistsToAvoid.length >= 5) break;
+      }
+
+      const hasLiveContext = Boolean(seedTitle || recentSetTracks.length > 0 || activeQueueSample.length > 0);
+      return {
+        prof,
+        topArtists,
+        recentNames,
+        recentSetTracks,
+        activeQueueSample,
+        activePlName,
+        recentArtistsToAvoid,
+        seedTitle,
+        hasLiveContext
+      };
+    }
+
+    async function askAiForTrackQueries(count = 5, seedTrack = null, otherArtistsOnly = false, options = {}) {
+      const ctx = buildAiTrackQueryContext(seedTrack, options);
+      const {
+        prof, topArtists, recentNames, recentSetTracks,
+        activeQueueSample, activePlName, recentArtistsToAvoid,
+        seedTitle, hasLiveContext
+      } = ctx;
 
       const promptText = [
-        `You are an expert live DJ like Spotify/YouTube Radio. Suggest exactly ${count} real, popular songs (Artist - Song Title) that flow naturally next in this set.`,
-        seedTitle ? `Currently playing: "${seedTitle}".` : '',
-        recentSetTracks.length > 1 ? `Last ${recentSetTracks.length} tracks played in this set (match their language, era, tempo & vibe): ${recentSetTracks.join(' | ')}.` : '',
+        `You are an expert live DJ like Spotify/YouTube Radio. Suggest exactly ${count} real, popular songs ("Artist - Song Title") that flow seamlessly next in this live set.`,
+        `STRICT GENRE, LANGUAGE & VIBE LOCK: Every suggested track MUST strictly match the exact genre, sub-genre, language (e.g. Greek vs English), era, and energy of the currently playing track and current session. NEVER jump to a different genre or language (for example, NEVER suggest Greek laiko/entexno/pop during a rock set, and NEVER suggest rock/foreign pop during a Greek laiko set).`,
+        aiMoodPrompt ? `DJ Mood / Direction (highest priority override if specified): "${aiMoodPrompt}".` : '',
+        seedTitle ? `Currently playing (PRIMARY anchor for genre, language & vibe): "${seedTitle}".` : '',
+        recentSetTracks.length > 0 ? `Current live session tracks (last 3h — maintain this exact genre & language): ${recentSetTracks.join(' | ')}.` : '',
+        activeQueueSample.length > 0 ? `Active playlist${activePlName ? ` ("${activePlName}")` : ''} sample tracks for vibe reference: ${activeQueueSample.join(' | ')}.` : '',
+        recentArtistsToAvoid.length > 0 ? `Do NOT suggest any song by these recently played artists: ${recentArtistsToAvoid.join(', ')}.` : '',
         otherArtistsOnly && seedTitle ? `Do NOT suggest songs by the same artist as "${seedTitle}".` : '',
-        aiMoodPrompt ? `DJ Mood / Direction: "${aiMoodPrompt}".` : '',
-        topArtists.length ? `User's favorite artists from past choices: ${topArtists.join(', ')}.` : '',
-        prof.likedTitles.length ? `Recently liked tracks: ${prof.likedTitles.slice(0, 8).join(' | ')}.` : '',
+        !hasLiveContext && topArtists.length ? `User's favorite artists from past choices: ${topArtists.join(', ')}.` : '',
+        !hasLiveContext && prof.likedTitles.length ? `Recently liked tracks: ${prof.likedTitles.slice(0, 8).join(' | ')}.` : '',
         prof.skippedTitles.length ? `Avoid style of skipped tracks: ${prof.skippedTitles.slice(0, 5).join(' | ')}.` : '',
-        recentNames.length ? `Do NOT repeat any of these recently played tracks: ${recentNames.join(', ')}.` : '',
+        recentNames.length ? `Do NOT repeat any of these recently played or queued tracks: ${recentNames.join(', ')}.` : '',
         `Return ONLY a raw JSON array of strings like ["Artist - Song 1", "Artist - Song 2"] with no markdown or extra text.`
       ].filter(Boolean).join('\n');
 
       const apiKey = getEffectiveAiApiKey();
       if (aiProvider === 'gemini' && apiKey) {
-        const gemResult = await callGeminiGenerateContent(apiKey, {
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { temperature: 0.75, responseMimeType: 'application/json' }
-        }, false);
-        const rawOut = gemResult.text || '';
-        const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (Array.isArray(parsed)) return parsed.filter(s => typeof s === 'string' && s.trim().length > 3);
+        try {
+          const gemResult = await callGeminiGenerateContent(apiKey, {
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { temperature: 0.5, responseMimeType: 'application/json' }
+          }, false);
+          if (!gemResult.ok) {
+            logAppError('AI-DJ', `Gemini error: ${gemResult.errorMessage || 'Unknown'}`);
+          } else {
+            const rawOut = gemResult.text || '';
+            const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              if (Array.isArray(parsed)) return parsed.filter(s => typeof s === 'string' && s.trim().length > 3);
+            }
+          }
+        } catch (err) {
+          logAppError('AI-DJ', err?.message || String(err));
         }
       } else if (aiProvider === 'gpt' && apiKey) {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: 'gpt-4o-mini',
-            messages: [{ role: 'user', content: promptText }],
-            temperature: 0.85
-          })
-        });
-        const data = await res.json();
-        const rawOut = data?.choices?.[0]?.message?.content || '';
-        const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          if (Array.isArray(parsed)) return parsed.filter(s => typeof s === 'string' && s.trim().length > 3);
+        try {
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [{ role: 'user', content: promptText }],
+              temperature: 0.5
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || data?.error) {
+            logAppError('AI-DJ', `GPT error: ${data?.error?.message || `HTTP ${res.status}`}`);
+          } else {
+            const rawOut = data?.choices?.[0]?.message?.content || '';
+            const jsonMatch = rawOut.match(/\[[\s\S]*\]/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              if (Array.isArray(parsed)) return parsed.filter(s => typeof s === 'string' && s.trim().length > 3);
+            }
+          }
+        } catch (err) {
+          logAppError('AI-DJ', err?.message || String(err));
         }
       }
 
-      // Local Taste Profile Fallback (no external AI API required)
+      // If an active song exists, NEVER fall back to historical topArtists (let callers anchor on seedTrack!)
+      if (seedTitle) return [];
+
+      // Cold-start fallback (no active seed song)
       const fallbackSeeds = [];
       if (aiMoodPrompt) fallbackSeeds.push(aiMoodPrompt);
       if (topArtists.length > 0) {
         const pickArtist = topArtists[Math.floor(Math.random() * topArtists.length)];
         fallbackSeeds.push(`${pickArtist} mix`);
       }
-      if (seedTitle) fallbackSeeds.push(seedTitle);
       return fallbackSeeds;
     }
 
@@ -13599,7 +13778,8 @@
 
     async function fetchAiRecommendedTracks(count = 5, seedTrack = null) {
       if (!ensureYouTubeApiKey(true)) return [];
-      const queries = await askAiForTrackQueries(count, seedTrack);
+      const aiAskCount = Math.max(count + 4, 5);
+      const queries = await askAiForTrackQueries(aiAskCount, seedTrack, true, { includeActivePlaylist: true });
       const results = [];
       const usedUris = new Set(queue.map(q => q.uri));
       if (seedTrack?.uri) usedUris.add(seedTrack.uri);
@@ -15241,12 +15421,12 @@
         d.duration = dur;
 
         if (d.source === 'radio') {
-          document.getElementById(`time-${id.toLowerCase()}`).innerHTML = `<span class="live-pill">🔴 LIVE</span> ${formatTime(cur)}`;
+          updateDeckTimeDisplay(id, cur, dur);
           return;
         }
 
         if (!d.isSeeking) {
-          document.getElementById(`time-${id.toLowerCase()}`).textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+          updateDeckTimeDisplay(id, cur, dur);
           const sliderVal = dur > 0 ? Math.min(1000, Math.round((cur / dur) * 1000)) : 0;
           document.getElementById(`seek-${id.toLowerCase()}`).value = sliderVal;
         }
@@ -17713,12 +17893,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.62';
+    const CURRENT_RELEASE_TAG = 'v3.01.63';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.62',
+        version: 'v3.01.63',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎯 AI DJ Genre & Language Lock: παράθυρο live σετ 3 ωρών, ασφαλής έλεγχος ενεργής λίστας (`queueMatchesSeed`), αποκλεισμός παλιών `topArtists` / `likedTitles` όσο παίζει ενεργό σετ, αποφυγή των 5 τελευταίων καλλιτεχνών, `temperature: 0.5` και ασφαλές fallback βασισμένο μόνο στο τρέχον κομμάτι.',
+          '⏱️ Νέος μπλε μετρητής χρόνου στα Decks A/B (`#time-cut-a` / `#time-cut-b`) που δείχνει τον χρόνο μετά τα κοψίματα (`✂️ Αρχή` / `✂️ Τέλος`), και σταθερού πλάτους monospace ψηφία (`ui-monospace`, `min-width: 13ch`) σε Decks & Fullscreen Visualizer ώστε να μην κουνιούνται δεξιά/αριστερά.'
+        ]
+      },
+      {
+        version: 'v3.01.62',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛡️ Φίλτρο μουσικής για Auto-DJ / Similar / Party AI: υποχρεωτικό `categoryId = 10` (Music), απόρριψη μη-μουσικών/πολιτικών τίτλων & καναλιών, όριο views στις τυχαίες playlists και έλεγχος συνάφειας query ↔ τίτλου.',
           '🎨 Live Audio-Reactive MP3 Visualizer στα Decks A/B (5 εφέ: Neon Spectrum, Bass Pulse Ring, Aurora Waves, Club Sparks, Auto) με Web Audio `AnalyserNode` και μηδενικό idle CPU.',
