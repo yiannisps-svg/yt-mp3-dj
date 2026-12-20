@@ -14,6 +14,7 @@ import random
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -24,17 +25,22 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-BRIDGE_VERSION = "0.1.2"
+BRIDGE_VERSION = "0.1.3"
 HOST = "127.0.0.1"
 CLI_ARGS = sys.argv[1:]
 CLI_LOCAL_APP = "--local-app" in CLI_ARGS
 CLI_NO_OPEN = "--no-open" in CLI_ARGS
+CLI_TRAY = "--tray" in CLI_ARGS
+CLI_CONSOLE = "--console" in CLI_ARGS
 _port_arg = next((a for a in CLI_ARGS if a.isdigit()), None)
 PORT = int(os.environ.get("SHDJ_BRIDGE_PORT", _port_arg or 8765))
 AUDIO_EXTS = {".mp3", ".m4a", ".opus", ".wav", ".ogg", ".aac"}
 YT_ID_RE = re.compile(r"\[([A-Za-z0-9_-]{11})\]")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_FILE = os.path.join(SCRIPT_DIR, "bridge_config.json")
+LOG_FILE = os.path.join(SCRIPT_DIR, "offline_bridge.log")
+ICON_FILE = os.path.join(SCRIPT_DIR, "bridge_icon.ico")
+SUBPROCESS_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 LOCAL_INDEX_FILE = os.path.join(SCRIPT_DIR, "index.html")
 LOCAL_KEYS_FILE = os.path.join(SCRIPT_DIR, "keys.js")
 DEFAULT_APP_URLS = [
@@ -391,6 +397,7 @@ def run_ytdlp_update():
             encoding="utf-8",
             errors="replace",
             timeout=90,
+            creationflags=SUBPROCESS_NO_WINDOW,
         )
         out = (proc.stdout or proc.stderr or "").strip().splitlines()
         summary = out[-1] if out else f"exit={proc.returncode}"
@@ -737,6 +744,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                         encoding="utf-8",
                         errors="replace",
                         timeout=240,
+                        creationflags=SUBPROCESS_NO_WINDOW,
                     )
                 except FileNotFoundError:
                     err_msg = f"Executable not found: {yt_dlp}"
@@ -823,16 +831,521 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"ok": False, "error": "Unknown endpoint"})
 
 
+class _BridgeLogTee:
+    def __init__(self, log_path: str, original_stream=None):
+        self._lock = threading.Lock()
+        self._original = original_stream
+        self._file = None
+        try:
+            if os.path.isfile(log_path) and os.path.getsize(log_path) > 256 * 1024:
+                self._file = open(log_path, "w", encoding="utf-8", errors="replace")
+            else:
+                self._file = open(log_path, "a", encoding="utf-8", errors="replace")
+        except Exception:
+            self._file = None
+
+    def write(self, data):
+        if not data:
+            return 0
+        text = str(data)
+        with self._lock:
+            if self._original is not None:
+                try:
+                    self._original.write(text)
+                    self._original.flush()
+                except Exception:
+                    pass
+            if self._file is not None:
+                try:
+                    self._file.write(text)
+                    self._file.flush()
+                except Exception:
+                    pass
+        return len(text)
+
+    def flush(self):
+        with self._lock:
+            if self._original is not None:
+                try:
+                    self._original.flush()
+                except Exception:
+                    pass
+            if self._file is not None:
+                try:
+                    self._file.flush()
+                except Exception:
+                    pass
+
+
+def setup_bridge_logging():
+    log_tee = _BridgeLogTee(LOG_FILE, sys.stdout)
+    err_tee = _BridgeLogTee(LOG_FILE, sys.stderr)
+    sys.stdout = log_tee
+    sys.stderr = err_tee
+
+
+def build_bridge_ico_bytes() -> bytes:
+    """Build a valid 32x32 32-bit BGRA .ico representing S Hand DJ headphones (4286 bytes)."""
+    size = 32
+    pixels = bytearray(size * size * 4)
+
+    def set_px(x: int, y: int, r: int, g: int, b: int, a: int = 255):
+        if 0 <= x < size and 0 <= y < size:
+            # DIB pixel array is stored bottom-up in BGRA order
+            idx = ((size - 1 - y) * size + x) * 4
+            pixels[idx] = b
+            pixels[idx + 1] = g
+            pixels[idx + 2] = r
+            pixels[idx + 3] = a
+
+    def blend_px(x: int, y: int, r: int, g: int, b: int, alpha: float):
+        if 0 <= x < size and 0 <= y < size and alpha > 0:
+            a = min(1.0, alpha)
+            idx = ((size - 1 - y) * size + x) * 4
+            pixels[idx] = int(pixels[idx] * (1 - a) + b * a)
+            pixels[idx + 1] = int(pixels[idx + 1] * (1 - a) + g * a)
+            pixels[idx + 2] = int(pixels[idx + 2] * (1 - a) + r * a)
+            pixels[idx + 3] = max(pixels[idx + 3], int(255 * a))
+
+    # Rounded dark square background (#09090b) with subtle border
+    radius = 7.0
+    for y in range(size):
+        for x in range(size):
+            px, py = x + 0.5, y + 0.5
+            dx = max(0.0, radius - px, px - (size - radius))
+            dy = max(0.0, radius - py, py - (size - radius))
+            dist = (dx * dx + dy * dy) ** 0.5
+            if dist <= radius:
+                if dist >= radius - 1.2:
+                    set_px(x, y, 56, 189, 248, 220)
+                else:
+                    set_px(x, y, 9, 9, 14, 255)
+
+    # Headphone cyan arc (#38bdf8)
+    cx, cy = 16.0, 17.5
+    for y in range(size):
+        for x in range(size):
+            dx = (x + 0.5) - cx
+            dy = (y + 0.5) - cy
+            d = (dx * dx + dy * dy) ** 0.5
+            if dy <= 1.5 and 8.2 <= d <= 11.4:
+                set_px(x, y, 56, 189, 248, 255)
+            elif dy <= 1.5 and 7.4 <= d <= 12.2:
+                blend_px(x, y, 56, 189, 248, 0.45)
+
+    # Silver earcups (#e2e8f0)
+    for y in range(15, 25):
+        for x in range(4, 9):
+            set_px(x, y, 226, 232, 240, 255)
+        for x in range(23, 28):
+            set_px(x, y, 226, 232, 240, 255)
+    # Soft blue accent inner glow on earcups
+    for y in range(17, 23):
+        set_px(8, y, 56, 189, 248, 255)
+        set_px(23, y, 56, 189, 248, 255)
+
+    # Glowing blue center dot
+    for y in range(size):
+        for x in range(size):
+            dx = (x + 0.5) - cx
+            dy = (y + 0.5) - 20.5
+            d = (dx * dx + dy * dy) ** 0.5
+            if d <= 2.3:
+                set_px(x, y, 186, 230, 253, 255)
+            elif d <= 4.4:
+                blend_px(x, y, 56, 189, 248, (4.4 - d) / 2.6 * 0.75)
+
+    and_mask = b"\x00" * ((size * size) // 8)
+    dib_header = struct.pack(
+        "<IIIHHIIIIII",
+        40,  # biSize
+        size,  # biWidth
+        size * 2,  # biHeight (XOR + AND mask)
+        1,  # biPlanes
+        32,  # biBitCount
+        0,  # biCompression (BI_RGB)
+        len(pixels) + len(and_mask),  # biSizeImage
+        0, 0, 0, 0,
+    )
+    image_data = dib_header + bytes(pixels) + and_mask
+    ico_header = struct.pack("<HHH", 0, 1, 1)
+    ico_entry = struct.pack(
+        "<BBBBHHII",
+        size, size, 0, 0, 1, 32, len(image_data), 6 + 16,
+    )
+    return ico_header + ico_entry + image_data
+
+
+def ensure_tray_icon_file() -> str:
+    ico_bytes = build_bridge_ico_bytes()
+    for candidate in (ICON_FILE, os.path.join(tempfile.gettempdir(), "shdj_bridge_icon.ico")):
+        try:
+            with open(candidate, "wb") as f:
+                f.write(ico_bytes)
+            return candidate
+        except Exception:
+            continue
+    return ""
+
+
+def show_windows_info_box(title: str, message: str):
+    if os.name != "nt":
+        print(f"[{title}] {message}", flush=True)
+        return
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.windll.user32
+        user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
+        user32.MessageBoxW.restype = ctypes.c_int
+        user32.MessageBoxW(None, message, title, 0x00000040)
+    except Exception:
+        print(f"[{title}] {message}", flush=True)
+
+
+def run_windows_tray(server, cfg: dict, local_app_on: bool, remote_on: bool):
+    import ctypes
+    from ctypes import wintypes
+
+    LRESULT = ctypes.c_ssize_t
+    WPARAM = ctypes.c_size_t
+    LPARAM = ctypes.c_ssize_t
+    WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT, WPARAM, LPARAM)
+
+    WM_DESTROY = 0x0002
+    WM_COMMAND = 0x0111
+    WM_LBUTTONUP = 0x0202
+    WM_RBUTTONUP = 0x0205
+    WM_CONTEXTMENU = 0x007B
+    WM_APP = 0x8000
+    WM_TRAYICON = WM_APP + 20
+
+    NIM_ADD = 0x00000000
+    NIM_DELETE = 0x00000002
+    NIF_MESSAGE = 0x00000001
+    NIF_ICON = 0x00000002
+    NIF_TIP = 0x00000004
+    NIF_INFO = 0x00000010
+    NIIF_INFO = 0x00000001
+
+    MF_STRING = 0x0000
+    MF_GRAYED = 0x0001
+    MF_SEPARATOR = 0x0800
+    TPM_RIGHTBUTTON = 0x0002
+    TPM_BOTTOMALIGN = 0x0020
+
+    IMAGE_ICON = 1
+    LR_LOADFROMFILE = 0x0010
+    IDI_APPLICATION = 32512
+
+    CMD_OPEN_APP = 1001
+    CMD_REMOTE_INFO = 1002
+    CMD_OPEN_LOGS = 1003
+    CMD_TOGGLE_CONSOLE = 1004
+    CMD_EXIT = 1005
+
+    class GUID(ctypes.Structure):
+        _fields_ = [
+            ("Data1", wintypes.DWORD),
+            ("Data2", wintypes.WORD),
+            ("Data3", wintypes.WORD),
+            ("Data4", ctypes.c_ubyte * 8),
+        ]
+
+    class POINT(ctypes.Structure):
+        _fields_ = [("x", wintypes.LONG), ("y", wintypes.LONG)]
+
+    class MSG(ctypes.Structure):
+        _fields_ = [
+            ("hwnd", wintypes.HWND),
+            ("message", wintypes.UINT),
+            ("wParam", WPARAM),
+            ("lParam", LPARAM),
+            ("time", wintypes.DWORD),
+            ("pt", POINT),
+        ]
+
+    class WNDCLASSW(ctypes.Structure):
+        _fields_ = [
+            ("style", wintypes.UINT),
+            ("lpfnWndProc", WNDPROC),
+            ("cbClsExtra", ctypes.c_int),
+            ("cbWndExtra", ctypes.c_int),
+            ("hInstance", wintypes.HINSTANCE),
+            ("hIcon", wintypes.HICON),
+            ("hCursor", wintypes.HANDLE),
+            ("hbrBackground", wintypes.HBRUSH),
+            ("lpszMenuName", wintypes.LPCWSTR),
+            ("lpszClassName", wintypes.LPCWSTR),
+        ]
+
+    class NOTIFYICONDATAW(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("hWnd", wintypes.HWND),
+            ("uID", wintypes.UINT),
+            ("uFlags", wintypes.UINT),
+            ("uCallbackMessage", wintypes.UINT),
+            ("hIcon", wintypes.HICON),
+            ("szTip", wintypes.WCHAR * 128),
+            ("dwState", wintypes.DWORD),
+            ("dwStateMask", wintypes.DWORD),
+            ("szInfo", wintypes.WCHAR * 256),
+            ("uTimeoutOrVersion", wintypes.UINT),
+            ("szInfoTitle", wintypes.WCHAR * 64),
+            ("dwInfoFlags", wintypes.DWORD),
+            ("guidItem", GUID),
+            ("hBalloonIcon", wintypes.HICON),
+        ]
+
+    kernel32 = ctypes.windll.kernel32
+    user32 = ctypes.windll.user32
+    shell32 = ctypes.windll.shell32
+
+    kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+    kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+    kernel32.GetConsoleWindow.argtypes = []
+    kernel32.GetConsoleWindow.restype = wintypes.HWND
+
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindow.restype = wintypes.BOOL
+    user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASSW)]
+    user32.RegisterClassW.restype = wintypes.ATOM
+    user32.CreateWindowExW.argtypes = [
+        wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, wintypes.LPVOID,
+    ]
+    user32.CreateWindowExW.restype = wintypes.HWND
+    user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, WPARAM, LPARAM]
+    user32.DefWindowProcW.restype = LRESULT
+    user32.DestroyWindow.argtypes = [wintypes.HWND]
+    user32.DestroyWindow.restype = wintypes.BOOL
+    user32.PostQuitMessage.argtypes = [ctypes.c_int]
+    user32.PostQuitMessage.restype = None
+    user32.GetMessageW.argtypes = [ctypes.POINTER(MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+    user32.GetMessageW.restype = wintypes.BOOL
+    user32.TranslateMessage.argtypes = [ctypes.POINTER(MSG)]
+    user32.TranslateMessage.restype = wintypes.BOOL
+    user32.DispatchMessageW.argtypes = [ctypes.POINTER(MSG)]
+    user32.DispatchMessageW.restype = LRESULT
+    user32.CreatePopupMenu.argtypes = []
+    user32.CreatePopupMenu.restype = wintypes.HMENU
+    user32.AppendMenuW.argtypes = [wintypes.HMENU, wintypes.UINT, ctypes.c_size_t, wintypes.LPCWSTR]
+    user32.AppendMenuW.restype = wintypes.BOOL
+    user32.TrackPopupMenu.argtypes = [
+        wintypes.HMENU, wintypes.UINT, ctypes.c_int, ctypes.c_int,
+        ctypes.c_int, wintypes.HWND, wintypes.LPVOID,
+    ]
+    user32.TrackPopupMenu.restype = wintypes.BOOL
+    user32.DestroyMenu.argtypes = [wintypes.HMENU]
+    user32.DestroyMenu.restype = wintypes.BOOL
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.SetForegroundWindow.restype = wintypes.BOOL
+    user32.GetCursorPos.argtypes = [ctypes.POINTER(POINT)]
+    user32.GetCursorPos.restype = wintypes.BOOL
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, WPARAM, LPARAM]
+    user32.PostMessageW.restype = wintypes.BOOL
+    user32.RegisterWindowMessageW.argtypes = [wintypes.LPCWSTR]
+    user32.RegisterWindowMessageW.restype = wintypes.UINT
+    user32.LoadImageW.argtypes = [
+        wintypes.HINSTANCE, wintypes.LPCWSTR, wintypes.UINT,
+        ctypes.c_int, ctypes.c_int, wintypes.UINT,
+    ]
+    user32.LoadImageW.restype = wintypes.HANDLE
+    user32.LoadIconW.argtypes = [wintypes.HINSTANCE, wintypes.LPCWSTR]
+    user32.LoadIconW.restype = wintypes.HICON
+    user32.DestroyIcon.argtypes = [wintypes.HICON]
+    user32.DestroyIcon.restype = wintypes.BOOL
+    user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
+    user32.MessageBoxW.restype = ctypes.c_int
+
+    shell32.Shell_NotifyIconW.argtypes = [wintypes.DWORD, ctypes.POINTER(NOTIFYICONDATAW)]
+    shell32.Shell_NotifyIconW.restype = wintypes.BOOL
+
+    hwnd_console = kernel32.GetConsoleWindow()
+    console_visible = False
+    if hwnd_console:
+        user32.ShowWindow(hwnd_console, 0)
+
+    ico_path = ensure_tray_icon_file()
+    hicon = None
+    custom_icon = False
+    if ico_path:
+        hicon = user32.LoadImageW(None, ico_path, IMAGE_ICON, 32, 32, LR_LOADFROMFILE)
+        if hicon:
+            custom_icon = True
+    if not hicon:
+        hicon = user32.LoadIconW(None, ctypes.cast(IDI_APPLICATION, wintypes.LPCWSTR))
+
+    wm_taskbar_created = user32.RegisterWindowMessageW("TaskbarCreated")
+    hwnd_ref = [None]
+
+    def build_nid(show_balloon: bool = False) -> NOTIFYICONDATAW:
+        nid = NOTIFYICONDATAW()
+        nid.cbSize = ctypes.sizeof(NOTIFYICONDATAW)
+        nid.hWnd = hwnd_ref[0]
+        nid.uID = 1
+        nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
+        nid.uCallbackMessage = WM_TRAYICON
+        nid.hIcon = hicon
+        nid.szTip = f"Single Hand DJ Bridge v{BRIDGE_VERSION} (Port {PORT})"[:127]
+        if show_balloon:
+            nid.uFlags |= NIF_INFO
+            nid.szInfoTitle = "Single Hand DJ Bridge"
+            nid.szInfo = f"Ενεργό στο http://{HOST}:{PORT} — Δεξί κλικ για μενού"
+            nid.dwInfoFlags = NIIF_INFO
+        return nid
+
+    def open_dj_app():
+        target = f"http://{HOST}:{PORT}/" if local_app_on else (cfg.get("localAppUrl") or DEFAULT_APP_URLS[0])
+        try:
+            webbrowser.open(target)
+        except Exception as exc:
+            print(f"[Bridge] Open browser error: {exc}", flush=True)
+
+    def show_remote_info():
+        lan_ip = get_lan_ip()
+        pin = cfg.get("remotePin", "")
+        remote_url = f"http://{lan_ip}:{PORT}/remote?pin={pin}"
+        try:
+            subprocess.run(
+                ["clip"],
+                input=remote_url,
+                text=True,
+                creationflags=SUBPROCESS_NO_WINDOW,
+                check=False,
+            )
+        except Exception:
+            pass
+        user32.MessageBoxW(
+            None,
+            f"Mobile Remote URL (αντιγράφηκε στο πρόχειρο):\n\n{remote_url}\n\nPIN: {pin}",
+            "Single Hand DJ - Mobile Remote",
+            0x00000040,
+        )
+
+    def open_logs():
+        try:
+            if not os.path.isfile(LOG_FILE):
+                with open(LOG_FILE, "a", encoding="utf-8"):
+                    pass
+            os.startfile(LOG_FILE)
+        except Exception as exc:
+            user32.MessageBoxW(None, f"Αδυναμία ανοίγματος logs:\n{exc}", "Single Hand DJ Bridge", 0x00000040)
+
+    def show_menu():
+        menu = user32.CreatePopupMenu()
+        user32.AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, f"Single Hand DJ Bridge v{BRIDGE_VERSION} (Port {PORT})")
+        user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
+        user32.AppendMenuW(menu, MF_STRING, CMD_OPEN_APP, "Άνοιγμα Single Hand DJ")
+        if remote_on:
+            user32.AppendMenuW(menu, MF_STRING, CMD_REMOTE_INFO, "Mobile Remote URL & PIN")
+        user32.AppendMenuW(menu, MF_STRING, CMD_OPEN_LOGS, "Προβολή Logs (offline_bridge.log)")
+        if hwnd_console:
+            label = "Απόκρυψη Console" if console_visible else "Εμφάνιση Console"
+            user32.AppendMenuW(menu, MF_STRING, CMD_TOGGLE_CONSOLE, label)
+        user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
+        user32.AppendMenuW(menu, MF_STRING, CMD_EXIT, "Τερματισμός Bridge (Exit)")
+
+        pt = POINT()
+        user32.GetCursorPos(ctypes.byref(pt))
+        user32.SetForegroundWindow(hwnd_ref[0])
+        user32.TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd_ref[0], None)
+        user32.PostMessageW(hwnd_ref[0], 0, 0, 0)
+        user32.DestroyMenu(menu)
+
+    def wnd_proc(hwnd, msg, wparam, lparam):
+        nonlocal console_visible
+        if msg == WM_TRAYICON:
+            if lparam in (WM_RBUTTONUP, WM_LBUTTONUP, WM_CONTEXTMENU):
+                show_menu()
+            return 0
+        if msg == WM_COMMAND:
+            cmd_id = wparam & 0xFFFF
+            if cmd_id == CMD_OPEN_APP:
+                open_dj_app()
+            elif cmd_id == CMD_REMOTE_INFO:
+                show_remote_info()
+            elif cmd_id == CMD_OPEN_LOGS:
+                open_logs()
+            elif cmd_id == CMD_TOGGLE_CONSOLE and hwnd_console:
+                console_visible = not console_visible
+                user32.ShowWindow(hwnd_console, 5 if console_visible else 0)
+            elif cmd_id == CMD_EXIT:
+                shell32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(build_nid(False)))
+                user32.DestroyWindow(hwnd)
+            return 0
+        if msg == wm_taskbar_created and wm_taskbar_created:
+            shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(build_nid(False)))
+            return 0
+        if msg == WM_DESTROY:
+            shell32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(build_nid(False)))
+            user32.PostQuitMessage(0)
+            return 0
+        return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+
+    cb = WNDPROC(wnd_proc)
+    hinst = kernel32.GetModuleHandleW(None)
+    class_name = "SingleHandDjBridgeTrayClass"
+    wc = WNDCLASSW()
+    wc.lpfnWndProc = cb
+    wc.hInstance = hinst
+    wc.lpszClassName = class_name
+    user32.RegisterClassW(ctypes.byref(wc))
+
+    hwnd = user32.CreateWindowExW(0, class_name, "Single Hand DJ Bridge", 0, 0, 0, 0, 0, None, None, hinst, None)
+    hwnd_ref[0] = hwnd
+
+    shell32.Shell_NotifyIconW(NIM_ADD, ctypes.byref(build_nid(True)))
+
+    srv_thread = threading.Thread(target=server.serve_forever, daemon=True)
+    srv_thread.start()
+
+    msg = MSG()
+    try:
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            user32.TranslateMessage(ctypes.byref(msg))
+            user32.DispatchMessageW(ctypes.byref(msg))
+    except KeyboardInterrupt:
+        pass
+    finally:
+        try:
+            shell32.Shell_NotifyIconW(NIM_DELETE, ctypes.byref(build_nid(False)))
+        except Exception:
+            pass
+        if custom_icon and hicon:
+            user32.DestroyIcon(hicon)
+        try:
+            server.shutdown()
+            server.server_close()
+        except Exception:
+            pass
+        print("Bridge stopped.", flush=True)
+
+
 if __name__ == "__main__":
+    setup_bridge_logging()
     cfg = load_bridge_config()
-    if not os.path.isfile(CONFIG_FILE):
-        save_bridge_config(cfg)
-    else:
-        save_bridge_config(cfg)
+    save_bridge_config(cfg)
     local_app_on = is_local_app_enabled()
     remote_on = bool(cfg.get("remoteControlEnabled", True))
+    use_tray = os.name == "nt" and (CLI_TRAY or sys.__stdout__ is None) and not CLI_CONSOLE
     bind_host = "0.0.0.0" if remote_on else HOST
-    print(f"Single Hand DJ Offline Bridge v{BRIDGE_VERSION} listening on http://{HOST}:{PORT} (localApp={'ON' if local_app_on else 'OFF'}, remote={'ON' if remote_on else 'OFF'})", flush=True)
+    try:
+        server = ThreadingHTTPServer((bind_host, PORT), BridgeHandler)
+    except OSError as exc:
+        if use_tray:
+            show_windows_info_box(
+                "Single Hand DJ Bridge",
+                f"Το Single Hand DJ Bridge τρέχει ήδη (Port {PORT})!\nΔες το εικονίδιο δίπλα στην ώρα.",
+            )
+            sys.exit(0)
+        print(f"[Bridge ERROR] Port {PORT} already in use or cannot bind: {exc}", flush=True)
+        sys.exit(1)
+
+    print(f"Single Hand DJ Offline Bridge v{BRIDGE_VERSION} listening on http://{HOST}:{PORT} (localApp={'ON' if local_app_on else 'OFF'}, remote={'ON' if remote_on else 'OFF'}, tray={'ON' if use_tray else 'OFF'})", flush=True)
     if remote_on:
         lan_ip = get_lan_ip()
         print(f"Mobile Remote URL: http://{lan_ip}:{PORT}/remote?pin={cfg.get('remotePin', '')}", flush=True)
@@ -842,10 +1355,17 @@ if __name__ == "__main__":
         else:
             threading.Thread(target=sync_local_app_files, daemon=True).start()
     start_daily_ytdlp_updater()
-    server = ThreadingHTTPServer((bind_host, PORT), BridgeHandler)
     if local_app_on and not CLI_NO_OPEN and cfg.get("localAppOpenBrowser", True):
         threading.Timer(0.8, lambda: webbrowser.open(f"http://{HOST}:{PORT}/")).start()
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nBridge stopped.", flush=True)
+    if use_tray:
+        run_windows_tray(server, cfg, local_app_on, remote_on)
+    else:
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\nBridge stopped.", flush=True)
+        finally:
+            try:
+                server.server_close()
+            except Exception:
+                pass

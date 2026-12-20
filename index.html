@@ -663,12 +663,16 @@
       letter-spacing: 0;
       display: inline-flex;
       align-items: center;
-      justify-content: flex-end;
       gap: 5px;
       white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #time-a,
+    #time-b {
+      justify-content: flex-end;
       min-width: 13ch;
       text-align: right;
-      flex-shrink: 0;
     }
 
     .deck-time-cut {
@@ -677,10 +681,51 @@
       border: 1px solid rgba(56, 189, 248, 0.28);
       border-radius: 6px;
       padding: 1px 6px;
-      min-width: calc(13ch + 14px);
+      min-width: calc(5ch + 14px);
+      justify-content: center;
+      text-align: center;
     }
 
     .deck-time-cut.has-cuts {
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.72);
+    }
+
+    .list-dur-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 6px;
+      flex-wrap: wrap;
+      vertical-align: middle;
+    }
+
+    .list-dur-raw,
+    .list-dur-cut {
+      font-family: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Roboto Mono", monospace;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      letter-spacing: 0;
+      font-weight: 800;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .list-dur-raw {
+      color: #ffffff;
+    }
+
+    .list-dur-cut {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.10);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 6px;
+      padding: 1px 7px;
+    }
+
+    .list-dur-cut.has-cuts {
       color: #7dd3fc;
       background: rgba(56, 189, 248, 0.22);
       border-color: rgba(56, 189, 248, 0.72);
@@ -3670,7 +3715,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.63)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.64)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4179,7 +4224,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.63</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.64</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4267,7 +4312,7 @@
             <span class="badge-a">DECK A</span>
             <div class="deck-timers">
               <span id="time-a" title="Πραγματικός χρόνος τραγουδιού">00:00 / 00:00</span>
-              <span class="deck-time-cut" id="time-cut-a" title="Χρόνος μετά τα κοψίματα (Αρχή / Τέλος)">00:00 / 00:00</span>
+              <span class="deck-time-cut" id="time-cut-a" title="Διάρκεια μετά τα κοψίματα (Αρχή / Τέλος)">00:00</span>
             </div>
           </div>
           <div class="title-row">
@@ -4302,7 +4347,7 @@
             <span class="badge-b">DECK B</span>
             <div class="deck-timers">
               <span id="time-b" title="Πραγματικός χρόνος τραγουδιού">00:00 / 00:00</span>
-              <span class="deck-time-cut" id="time-cut-b" title="Χρόνος μετά τα κοψίματα (Αρχή / Τέλος)">00:00 / 00:00</span>
+              <span class="deck-time-cut" id="time-cut-b" title="Διάρκεια μετά τα κοψίματα (Αρχή / Τέλος)">00:00</span>
             </div>
           </div>
           <div class="title-row">
@@ -4538,7 +4583,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.63';
+    const APP_VERSION = 'v3.01.64';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -10991,8 +11036,8 @@
           cutEl.style.display = 'none';
         } else {
           cutEl.style.display = 'inline-flex';
-          const { cutCur, cutDur, hasCuts } = computeTrimmedDeckTime(d?.track, cur, dur);
-          cutEl.textContent = `${formatTime(cutCur)} / ${formatTime(cutDur)}`;
+          const { cutDur, hasCuts } = computeTrimmedDeckTime(d?.track, cur, dur);
+          cutEl.textContent = formatTime(cutDur);
           cutEl.classList.toggle('has-cuts', hasCuts);
         }
       }
@@ -11680,6 +11725,112 @@
       d.playing = false;
       updateDeckUI(id);
 
+      if (d.source === 'mp3' || d.source === 'drive_mp3') {
+        const audioSrc = String(d.audioEl?.currentSrc || d.audioEl?.src || '');
+        const isBridgeFailure = d._offlineEntryKind === 'bridge' ||
+          Boolean(offlineBridgeUrl && audioSrc.startsWith(offlineBridgeUrl));
+        if (isBridgeFailure) {
+          offlineBridgeConnected = false;
+          offlineBridgeById.clear();
+          offlineBridgeByTitle.clear();
+          refreshOfflineSettingsUI();
+          if (!viewingHistory) renderQueue();
+        }
+
+        const track = d.track;
+        const resumeSec = Math.max(d.currentTime || 0, track?.cueIn || 0);
+
+        const switchDeckToYoutubeFallback = () => {
+          d._fallbackAttempted = true;
+          d._offlineEntryKind = '';
+          d.source = 'youtube';
+          try {
+            d.audioEl.pause();
+            d.audioEl.removeAttribute('src');
+            d.audioEl.load();
+          } catch (_) {}
+          setDeckOverlayState(id, 'youtube');
+          const altBtn = document.getElementById(`alt-${id.toLowerCase()}`);
+          if (altBtn) altBtn.style.display = 'none';
+          if (d.ytReady) {
+            if (wasDeckActive) {
+              d.appliedCueIn = true;
+              d.ytPlayer.loadVideoById({ videoId: track.uri, startSeconds: resumeSec });
+            } else {
+              d.ytPlayer.cueVideoById({ videoId: track.uri, startSeconds: resumeSec });
+              d.readyToPlay = true;
+            }
+          } else {
+            d.pendingTrack = { track, autoPlay: wasDeckActive };
+          }
+          updateAudioVolumes();
+          updateDeckUI(id);
+          showToast(isBridgeFailure
+            ? `🔌 Η γέφυρα έκλεισε — Deck ${id} συνεχίζει αυτόματα από YouTube!`
+            : `⚠️ Πρόβλημα τοπικού MP3 — Deck ${id} συνεχίζει αυτόματα από YouTube!`);
+        };
+
+        const showLocalFailureToast = () => {
+          showToast(isBridgeFailure
+            ? `🔌 Deck ${id}: Η γέφυρα (PC Bridge) έκλεισε — άνοιξέ την ξανά ή συνδέσου στο ίντερνετ`
+            : `⚠️ Deck ${id}: Αδυναμία αναπαραγωγής τοπικού MP3`);
+        };
+
+        if (track && !d._fallbackAttempted) {
+          const altOffline = getOfflineTrackEntry(track);
+          if (altOffline && altOffline.kind !== 'bridge') {
+            d._fallbackAttempted = true;
+            d._offlineEntryKind = altOffline.kind || 'local';
+            (async () => {
+              try {
+                const resolved = await resolveOfflineEntryPlayUrl(altOffline);
+                if (d.track !== track) {
+                  if (resolved.owned && resolved.url) {
+                    try { URL.revokeObjectURL(resolved.url); } catch (_) {}
+                  }
+                  return;
+                }
+                if (!resolved.url) throw new Error('Empty offline URL');
+                revokeDeckOwnedOfflineUrl(d);
+                if (resolved.owned) d._ownedOfflineObjUrl = resolved.url;
+                d.source = 'mp3';
+                setDeckOverlayState(id, 'mp3', '💾 Offline MP3', track.title);
+                ensureMp3AudioLevelerForDeck(id);
+                d.audioEl.src = resolved.url;
+                if (resumeSec > 0) {
+                  d.audioEl.currentTime = resumeSec;
+                  d.appliedCueIn = true;
+                }
+                updateAudioVolumes();
+                updateDeckUI(id);
+                if (wasDeckActive) {
+                  d.audioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση Offline MP3'));
+                } else {
+                  d.readyToPlay = true;
+                  updateDeckUI(id);
+                }
+                showToast(`🔌 Η γέφυρα έκλεισε — Deck ${id} συνεχίζει από τοπική Offline Cache!`);
+              } catch (_) {
+                if (d.track !== track) return;
+                if (track.source === 'youtube' && navigator.onLine) {
+                  switchDeckToYoutubeFallback();
+                } else {
+                  showLocalFailureToast();
+                }
+              }
+            })();
+            return;
+          }
+          if (track.source === 'youtube' && navigator.onLine) {
+            switchDeckToYoutubeFallback();
+            return;
+          }
+        }
+
+        showLocalFailureToast();
+        return;
+      }
+
       if (!navigator.onLine) {
         if (d.currentTime > 1) d.savedResumeSec = d.currentTime;
         d.ytNeedsReload = true;
@@ -12076,6 +12227,8 @@
       d.duration = 0;
       d.currentTime = track.cueIn || 0;
       d.appliedCueIn = false;
+      d._offlineEntryKind = '';
+      d._fallbackAttempted = false;
       d.readyToPlay = false;
       d.userPaused = !autoPlay;
       document.getElementById(`seek-${id.toLowerCase()}`).value = 0;
@@ -12133,6 +12286,7 @@
 
       if (resolvedOfflineUrl) {
         d.source = 'mp3';
+        d._offlineEntryKind = offlineEntry?.kind || 'local';
         setDeckOverlayState(id, 'mp3', '💾 Offline MP3', track.title);
         ensureMp3AudioLevelerForDeck(id);
         d.audioEl.src = resolvedOfflineUrl;
@@ -12141,7 +12295,11 @@
           d.appliedCueIn = true;
         }
         if (autoPlay) {
-          d.audioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση Offline MP3'));
+          d.audioEl.play().catch(() => {
+            if (d.track === track && d.source === 'mp3' && !d._fallbackAttempted) {
+              showToast('Πάτα Play για εκκίνηση Offline MP3');
+            }
+          });
         } else {
           d.readyToPlay = true;
         }
@@ -16892,6 +17050,11 @@
         if (item.durationSec && item.durationSec > 0) return { sec: Math.max(0, item.durationSec - cueIn), est: false };
         return { sec: Math.max(0, 216 - cueIn), est: true };
       };
+      const getItemRawDur = (item) => {
+        if (!item || item.source === 'radio' || item.embedStatus === 'blocked') return { sec: 0, est: false };
+        if (item.durationSec && item.durationSec > 0) return { sec: item.durationSec, est: false };
+        return { sec: 216, est: true };
+      };
       const formatCumDur = (totalSec, hasEst) => {
         const s = Math.max(0, Math.round(totalSec));
         const h = Math.floor(s / 3600);
@@ -16903,11 +17066,18 @@
       };
 
       const cumDurationByIdx = [];
+      let rawTotalSec = 0;
+      let rawTotalHasEst = false;
       let runningSec = 0;
       let runningHasEst = false;
       let unplayedSec = 0;
       let unplayedHasEst = false;
       activeData.forEach((it, i) => {
+        const rawD = getItemRawDur(it);
+        if (rawD.sec > 0) {
+          rawTotalSec += rawD.sec;
+          if (rawD.est) rawTotalHasEst = true;
+        }
         const d = getItemEffDur(it);
         if (d.sec > 0) {
           runningSec += d.sec;
@@ -16921,13 +17091,14 @@
       });
 
       const nonRadioCount = filteredEntries.filter(({ item }) => item.source !== 'radio').length;
-      const estDurationTag = (!isRadioPlaylist && !viewingHistory && nonRadioCount > 0 && runningSec > 0)
-        ? ` • ⏱️ Υπ: ${formatCumDur(unplayedSec, unplayedHasEst)} / Σύν: ${formatCumDur(runningSec, runningHasEst)}`
+      const hasAnyCut = Boolean(rawTotalSec > 0 && Math.abs(rawTotalSec - runningSec) >= 1);
+      const estDurationHtml = (!isRadioPlaylist && !viewingHistory && !listFilterQuery && nonRadioCount > 0 && (runningSec > 0 || rawTotalSec > 0))
+        ? `<span class="list-dur-group"><span class="list-dur-raw" title="Συνολικός χρόνος τραγουδιών χωρίς τα κοψίματα">⏱️ ${formatCumDur(rawTotalSec, rawTotalHasEst)}</span><span class="list-dur-cut${hasAnyCut ? ' has-cuts' : ''}" title="Υπόλοιπος / Συνολικός χρόνος μετά τα κοψίματα (Αρχή / Τέλος)">Υπ: ${formatCumDur(unplayedSec, unplayedHasEst)} / Σύν: ${formatCumDur(runningSec, runningHasEst)}</span></span>`
         : '';
 
       const countDisplay = listFilterQuery
         ? `${filteredEntries.length} στην τρέχουσα`
-        : `${activeData.length}${estDurationTag}`;
+        : String(activeData.length);
 
       if (listFilterQuery) {
         titleEl.innerHTML = `🔎 ΤΟΠΙΚΑ ΑΠΟΤΕΛΕΣΜΑΤΑ (<span id="q-count">${countDisplay}</span>)`;
@@ -16936,9 +17107,9 @@
       } else if (isRadioPlaylist) {
         titleEl.innerHTML = `📻 ΣΤΑΘΜΟΙ (<span id="q-count">${countDisplay}</span>)`;
       } else if (isPartyPlaylist) {
-        titleEl.innerHTML = `${lockPrefix}🎉 ΑΙΤΗΜΑΤΑ ΠΑΡΤΙ (<span id="q-count">${countDisplay}</span>)`;
+        titleEl.innerHTML = `${lockPrefix}🎉 ΑΙΤΗΜΑΤΑ ΠΑΡΤΙ (<span id="q-count">${countDisplay}</span>)${estDurationHtml}`;
       } else {
-        titleEl.innerHTML = `${lockPrefix}ΚΟΜΜΑΤΙΑ (<span id="q-count">${countDisplay}</span>)`;
+        titleEl.innerHTML = `${lockPrefix}ΚΟΜΜΑΤΙΑ (<span id="q-count">${countDisplay}</span>)${estDurationHtml}`;
       }
 
       list.innerHTML = '';
@@ -17893,12 +18064,23 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.63';
+    const CURRENT_RELEASE_TAG = 'v3.01.64';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.63',
+        version: 'v3.01.64',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '⏱️ Συμπαγής μπλε μετρητής καθαρής διάρκειας μετά τα κοψίματα στα Decks A/B (χωρίς διπλή εμφάνιση του χρόνου που πέρασε).',
+          '🕒 Λευκός συνολικός μετρητής διάρκειας (χωρίς κοψίματα) και μπλε μετρητής υπολοίπου/συνόλου (μετά τα κοψίματα) στο header της λίστας.',
+          '🔌 Αυτόματη επαναφορά (fallback σε τοπική cache / YouTube) από το ακριβές δευτερόλεπτο αν κλείσει ή αποσυνδεθεί το PC Bridge, χωρίς να μπλοκάρει το τραγούδι ως «Βρες άλλο».',
+          '🪟 PC Offline Bridge v0.1.3 (`offline_bridge.py` + `start_offline_bridge.bat`): εκκίνηση αθόρυβα στο Windows System Tray (δίπλα στην ώρα) χωρίς παράθυρο κονσόλας, με μενού δεξιού κλικ και logs στο `offline_bridge.log`.'
+        ]
+      },
+      {
+        version: 'v3.01.63',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎯 AI DJ Genre & Language Lock: παράθυρο live σετ 3 ωρών, ασφαλής έλεγχος ενεργής λίστας (`queueMatchesSeed`), αποκλεισμός παλιών `topArtists` / `likedTitles` όσο παίζει ενεργό σετ, αποφυγή των 5 τελευταίων καλλιτεχνών, `temperature: 0.5` και ασφαλές fallback βασισμένο μόνο στο τρέχον κομμάτι.',
           '⏱️ Νέος μπλε μετρητής χρόνου στα Decks A/B (`#time-cut-a` / `#time-cut-b`) που δείχνει τον χρόνο μετά τα κοψίματα (`✂️ Αρχή` / `✂️ Τέλος`), και σταθερού πλάτους monospace ψηφία (`ui-monospace`, `min-width: 13ch`) σε Decks & Fullscreen Visualizer ώστε να μην κουνιούνται δεξιά/αριστερά.'
