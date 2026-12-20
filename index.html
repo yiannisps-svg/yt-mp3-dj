@@ -3341,7 +3341,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.57)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.58)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3818,7 +3818,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.57</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.58</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4151,7 +4151,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.57';
+    const APP_VERSION = 'v3.01.58';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -8525,7 +8525,7 @@
       try {
         const db = await openOfflineIdb();
         await idbPutMeta(db, { ...offlineIndexState, id: 'indexState' });
-      } catch (_) {}
+      } catch (e) { logCaught('OfflineIDB', e, 'syncOfflineIndexActivePlaylist'); }
     }
 
     async function markOfflineIndexNeedsRefresh(reason = 'Προστέθηκαν νέα κομμάτια — πάτα Ανανέωση Index αν έβαλες νέα MP3') {
@@ -8536,7 +8536,7 @@
       try {
         const db = await openOfflineIdb();
         await idbPutMeta(db, { ...offlineIndexState, id: 'indexState' });
-      } catch (_) {}
+      } catch (e) { logCaught('OfflineIDB', e, 'markOfflineIndexNeedsRefresh'); }
     }
 
     function saveOfflineSettings(notify = false) {
@@ -8757,7 +8757,7 @@
           missingMetaRecords.push(metaRec);
         }
         if (missingMetaRecords.length > 0) {
-          try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, missingMetaRecords); } catch (_) {}
+          try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, missingMetaRecords); } catch (e) { logCaught('OfflineIDB', e, 'idbPutBatch'); }
         }
 
         offlineMobileByDriveId.clear();
@@ -8792,7 +8792,7 @@
 
         refreshOfflineSettingsUI();
         if (!viewingHistory && playableCount > 0) renderQueue();
-      } catch (_) {}
+      } catch (e) { logCaught('OfflineIDB', e, 'loadOfflineMobileFilesFromIdb'); }
     }
 
     async function processOfflineAudioBatchItems(items, options = {}) {
@@ -8809,7 +8809,7 @@
       refreshOfflineSettingsUI();
 
       let db = null;
-      try { db = await openOfflineIdb(); } catch (_) {}
+      try { db = await openOfflineIdb(); } catch (e) { logCaught('OfflineIDB', e, 'openOfflineIdb'); }
 
       let addedCount = 0;
       let updatedCount = 0;
@@ -8877,10 +8877,10 @@
 
           if (db) {
             if (indexBatch.length > 0) {
-              try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, indexBatch); } catch (_) {}
+              try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, indexBatch); } catch (e) { logCaught('OfflineIDB', e, 'idbPutBatch'); }
             }
             if (blobBatch.length > 0) {
-              try { await idbPutBatch(db, OFFLINE_IDB_STORE, blobBatch); } catch (_) {}
+              try { await idbPutBatch(db, OFFLINE_IDB_STORE, blobBatch); } catch (e) { logCaught('OfflineIDB', e, 'idbPutBatch'); }
             }
           }
 
@@ -8898,9 +8898,9 @@
           if (removedKeys.length > 0) {
             removedKeys.forEach(k => offlineMobileIndexRecords.delete(k));
             if (db) {
-              try { await idbDeleteKeys(db, OFFLINE_IDB_INDEX_STORE, removedKeys); } catch (_) {}
+              try { await idbDeleteKeys(db, OFFLINE_IDB_INDEX_STORE, removedKeys); } catch (e) { logCaught('OfflineIDB', e, 'idbDeleteKeys'); }
               if (offlineMobileIdbEnabled) {
-                try { await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedKeys); } catch (_) {}
+                try { await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedKeys); } catch (e) { logCaught('OfflineIDB', e, 'idbDeleteKeys'); }
               }
             }
             rebuildOfflineMobileMaps(new Set(removedKeys));
@@ -8923,7 +8923,7 @@
         };
 
         if (db) {
-          try { await idbPutMeta(db, offlineIndexState); } catch (_) {}
+          try { await idbPutMeta(db, offlineIndexState); } catch (e) { logCaught('OfflineIDB', e, 'idbPutMeta'); }
         }
       } finally {
         offlineIndexScanning = false;
@@ -9151,7 +9151,7 @@
       refreshOfflineSettingsUI();
 
       let db = null;
-      try { db = await openOfflineIdb(); } catch (_) {}
+      try { db = await openOfflineIdb(); } catch (e) { logCaught('OfflineIDB', e, 'openOfflineIdb'); }
 
       let added = 0;
       let removed = 0;
@@ -9183,8 +9183,8 @@
           }
           removedKeys.forEach(k => offlineMobileIndexRecords.delete(k));
           if (db) {
-            try { await idbDeleteKeys(db, OFFLINE_IDB_INDEX_STORE, removedKeys); } catch (_) {}
-            try { await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedIdbBlobKeys); } catch (_) {}
+            try { await idbDeleteKeys(db, OFFLINE_IDB_INDEX_STORE, removedKeys); } catch (e) { logCaught('OfflineIDB', e, 'idbDeleteKeys'); }
+            try { await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedIdbBlobKeys); } catch (e) { logCaught('OfflineIDB', e, 'idbDeleteKeys'); }
           }
           rebuildOfflineMobileMaps(new Set(removedKeys));
           removed = removedKeys.length;
@@ -9264,7 +9264,7 @@
                 };
 
                 if (db) {
-                  try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, [rec]); } catch (_) {}
+                  try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, [rec]); } catch (e) { logCaught('OfflineIDB', e, 'idbPutBatch'); }
                 }
                 offlineMobileIndexRecords.set(job.key, rec);
                 registerOfflineEntryInMemory(rec, { fileHandle: opfsFh, hasIdbBlob: !opfsFh, idbBlobKey: opfsFh ? '' : job.key });
@@ -9314,7 +9314,7 @@
             needsRefreshReason: ''
           };
           if (db) {
-            try { await idbPutMeta(db, offlineIndexState); } catch (_) {}
+            try { await idbPutMeta(db, offlineIndexState); } catch (e) { logCaught('OfflineIDB', e, 'idbPutMeta'); }
           }
         }
       } catch (err) {
@@ -9375,7 +9375,7 @@
             try { await dir.removeEntry(name); } catch (_) {}
           }
         }
-      } catch (_) {}
+      } catch (e) { logCaught('OfflineIDB', e, 'clearOfflineMobileCache'); }
       try {
         const db = await openOfflineIdb();
         const stores = [OFFLINE_IDB_STORE, OFFLINE_IDB_INDEX_STORE, OFFLINE_IDB_META_STORE]
@@ -9384,7 +9384,7 @@
           const tx = db.transaction(stores, 'readwrite');
           stores.forEach(s => tx.objectStore(s).clear());
         }
-      } catch (_) {}
+      } catch (e) { logCaught('OfflineIDB', e, 'clearOfflineMobileCache'); }
       refreshOfflineSettingsUI();
       if (!viewingHistory) renderQueue();
       showToast('🗑️ Καθαρίστηκε το Offline Index & Cache');
@@ -10343,6 +10343,22 @@
       if (badge) {
         badge.textContent = appErrorLog.length > 0 ? `(${appErrorLog.length})` : '';
       }
+    }
+
+    // Logs a caught (previously silent) error into the Logs tab, throttled & without noisy/expected cases
+    const _caughtErrThrottle = new Map();
+    function logCaught(source, err, detail = '') {
+      try {
+        const msg = (err && err.message) ? err.message : String(err || 'Unknown error');
+        const name = err && err.name ? err.name : '';
+        if (name === 'AbortError' || /aborted/i.test(msg)) return;
+        const key = source + '|' + detail + '|' + msg;
+        const now = Date.now();
+        if (now - (_caughtErrThrottle.get(key) || 0) < 30000) return;
+        _caughtErrThrottle.set(key, now);
+        if (_caughtErrThrottle.size > 200) _caughtErrThrottle.clear();
+        logAppError(source, (name ? name + ': ' : '') + msg, detail);
+      } catch (_) {}
     }
 
     function logAppError(source, message, detail = '') {
@@ -12725,7 +12741,7 @@
     function savePartyAutopilotState() {
       try {
         localStorage.setItem('shdj_party_autopilot', JSON.stringify(partyAutopilotState));
-      } catch (_) {}
+      } catch (e) { logCaught('PartyAutopilot', e, 'savePartyAutopilotState'); }
       refreshPartyLiveBarUI();
     }
 
@@ -16633,12 +16649,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.57';
+    const CURRENT_RELEASE_TAG = 'v3.01.58';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.57',
+        version: 'v3.01.58',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🪵 Καλύτερη διάγνωση: σφάλματα της Offline βάσης (IndexedDB) και της αποθήκευσης Party Autopilot που πριν αγνοούνταν σιωπηλά, καταγράφονται πλέον στο tab Logs των Settings (με throttle ώστε να μη γεμίζει το log).'
+        ]
+      },
+      {
+        version: 'v3.01.57',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🛡️ Ασφάλεια: τίτλοι τραγουδιών, ονόματα λιστών, αποτελέσματα αναζήτησης και μηνύματα σφάλματος περνούν πλέον από escape πριν μπουν στη σελίδα (προστασία από κακόβουλους τίτλους σε κοινόχρηστες λίστες / QR αιτήματα). Διορθώθηκαν και τίτλοι με απόστροφο ή `\\` στο «🔎 Βρες άλλο».'
         ]
