@@ -3341,7 +3341,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.58)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.59)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3818,7 +3818,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.58</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.59</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4151,7 +4151,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.58';
+    const APP_VERSION = 'v3.01.59';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -15290,13 +15290,47 @@
       showToast(`⏪ Επαναφέρθηκε το Backup (${target.reason})`);
     }
 
+    // Debounced persistence of savedPlaylists for the hot path (queue edits / drag&drop / played flags).
+    // In-memory state is always updated immediately; only the localStorage write is deferred (~500ms)
+    // and is force-flushed when the page is hidden/closed.
+    let _plPersistTimer = null;
+    let _plPersistDirty = false;
+
+    function flushSavedPlaylistsNow() {
+      if (_plPersistTimer) {
+        clearTimeout(_plPersistTimer);
+        _plPersistTimer = null;
+      }
+      if (!_plPersistDirty) return;
+      try {
+        localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+        _plPersistDirty = false;
+      } catch (e) {
+        // keep dirty=true so the next flush retries
+        logCaught('Storage', e, 'savedPlaylists');
+        showToast('⚠️ Αποτυχία αποθήκευσης λιστών (γεμάτος αποθηκευτικός χώρος;)');
+      }
+    }
+
+    function persistSavedPlaylistsDebounced() {
+      _plPersistDirty = true;
+      if (_plPersistTimer) clearTimeout(_plPersistTimer);
+      _plPersistTimer = setTimeout(flushSavedPlaylistsNow, 500);
+    }
+
+    window.addEventListener('pagehide', flushSavedPlaylistsNow);
+    window.addEventListener('beforeunload', flushSavedPlaylistsNow);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushSavedPlaylistsNow();
+    });
+
     function saveQueueAndSyncPlaylist(isStructuralChange = false) {
       localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
 
       if (activePlaylistId && savedPlaylists[activePlaylistId]) {
         savedPlaylists[activePlaylistId].items = getCleanQueueCopy(isDraftPlaylist(activePlaylistId));
         savedPlaylists[activePlaylistId].updatedAt = new Date().toISOString();
-        localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+        persistSavedPlaylistsDebounced();
         if (!viewingHistory) refreshPlaylistUI();
       }
       if (isStructuralChange) {
@@ -16649,12 +16683,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.58';
+    const CURRENT_RELEASE_TAG = 'v3.01.59';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.58',
+        version: 'v3.01.59',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '⚡ Ταχύτητα: οι συχνές αλλαγές στη λίστα (drag & drop, «παίχτηκε», αλλαγές σειράς) δεν ξαναγράφουν όλες τις λίστες στη μνήμη σε κάθε κίνηση — η αποθήκευση γίνεται ομαδικά (~0,5 δευτ.) και αναγκαστικά όταν κλείνει/κρύβεται η σελίδα. Οι υπόλοιπες ενέργειες (Save As, διαγραφή, import) αποθηκεύουν αμέσως όπως πριν.'
+        ]
+      },
+      {
+        version: 'v3.01.58',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🪵 Καλύτερη διάγνωση: σφάλματα της Offline βάσης (IndexedDB) και της αποθήκευσης Party Autopilot που πριν αγνοούνταν σιωπηλά, καταγράφονται πλέον στο tab Logs των Settings (με throttle ώστε να μη γεμίζει το log).'
         ]
