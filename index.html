@@ -3176,7 +3176,7 @@
   </div>
 
   <!-- Drive Folder & File Browser Modal -->
-  <div class="modal-backdrop" id="drive-browser-modal">
+  <div class="modal-backdrop" id="drive-browser-modal" style="z-index: 2200;">
     <div class="modal-card">
       <div class="modal-header">
         <span>☁️ Google Drive MP3 Browser</span>
@@ -3187,6 +3187,7 @@
         <button id="btn-drive-back" onclick="navigateDriveBack()" disabled>⬅️ Πίσω</button>
         <span class="drive-breadcrumb" id="drive-breadcrumb-text">YT-MP3-DJ-Data</span>
         <button id="btn-drive-root-switch" onclick="switchDriveRootMode()" title="Αλλαγή μεταξύ Φακέλου Εφαρμογής & Όλου του Drive" style="font-size:0.74em; padding:4px 8px;">🌐 Όλο το Drive</button>
+        <button id="btn-drive-all-folders" onclick="showAllDriveFoldersFlat()" title="Εμφάνιση όλων των φακέλων Drive (και από Υπολογιστές / PC Backup)" style="font-size:0.74em; padding:4px 8px;">💻 Όλοι οι Φάκελοι</button>
       </div>
 
       <div class="input-row" style="margin-bottom:8px;">
@@ -3198,6 +3199,9 @@
       <div style="display:flex; flex-direction:column; gap:6px;">
         <button class="btn-save-active" id="btn-drive-import-folder" onclick="importAllAudioInCurrentDriveFolder()" style="width:100%; display:none;">
           📥 Εισαγωγή όλου του φακέλου (0 κομμάτια)
+        </button>
+        <button class="btn-drive" id="btn-drive-select-offline-folder" onclick="confirmCurrentDriveFolderForOfflineSync()" style="width:100%; display:none;">
+          ✅ Ορισμός αυτού του φακέλου για Offline MP3 Sync
         </button>
         <button onclick="closeDriveBrowser()" style="width:100%;">Κλείσιμο</button>
       </div>
@@ -3337,7 +3341,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.53)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.54)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3731,6 +3735,26 @@
           💾 Προτίμηση Offline MP3 όταν υπάρχει: OFF
         </button>
 
+        <div style="font-size:0.82em; font-weight:700; color:#38bdf8; margin:6px 0 4px 0;">☁️ Google Drive Offline MP3 Sync (Tablet / Κινητό / PC)</div>
+        <div class="drive-info-box" style="font-size:0.78em; margin-bottom:6px; padding:7px 9px;">
+          <div>Φάκελος Drive: <strong id="offline-drive-folder-label" style="color:var(--text-main);">Δεν έχει οριστεί</strong></div>
+          <div id="offline-drive-sync-status" style="font-size:0.92em; color:var(--text-muted); margin-top:2px;">Επίλεξε τον φάκελο MP3 του Google Drive μία φορά.</div>
+        </div>
+        <label class="flag-label" style="font-size:0.8em; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="offline-drive-autosync-chk" checked onchange="saveOfflineSettings()" />
+          <span>☁️ Αυτόματος έλεγχος &amp; κατέβασμα νέων MP3 σε αυτή τη συσκευή</span>
+        </label>
+        <div style="font-size:0.74em; color:var(--text-muted); margin-bottom:8px; line-height:1.35;">
+          Κατεβάζει αυτόματα μόνο τα νέα MP3 από το Drive και διαγράφει όσα έσβησες. Παίζουν 100% offline στο άνοιγμα με 0 κλικ.
+        </div>
+        <div class="drive-actions-grid" style="margin-bottom:6px;">
+          <button class="btn-drive" onclick="openDriveOfflineFolderPicker()">📁 Επιλογή Φακέλου Drive</button>
+          <button id="btn-offline-drive-sync" class="btn-save-active" onclick="handleOfflineDriveSyncBtn()">☁️ Sync MP3 Τώρα</button>
+        </div>
+        <div class="pin-controls-row" style="margin-bottom:10px;">
+          <input type="text" id="offline-drive-folder-url-input" placeholder="ή επικόλλησε Link / ID φακέλου Google Drive..." onchange="applyOfflineDriveFolderInput(this.value)" style="font-size:0.78em; min-height:34px;" />
+        </div>
+
         <div style="font-size:0.82em; font-weight:700; color:var(--accent-drive); margin:6px 0 4px 0;">🖥️ PC Bridge (yt-dlp + ffmpeg)</div>
         <div class="pin-controls-row" style="margin-bottom:5px;">
           <input type="text" id="offline-bridge-url-input" placeholder="Bridge URL (http://127.0.0.1:8765)" onchange="saveOfflineSettings()" />
@@ -3803,11 +3827,11 @@
       <span class="brand-full">Single Hand DJ</span>
       <span class="brand-short" style="display:none;">S Hand DJ</span>
       <span class="drive-pill" id="header-drive-pill" onclick="connectGoogleDrive(false)" title="Σύνδεση / Ανανέωση Google Drive">☁️ Offline</span>
-      <button id="btn-header-offline-reconnect" onclick="refreshOfflineIndex()" style="display:none; min-height:28px; padding:3px 9px; font-size:0.75em; font-weight:700; border-radius:999px; background:#451a03; color:#fbbf24; border:1px solid #f59e0b; cursor:pointer;" title="1-κλικ επανασύνδεση τοπικού φακέλου MP3">📂 Σύνδεση MP3</button>
+      <button id="btn-header-offline-reconnect" onclick="handleHeaderOfflineBtnClick()" style="display:none; min-height:28px; padding:3px 9px; font-size:0.75em; font-weight:700; border-radius:999px; background:#451a03; color:#fbbf24; border:1px solid #f59e0b; cursor:pointer;" title="Κατάσταση / Συγχρονισμός Offline MP3">📂 Σύνδεση MP3</button>
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.53</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.54</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4127,7 +4151,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.53';
+    const APP_VERSION = 'v3.01.54';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -4508,6 +4532,10 @@
     let driveFolderId = localStorage.getItem('dj_drive_folder_id') || null;
     let driveSyncFileId = localStorage.getItem('dj_drive_sync_file_id') || null;
     let driveAutoEnabled = localStorage.getItem('dj_drive_enabled') === '1';
+    let offlineDriveFolderId = localStorage.getItem('dj_offline_drive_folder_id') || '';
+    let offlineDriveFolderName = localStorage.getItem('dj_offline_drive_folder_name') || '';
+    let offlineDriveFolderUpdatedAt = Number(localStorage.getItem('dj_offline_drive_folder_ts') || '0');
+    let offlineDriveAutoSyncEnabled = localStorage.getItem('dj_offline_drive_autosync') !== '0';
     let driveSyncDebounce = null;
     let hasUnsavedCloudChanges = false;
     const driveBlobCache = {};
@@ -4747,6 +4775,12 @@
           showToast('☁️ Δημιουργήθηκε ο φάκελος YT-MP3-DJ-Data & συγχρονίστηκαν οι λίστες!');
         }
         await refreshFriendsCatalogFromDrive(false);
+        if (pendingOpenOfflineFolderPicker) {
+          pendingOpenOfflineFolderPicker = false;
+          openDriveOfflineFolderPicker();
+        } else if (offlineDriveFolderId && offlineDriveAutoSyncEnabled && typeof syncOfflineMp3FromDrive === 'function') {
+          syncOfflineMp3FromDrive({ silent: true, force: false });
+        }
       } catch (err) {
         console.error(err);
         showToast('⚠️ Σφάλμα κατά τον αρχικό συγχρονισμό Drive');
@@ -4770,6 +4804,24 @@
         const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${remoteFile.id}?alt=media`);
         if (!res.ok) throw new Error('Download failed');
         const cloudData = await res.json();
+
+        if (cloudData && cloudData.offlineDriveFolder && cloudData.offlineDriveFolder.id) {
+          const cf = cloudData.offlineDriveFolder;
+          const cfTs = Number(cf.updatedAt || 0);
+          if (!offlineDriveFolderId || cfTs > offlineDriveFolderUpdatedAt) {
+            offlineDriveFolderId = String(cf.id);
+            offlineDriveFolderName = String(cf.name || 'Drive MP3');
+            offlineDriveFolderUpdatedAt = cfTs || Date.now();
+            localStorage.setItem('dj_offline_drive_folder_id', offlineDriveFolderId);
+            localStorage.setItem('dj_offline_drive_folder_name', offlineDriveFolderName);
+            localStorage.setItem('dj_offline_drive_folder_ts', String(offlineDriveFolderUpdatedAt));
+            if (localStorage.getItem('dj_offline_prefer_local') === null) {
+              offlinePreferLocal = true;
+              localStorage.setItem('dj_offline_prefer_local', '1');
+            }
+            if (typeof refreshOfflineSettingsUI === 'function') refreshOfflineSettingsUI();
+          }
+        }
 
         if (cloudData && typeof cloudData.playlists === 'object') {
           const normalizedCloud = normalizePlaylistsMap(cloudData.playlists);
@@ -4806,8 +4858,11 @@
       }
     }
 
-    function manualDrivePull() {
-      pullPlaylistsFromDrive(true);
+    async function manualDrivePull() {
+      await pullPlaylistsFromDrive(true);
+      if (offlineDriveFolderId && offlineDriveAutoSyncEnabled && typeof syncOfflineMp3FromDrive === 'function') {
+        syncOfflineMp3FromDrive({ silent: false, force: false });
+      }
     }
 
     function scheduleDrivePush() {
@@ -4867,7 +4922,12 @@
           updatedAt: new Date().toISOString(),
           playlists: savedPlaylists,
           draftQueue: getCleanQueueCopy(true),
-          history: ytHistory
+          history: ytHistory,
+          offlineDriveFolder: offlineDriveFolderId ? {
+            id: offlineDriveFolderId,
+            name: offlineDriveFolderName,
+            updatedAt: offlineDriveFolderUpdatedAt || Date.now()
+          } : null
         }, useKeepalive);
 
         driveSyncFileId = savedMeta.id;
@@ -5706,6 +5766,8 @@
     let driveNavStack = [];
     let driveCurrentEntries = [];
     let driveBrowseAllRoot = false;
+    let drivePickerForOfflineSync = false;
+    let pendingOpenOfflineFolderPicker = false;
 
     async function openDriveBrowser() {
       if (!driveAccessToken) {
@@ -5714,6 +5776,7 @@
         return;
       }
 
+      drivePickerForOfflineSync = false;
       document.getElementById('drive-filter-input').value = '';
       document.getElementById('drive-browser-modal').classList.add('open');
 
@@ -5725,7 +5788,31 @@
       await loadDriveFolderContents();
     }
 
+    async function openDriveOfflineFolderPicker() {
+      if (!driveAccessToken) {
+        pendingOpenOfflineFolderPicker = true;
+        showToast('🔐 Σύνδεση στο Google Drive...');
+        connectGoogleDrive(false);
+        return;
+      }
+
+      drivePickerForOfflineSync = true;
+      document.getElementById('drive-filter-input').value = '';
+      document.getElementById('drive-browser-modal').classList.add('open');
+
+      if (offlineDriveFolderId) {
+        driveNavStack = [
+          { id: '__all_folders__', name: '💻 Όλοι οι Φάκελοι Drive' },
+          { id: offlineDriveFolderId, name: offlineDriveFolderName || 'Φάκελος MP3' }
+        ];
+      } else {
+        driveNavStack = [{ id: '__all_folders__', name: '💻 Όλοι οι Φάκελοι Drive' }];
+      }
+      await loadDriveFolderContents();
+    }
+
     function closeDriveBrowser() {
+      drivePickerForOfflineSync = false;
       document.getElementById('drive-browser-modal').classList.remove('open');
     }
 
@@ -5743,6 +5830,12 @@
       await loadDriveFolderContents();
     }
 
+    async function showAllDriveFoldersFlat() {
+      driveNavStack = [{ id: '__all_folders__', name: '💻 Όλοι οι Φάκελοι Drive' }];
+      document.getElementById('drive-filter-input').value = '';
+      await loadDriveFolderContents();
+    }
+
     async function navigateDriveBack() {
       if (driveNavStack.length <= 1) return;
       driveNavStack.pop();
@@ -5755,34 +5848,69 @@
       await loadDriveFolderContents();
     }
 
+    async function selectOfflineDriveFolderFromPicker(folderId) {
+      const entry = driveCurrentEntries.find(e => e.id === folderId && e.isFolder);
+      if (!entry) return;
+      await setOfflineDriveFolder(entry.id, entry.name);
+      closeDriveBrowser();
+      if (typeof syncOfflineMp3FromDrive === 'function') {
+        syncOfflineMp3FromDrive({ silent: false, force: true });
+      }
+    }
+
+    async function confirmCurrentDriveFolderForOfflineSync() {
+      const current = driveNavStack[driveNavStack.length - 1];
+      if (!current || !current.id || current.id === '__all_folders__' || current.id === 'root') return;
+      await setOfflineDriveFolder(current.id, current.name);
+      closeDriveBrowser();
+      if (typeof syncOfflineMp3FromDrive === 'function') {
+        syncOfflineMp3FromDrive({ silent: false, force: true });
+      }
+    }
+
     async function loadDriveFolderContents() {
       const listEl = document.getElementById('drive-browser-list');
       const crumbEl = document.getElementById('drive-breadcrumb-text');
       const backBtn = document.getElementById('btn-drive-back');
       const importAllBtn = document.getElementById('btn-drive-import-folder');
+      const selectOfflineBtn = document.getElementById('btn-drive-select-offline-folder');
 
       const current = driveNavStack[driveNavStack.length - 1];
       crumbEl.textContent = driveNavStack.map(n => n.name).join(' / ');
       backBtn.disabled = driveNavStack.length <= 1;
       importAllBtn.style.display = 'none';
+      if (selectOfflineBtn) selectOfflineBtn.style.display = 'none';
       listEl.innerHTML = '<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.9em;">⏳ Φόρτωση περιεχομένων φακέλου...</div>';
 
       try {
-        const parentClause = `'${current.id}' in parents`;
-        const typeClause = `(mimeType='application/vnd.google-apps.folder' or mimeType contains 'audio/' or fileExtension='mp3' or fileExtension='m4a' or fileExtension='wav' or fileExtension='ogg')`;
-        const q = encodeURIComponent(`${parentClause} and ${typeClause} and trashed=false`);
-        const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType,size)&orderBy=folder,name&pageSize=200`;
+        let url = '';
+        if (current.id === '__all_folders__') {
+          const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and trashed=false`);
+          url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType,modifiedTime)&orderBy=modifiedTime desc&pageSize=200`;
+        } else {
+          const q = encodeURIComponent(`'${current.id}' in parents and trashed=false`);
+          url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType,size)&orderBy=folder,name&pageSize=500`;
+        }
 
         const res = await driveFetch(url);
         if (!res.ok) throw new Error('Drive API Error');
         const data = await res.json();
 
-        driveCurrentEntries = (data.files || []).map(f => ({
-          id: f.id,
-          name: f.name,
-          isFolder: f.mimeType === 'application/vnd.google-apps.folder',
-          cleanTitle: f.name.replace(/\.[^/.]+$/, '')
-        }));
+        const rawFiles = data.files || [];
+        driveCurrentEntries = rawFiles
+          .filter(f => {
+            if (!f) return false;
+            if (current.id === '__all_folders__') return f.mimeType === 'application/vnd.google-apps.folder';
+            return f.mimeType === 'application/vnd.google-apps.folder' ||
+              String(f.mimeType || '').startsWith('audio/') ||
+              /\.(mp3|m4a|opus|wav|ogg|aac)$/i.test(f.name || '');
+          })
+          .map(f => ({
+            id: f.id,
+            name: f.name,
+            isFolder: f.mimeType === 'application/vnd.google-apps.folder',
+            cleanTitle: f.name.replace(/\.[^/.]+$/, '')
+          }));
 
         renderDriveBrowserItems();
       } catch (err) {
@@ -5795,16 +5923,31 @@
     function renderDriveBrowserItems() {
       const listEl = document.getElementById('drive-browser-list');
       const importAllBtn = document.getElementById('btn-drive-import-folder');
+      const selectOfflineBtn = document.getElementById('btn-drive-select-offline-folder');
       const filterText = normalizeComparisonStr(document.getElementById('drive-filter-input').value);
+      const current = driveNavStack[driveNavStack.length - 1];
 
       const filtered = driveCurrentEntries.filter(e => !filterText || normalizeComparisonStr(e.name).includes(filterText));
       const audioOnly = filtered.filter(e => !e.isFolder);
 
-      if (audioOnly.length > 0) {
-        importAllBtn.style.display = 'inline-flex';
-        importAllBtn.textContent = `📥 Εισαγωγή όλου του φακέλου (${audioOnly.length} κομμάτια)`;
-      } else {
+      if (drivePickerForOfflineSync) {
         importAllBtn.style.display = 'none';
+        if (selectOfflineBtn) {
+          if (current && current.id && current.id !== '__all_folders__' && current.id !== 'root') {
+            selectOfflineBtn.style.display = 'inline-flex';
+            selectOfflineBtn.textContent = `✅ Ορισμός «${current.name}» για Offline Sync (${audioOnly.length} MP3)`;
+          } else {
+            selectOfflineBtn.style.display = 'none';
+          }
+        }
+      } else {
+        if (selectOfflineBtn) selectOfflineBtn.style.display = 'none';
+        if (audioOnly.length > 0) {
+          importAllBtn.style.display = 'inline-flex';
+          importAllBtn.textContent = `📥 Εισαγωγή όλου του φακέλου (${audioOnly.length} κομμάτια)`;
+        } else {
+          importAllBtn.style.display = 'none';
+        }
       }
 
       listEl.innerHTML = '';
@@ -5819,12 +5962,18 @@
         if (entry.isFolder) {
           row.className = 'drive-entry folder';
           row.onclick = () => enterDriveSubfolder(entry.id, entry.name);
+          const pickBtnHtml = drivePickerForOfflineSync
+            ? `<button class="btn-save-active" style="min-height:30px; padding:4px 9px; font-size:0.78em;" onclick="event.stopPropagation(); selectOfflineDriveFolderFromPicker('${entry.id}')">✅ Επιλογή</button>`
+            : '';
           row.innerHTML = `
             <div class="drive-entry-info">
               <span>📁</span>
               <span class="drive-entry-title">${entry.name}</span>
             </div>
-            <span style="color:var(--text-muted); font-weight:800;">→</span>
+            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+              ${pickBtnHtml}
+              <span style="color:var(--text-muted); font-weight:800;">→</span>
+            </div>
           `;
         } else {
           row.className = 'drive-entry';
@@ -7975,12 +8124,18 @@
     const offlineBridgeByTitle = new Map();
     const offlineMobileById = new Map();
     const offlineMobileByTitle = new Map();
+    const offlineMobileByDriveId = new Map();
     const offlineMobileIndexRecords = new Map();
     let offlineBridgeConnected = false;
     let offlineDirectoryHandle = null;
     let offlineDirectoryPermissionState = 'none';
     let offlineIndexScanning = false;
     let offlineScanProgress = { done: 0, total: 0 };
+    let offlineDriveSyncRunning = false;
+    let offlineDriveSyncAbortController = null;
+    let offlineDriveSyncProgress = { phase: '', done: 0, total: 0, added: 0, removed: 0, errors: 0 };
+    let offlineDriveLastSyncAt = Number(localStorage.getItem('dj_offline_drive_last_sync') || '0');
+    let offlineIdbReadyPromise = null;
     let offlineIndexState = {
       id: 'indexState',
       totalCount: 0,
@@ -7998,6 +8153,7 @@
     const OFFLINE_IDB_STORE = 'files';
     const OFFLINE_IDB_INDEX_STORE = 'index';
     const OFFLINE_IDB_META_STORE = 'meta';
+    const OFFLINE_OPFS_DIR_NAME = 'shdj_offline_audio';
     const OFFLINE_INDEX_BATCH_SIZE = 35;
     const OFFLINE_AUDIO_EXT_RE = /\.(mp3|m4a|opus|wav|ogg|aac)$/i;
 
@@ -8019,6 +8175,93 @@
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function getOfflineOpfsDir() {
+      try {
+        if (!navigator.storage || typeof navigator.storage.getDirectory !== 'function') return null;
+        const root = await navigator.storage.getDirectory();
+        return await root.getDirectoryHandle(OFFLINE_OPFS_DIR_NAME, { create: true });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function listOfflineOpfsHandles() {
+      const map = new Map();
+      const dir = await getOfflineOpfsDir();
+      if (!dir) return map;
+      try {
+        for await (const [name, handle] of dir.entries()) {
+          if (handle && handle.kind === 'file') {
+            map.set(name, handle);
+          }
+        }
+      } catch (_) {}
+      return map;
+    }
+
+    async function saveBlobToOpfs(opfsName, blob) {
+      if (!opfsName || !blob) return null;
+      const dir = await getOfflineOpfsDir();
+      if (!dir) return null;
+      try {
+        const fh = await dir.getFileHandle(opfsName, { create: true });
+        if (typeof fh.createWritable !== 'function') return null;
+        const writable = await fh.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return fh;
+      } catch (_) {
+        try { await dir.removeEntry(opfsName); } catch (_) {}
+        return null;
+      }
+    }
+
+    async function deleteFileFromOpfs(opfsName) {
+      if (!opfsName) return;
+      const dir = await getOfflineOpfsDir();
+      if (!dir) return;
+      try {
+        await dir.removeEntry(opfsName);
+      } catch (_) {}
+    }
+
+    async function requestPersistentBrowserStorage() {
+      try {
+        if (navigator.storage && typeof navigator.storage.persisted === 'function' && typeof navigator.storage.persist === 'function') {
+          const already = await navigator.storage.persisted();
+          if (!already) await navigator.storage.persist();
+        }
+      } catch (_) {}
+    }
+
+    function idbGetAllKeys(db, storeName) {
+      return new Promise((resolve) => {
+        try {
+          if (!db.objectStoreNames.contains(storeName)) { resolve([]); return; }
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAllKeys();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        } catch (_) {
+          resolve([]);
+        }
+      });
+    }
+
+    function idbGetOne(db, storeName, key) {
+      return new Promise((resolve) => {
+        try {
+          if (!db.objectStoreNames.contains(storeName)) { resolve(null); return; }
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
       });
     }
 
@@ -8093,14 +8336,25 @@
     }
 
     function isPlayableOfflineEntry(entry) {
-      return Boolean(entry && (entry.blob || entry.fileHandle || entry.url));
+      return Boolean(entry && (entry.blob || entry.fileHandle || entry.hasIdbBlob || entry.url));
     }
 
     function getPlayableMobileCount() {
       const seen = new Set();
+      offlineMobileByDriveId.forEach(e => { if (isPlayableOfflineEntry(e)) seen.add(e.key || e.name); });
       offlineMobileById.forEach(e => { if (isPlayableOfflineEntry(e)) seen.add(e.key || e.name); });
       offlineMobileByTitle.forEach(e => { if (isPlayableOfflineEntry(e)) seen.add(e.key || e.name); });
       return seen.size;
+    }
+
+    function handleHeaderOfflineBtnClick() {
+      if (offlineDriveSyncRunning) {
+        handleOfflineDriveSyncBtn();
+      } else if (offlineDriveFolderId) {
+        syncOfflineMp3FromDrive({ silent: false, force: true });
+      } else {
+        refreshOfflineIndex();
+      }
     }
 
     function refreshOfflineSettingsUI() {
@@ -8110,6 +8364,10 @@
       const ffEl = document.getElementById('offline-ffmpeg-input');
       const ckEl = document.getElementById('offline-cookies-input');
       const idbChk = document.getElementById('offline-mobile-idb-chk');
+      const drvAutoChk = document.getElementById('offline-drive-autosync-chk');
+      const drvFolderLbl = document.getElementById('offline-drive-folder-label');
+      const drvSyncStatusEl = document.getElementById('offline-drive-sync-status');
+      const drvSyncBtn = document.getElementById('btn-offline-drive-sync');
       const prefBtn = document.getElementById('btn-offline-prefer');
       const statusEl = document.getElementById('offline-status-text');
       const countEl = document.getElementById('offline-count-text');
@@ -8122,6 +8380,7 @@
       if (ffEl) ffEl.value = offlineFfmpegPath;
       if (ckEl) ckEl.value = offlineCookiesSource;
       if (idbChk) idbChk.checked = offlineMobileIdbEnabled;
+      if (drvAutoChk) drvAutoChk.checked = offlineDriveAutoSyncEnabled;
       if (prefBtn) {
         prefBtn.textContent = offlinePreferLocal
           ? '💾 Προτίμηση Offline MP3 όταν υπάρχει: ON'
@@ -8133,8 +8392,48 @@
       const playableMobileCount = getPlayableMobileCount();
       const needsRefresh = Boolean(offlineIndexState.needsRefresh);
 
+      if (drvFolderLbl) {
+        drvFolderLbl.textContent = offlineDriveFolderId
+          ? (offlineDriveFolderName || offlineDriveFolderId)
+          : 'Δεν έχει οριστεί';
+        drvFolderLbl.style.color = offlineDriveFolderId ? 'var(--accent-drive)' : 'var(--text-muted)';
+      }
+
+      if (drvSyncStatusEl) {
+        if (offlineDriveSyncRunning) {
+          if (offlineDriveSyncProgress.phase === 'list') {
+            drvSyncStatusEl.textContent = '⏳ Έλεγχος φακέλου Google Drive...';
+          } else {
+            drvSyncStatusEl.textContent = `☁️ Κατέβασμα νέων MP3: ${offlineDriveSyncProgress.done}/${offlineDriveSyncProgress.total}...`;
+          }
+          drvSyncStatusEl.style.color = '#38bdf8';
+        } else if (offlineDriveFolderId) {
+          const lastSyncStr = offlineDriveLastSyncAt
+            ? `${new Date(offlineDriveLastSyncAt).toLocaleDateString()} ${new Date(offlineDriveLastSyncAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            : '';
+          drvSyncStatusEl.textContent = `✅ Έτοιμα Offline: ${playableMobileCount} MP3${lastSyncStr ? ` • Τελευταίο Sync: ${lastSyncStr}` : ''}`;
+          drvSyncStatusEl.style.color = playableMobileCount > 0 ? 'var(--accent-save)' : 'var(--text-muted)';
+        } else {
+          drvSyncStatusEl.textContent = 'Επίλεξε τον φάκελο MP3 του Google Drive μία φορά.';
+          drvSyncStatusEl.style.color = 'var(--text-muted)';
+        }
+      }
+
+      if (drvSyncBtn) {
+        if (offlineDriveSyncRunning) {
+          drvSyncBtn.textContent = `⏸️ Παύση (${offlineDriveSyncProgress.done}/${offlineDriveSyncProgress.total})`;
+        } else {
+          drvSyncBtn.textContent = '☁️ Sync MP3 Τώρα';
+        }
+      }
+
       if (statusEl) {
-        if (offlineIndexScanning) {
+        if (offlineDriveSyncRunning) {
+          statusEl.textContent = offlineDriveSyncProgress.phase === 'list'
+            ? '⏳ Έλεγχος Google Drive...'
+            : `☁️ Offline Sync (${offlineDriveSyncProgress.done}/${offlineDriveSyncProgress.total})...`;
+          statusEl.style.color = '#38bdf8';
+        } else if (offlineIndexScanning) {
           const pct = offlineScanProgress.total > 0
             ? ` (${offlineScanProgress.done}/${offlineScanProgress.total})`
             : ` (${offlineScanProgress.done})`;
@@ -8168,7 +8467,9 @@
 
       if (detailEl) {
         const parts = [];
-        if (offlineDirectoryHandle) {
+        if (offlineDriveFolderId) {
+          parts.push(`☁️ Drive Sync: ${offlineDriveAutoSyncEnabled ? 'Auto ON' : 'Χειροκίνητο'}`);
+        } else if (offlineDirectoryHandle) {
           parts.push(offlineDirectoryPermissionState === 'granted'
             ? '📂 Directory Handle: Συνδεδεμένο (1-κλικ)'
             : '📂 Directory Handle: Αποθηκευμένο (1-κλικ επανασύνδεση)');
@@ -8196,13 +8497,19 @@
 
       const hdrOfflineBtn = document.getElementById('btn-header-offline-reconnect');
       if (hdrOfflineBtn) {
-        if (offlineIndexScanning) {
+        if (offlineDriveSyncRunning) {
+          const pct = offlineDriveSyncProgress.total > 0
+            ? ` ${offlineDriveSyncProgress.done}/${offlineDriveSyncProgress.total}`
+            : ' ...';
+          hdrOfflineBtn.textContent = `⏳☁️ MP3${pct}`;
+          hdrOfflineBtn.style.display = 'inline-flex';
+        } else if (offlineIndexScanning) {
           const pct = offlineScanProgress.total > 0
             ? ` ${offlineScanProgress.done}/${offlineScanProgress.total}`
             : ` ${offlineScanProgress.done}`;
           hdrOfflineBtn.textContent = `⏳ MP3${pct}`;
           hdrOfflineBtn.style.display = 'inline-flex';
-        } else if (indexedCount > 0 && playableMobileCount === 0 && !offlineBridgeConnected) {
+        } else if (!offlineDriveFolderId && indexedCount > 0 && playableMobileCount === 0 && !offlineBridgeConnected) {
           hdrOfflineBtn.textContent = `📂 Σύνδεση MP3 (${indexedCount})`;
           hdrOfflineBtn.style.display = 'inline-flex';
         } else {
@@ -8244,6 +8551,7 @@
       const ffEl = document.getElementById('offline-ffmpeg-input');
       const ckEl = document.getElementById('offline-cookies-input');
       const idbChk = document.getElementById('offline-mobile-idb-chk');
+      const drvAutoChk = document.getElementById('offline-drive-autosync-chk');
 
       if (uEl) offlineBridgeUrl = (uEl.value || 'http://127.0.0.1:8765').trim().replace(/\/+$/, '');
       if (fEl) offlineFolderPath = fEl.value.trim();
@@ -8251,6 +8559,7 @@
       if (ffEl) offlineFfmpegPath = (ffEl.value || 'ffmpeg.exe').trim();
       if (ckEl) offlineCookiesSource = ckEl.value.trim();
       if (idbChk) offlineMobileIdbEnabled = Boolean(idbChk.checked);
+      if (drvAutoChk) offlineDriveAutoSyncEnabled = Boolean(drvAutoChk.checked);
 
       localStorage.setItem('dj_offline_bridge_url', offlineBridgeUrl);
       localStorage.setItem('dj_offline_folder_path', offlineFolderPath);
@@ -8258,6 +8567,7 @@
       localStorage.setItem('dj_offline_ffmpeg_path', offlineFfmpegPath);
       localStorage.setItem('dj_offline_cookies', offlineCookiesSource);
       localStorage.setItem('dj_offline_mobile_idb', offlineMobileIdbEnabled ? '1' : '0');
+      localStorage.setItem('dj_offline_drive_autosync', offlineDriveAutoSyncEnabled ? '1' : '0');
       refreshOfflineSettingsUI();
       if (notify) showToast('💾 Αποθηκεύτηκαν οι ρυθμίσεις Offline MP3');
     }
@@ -8270,9 +8580,17 @@
     }
 
     function getOfflineTrackEntry(track) {
-      if (!track || track.source !== 'youtube') return null;
-      const vid = track.uri || '';
-      const normTitle = normalizeOfflineTitleKey(track.originalTitle || track.title || '');
+      if (!track || track.source === 'radio') return null;
+      const src = track.source || 'youtube';
+      if (src === 'drive_mp3') {
+        const fid = track.uri || '';
+        if (fid && offlineMobileByDriveId.has(fid)) {
+          const e = offlineMobileByDriveId.get(fid);
+          if (isPlayableOfflineEntry(e)) return e;
+        }
+      }
+      const vid = src === 'youtube' ? (track.uri || '') : extractYtIdFromFilename(track.uri || track.title || '');
+      const normTitle = normalizeOfflineTitleKey(track.originalTitle || track.title || track.uri || '');
 
       if (vid && offlineMobileById.has(vid)) {
         const e = offlineMobileById.get(vid);
@@ -8324,11 +8642,36 @@
       }
     }
 
+    function rebuildOfflineMobileMaps(removedKeySet = null) {
+      const prevEntries = new Map();
+      const collect = (e) => {
+        if (!e || !isPlayableOfflineEntry(e)) return;
+        if (removedKeySet && removedKeySet.has(e.key)) return;
+        prevEntries.set(e.key, e);
+      };
+      offlineMobileByDriveId.forEach(collect);
+      offlineMobileById.forEach(collect);
+      offlineMobileByTitle.forEach(collect);
+      offlineMobileByDriveId.clear();
+      offlineMobileById.clear();
+      offlineMobileByTitle.clear();
+      prevEntries.forEach(e => {
+        if (e.driveFileId) offlineMobileByDriveId.set(e.driveFileId, e);
+        if (e.videoId) offlineMobileById.set(e.videoId, e);
+        const tk = normalizeOfflineTitleKey(e.name);
+        if (tk) offlineMobileByTitle.set(tk, e);
+      });
+    }
+
     function registerOfflineEntryInMemory(rec, extra = {}) {
       if (!rec) return;
       const entry = {
         kind: 'mobile',
         key: rec.key,
+        source: rec.source || 'local',
+        driveFileId: rec.driveFileId || '',
+        opfsName: rec.opfsName || '',
+        idbBlobKey: extra.idbBlobKey || rec.idbBlobKey || '',
         name: rec.name,
         relativePath: rec.relativePath || rec.name,
         size: rec.size || 0,
@@ -8337,9 +8680,11 @@
         hash: rec.hash || '',
         videoId: rec.videoId || '',
         blob: extra.blob || null,
-        fileHandle: extra.fileHandle || null
+        fileHandle: extra.fileHandle || null,
+        hasIdbBlob: Boolean(extra.hasIdbBlob)
       };
       if (isPlayableOfflineEntry(entry)) {
+        if (entry.driveFileId) offlineMobileByDriveId.set(entry.driveFileId, entry);
         if (entry.videoId) offlineMobileById.set(entry.videoId, entry);
         const tk = rec.titleKey || normalizeOfflineTitleKey(rec.name);
         if (tk) offlineMobileByTitle.set(tk, entry);
@@ -8361,10 +8706,11 @@
           }
         });
 
-        const [metaList, indexList, fileList] = await Promise.all([
+        const [metaList, indexList, idbBlobKeys, opfsMap] = await Promise.all([
           readStoreAll(OFFLINE_IDB_META_STORE),
           readStoreAll(OFFLINE_IDB_INDEX_STORE),
-          readStoreAll(OFFLINE_IDB_STORE)
+          idbGetAllKeys(db, OFFLINE_IDB_STORE),
+          listOfflineOpfsHandles()
         ]);
 
         const metaMap = new Map();
@@ -8386,39 +8732,58 @@
           if (rec && rec.key) offlineMobileIndexRecords.set(rec.key, rec);
         });
 
-        const blobByKey = new Map();
-        fileList.forEach(rec => {
-          if (!rec || !rec.blob) return;
-          const k = rec.key || rec.relativePath || rec.name;
-          blobByKey.set(k, rec.blob);
-          if (!offlineMobileIndexRecords.has(k)) {
-            offlineMobileIndexRecords.set(k, {
-              key: k,
-              name: rec.name,
-              relativePath: rec.relativePath || rec.name,
-              size: rec.size || rec.blob.size || 0,
-              lastModified: rec.lastModified || rec.blob.lastModified || 0,
-              duration: rec.duration || 0,
-              hash: rec.hash || `${rec.size || rec.blob.size || 0}_${rec.lastModified || rec.blob.lastModified || 0}`,
-              videoId: rec.videoId || '',
-              titleKey: normalizeOfflineTitleKey(rec.name),
-              playlistId: activePlaylistId || '',
-              indexedAt: Date.now()
-            });
-          }
-        });
+        const idbKeySet = new Set(idbBlobKeys.map(k => String(k)));
+        const missingMetaRecords = [];
+        for (const rawKey of idbBlobKeys) {
+          const k = String(rawKey);
+          if (offlineMobileIndexRecords.has(k)) continue;
+          const legacyRec = await idbGetOne(db, OFFLINE_IDB_STORE, rawKey);
+          if (!legacyRec || !legacyRec.name) continue;
+          const size = Number(legacyRec.size || legacyRec.blob?.size || 0);
+          const lastModified = Number(legacyRec.lastModified || legacyRec.blob?.lastModified || 0);
+          const metaRec = {
+            key: k,
+            source: legacyRec.source || (k.startsWith('drive:') ? 'drive' : 'local'),
+            driveFileId: legacyRec.driveFileId || '',
+            opfsName: '',
+            idbBlobKey: k,
+            name: legacyRec.name,
+            relativePath: legacyRec.relativePath || legacyRec.name,
+            size,
+            lastModified,
+            duration: Number(legacyRec.duration || 0),
+            hash: legacyRec.hash || `${size}_${lastModified}`,
+            videoId: legacyRec.videoId || extractYtIdFromFilename(legacyRec.name),
+            titleKey: normalizeOfflineTitleKey(legacyRec.name),
+            playlistId: activePlaylistId || '',
+            indexedAt: Date.now()
+          };
+          offlineMobileIndexRecords.set(k, metaRec);
+          missingMetaRecords.push(metaRec);
+        }
+        if (missingMetaRecords.length > 0) {
+          try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, missingMetaRecords); } catch (_) {}
+        }
 
+        offlineMobileByDriveId.clear();
         offlineMobileById.clear();
         offlineMobileByTitle.clear();
         offlineMobileIndexRecords.forEach((rec, key) => {
-          const blob = blobByKey.get(key) || blobByKey.get(rec.videoId) || blobByKey.get(rec.titleKey) || null;
-          if (blob) {
-            registerOfflineEntryInMemory(rec, { blob });
+          const opfsFh = rec.opfsName ? (opfsMap.get(rec.opfsName) || null) : null;
+          let matchedIdbKey = '';
+          if (rec.idbBlobKey && idbKeySet.has(rec.idbBlobKey)) matchedIdbKey = rec.idbBlobKey;
+          else if (idbKeySet.has(key)) matchedIdbKey = key;
+          else if (rec.videoId && idbKeySet.has(rec.videoId)) matchedIdbKey = rec.videoId;
+          else if (rec.titleKey && idbKeySet.has(rec.titleKey)) matchedIdbKey = rec.titleKey;
+          const hasIdb = Boolean(matchedIdbKey);
+          if (hasIdb) rec.idbBlobKey = matchedIdbKey;
+          if (opfsFh || hasIdb) {
+            registerOfflineEntryInMemory(rec, { fileHandle: opfsFh, hasIdbBlob: Boolean(!opfsFh && hasIdb), idbBlobKey: matchedIdbKey });
           }
         });
 
         const playableCount = getPlayableMobileCount();
-        if (offlineMobileIndexRecords.size > 0 && playableCount === 0) {
+        if (offlineMobileIndexRecords.size > 0 && playableCount === 0 && !offlineDriveFolderId) {
           if (offlineDirectoryHandle && offlineDirectoryPermissionState === 'granted') {
             refreshOfflineSettingsUI();
             scanOfflineDirectoryHandle(offlineDirectoryHandle, { silent: true, resetMissing: true });
@@ -8482,6 +8847,7 @@
 
             const rec = {
               key,
+              source: 'local',
               name,
               relativePath,
               size,
@@ -8496,7 +8862,9 @@
 
             offlineMobileIndexRecords.set(key, rec);
             registerOfflineEntryInMemory(rec, { blob: file, fileHandle });
-            indexBatch.push(rec);
+            if (!isUnchanged) {
+              indexBatch.push(rec);
+            }
 
             if (db && offlineMobileIdbEnabled && file && !isUnchanged) {
               blobBatch.push({
@@ -8513,7 +8881,9 @@
           }
 
           if (db) {
-            try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, indexBatch); } catch (_) {}
+            if (indexBatch.length > 0) {
+              try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, indexBatch); } catch (_) {}
+            }
             if (blobBatch.length > 0) {
               try { await idbPutBatch(db, OFFLINE_IDB_STORE, blobBatch); } catch (_) {}
             }
@@ -8526,7 +8896,8 @@
 
         if (resetMissing && seenKeys.size > 0) {
           const removedKeys = [];
-          offlineMobileIndexRecords.forEach((_, k) => {
+          offlineMobileIndexRecords.forEach((rec, k) => {
+            if (rec && rec.source === 'drive') return;
             if (!seenKeys.has(k)) removedKeys.push(k);
           });
           if (removedKeys.length > 0) {
@@ -8537,17 +8908,7 @@
                 try { await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedKeys); } catch (_) {}
               }
             }
-            // Rebuild playable maps cleanly without deleted keys
-            const prevEntries = new Map();
-            offlineMobileById.forEach(e => { if (e && !removedKeys.includes(e.key)) prevEntries.set(e.key, e); });
-            offlineMobileByTitle.forEach(e => { if (e && !removedKeys.includes(e.key)) prevEntries.set(e.key, e); });
-            offlineMobileById.clear();
-            offlineMobileByTitle.clear();
-            prevEntries.forEach(e => {
-              if (e.videoId) offlineMobileById.set(e.videoId, e);
-              const tk = normalizeOfflineTitleKey(e.name);
-              if (tk) offlineMobileByTitle.set(tk, e);
-            });
+            rebuildOfflineMobileMaps(new Set(removedKeys));
           }
         }
 
@@ -8642,7 +9003,7 @@
                 size: file.size,
                 lastModified: file.lastModified,
                 fileHandle: item.fileHandle,
-                file: offlineMobileIdbEnabled ? file : file
+                file: offlineMobileIdbEnabled ? file : null
               };
             } catch (_) {
               return null;
@@ -8746,12 +9107,339 @@
       });
     }
 
+    function extractDriveFolderIdFromInput(raw) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) return '';
+      const folderMatch = trimmed.match(/\/folders\/([A-Za-z0-9_-]{15,})/);
+      if (folderMatch) return folderMatch[1];
+      const idMatch = trimmed.match(/[?&]id=([A-Za-z0-9_-]{15,})/);
+      if (idMatch) return idMatch[1];
+      if (/^[A-Za-z0-9_-]{15,}$/.test(trimmed)) return trimmed;
+      return '';
+    }
+
+    async function setOfflineDriveFolder(folderId, folderName = '') {
+      if (!folderId) return;
+      offlineDriveFolderId = String(folderId).trim();
+      offlineDriveFolderName = String(folderName || 'Drive MP3').trim();
+      offlineDriveFolderUpdatedAt = Date.now();
+      localStorage.setItem('dj_offline_drive_folder_id', offlineDriveFolderId);
+      localStorage.setItem('dj_offline_drive_folder_name', offlineDriveFolderName);
+      localStorage.setItem('dj_offline_drive_folder_ts', String(offlineDriveFolderUpdatedAt));
+      offlinePreferLocal = true;
+      localStorage.setItem('dj_offline_prefer_local', '1');
+      const urlInp = document.getElementById('offline-drive-folder-url-input');
+      if (urlInp) urlInp.value = '';
+      refreshOfflineSettingsUI();
+      scheduleDrivePush();
+      showToast(`☁️ Ορίστηκε ο φάκελος Offline Sync: ${offlineDriveFolderName}`);
+    }
+
+    async function applyOfflineDriveFolderInput(rawValue) {
+      const raw = String(rawValue || '').trim();
+      if (!raw) return;
+      const folderId = extractDriveFolderIdFromInput(raw);
+      if (!folderId) {
+        showToast('⚠️ Μη έγκυρο Link / ID φακέλου Google Drive');
+        return;
+      }
+      let resolvedName = '';
+      if (driveAccessToken) {
+        try {
+          const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(folderId)}?fields=id,name,mimeType,trashed`);
+          if (res.ok) {
+            const meta = await res.json();
+            if (meta.trashed) {
+              showToast('⚠️ Ο φάκελος βρίσκεται στον Κάδο του Drive');
+              return;
+            }
+            if (meta.mimeType && meta.mimeType !== 'application/vnd.google-apps.folder') {
+              showToast('⚠️ Το link δεν είναι φάκελος Google Drive');
+              return;
+            }
+            resolvedName = meta.name || '';
+          }
+        } catch (err) {
+          if (err.message === 'TOKEN_EXPIRED') return;
+        }
+      }
+      await setOfflineDriveFolder(folderId, resolvedName || `Drive (${folderId.slice(0, 6)}...)`);
+      syncOfflineMp3FromDrive({ silent: false, force: true });
+    }
+
+    async function listAllAudioFilesInDriveFolder(folderId, signal) {
+      const results = [];
+      let pageToken = '';
+      const q = encodeURIComponent(`'${folderId}' in parents and trashed=false`);
+      for (let page = 0; page < 20; page++) {
+        if (signal && signal.aborted) break;
+        const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,md5Checksum)&pageSize=1000${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+        const res = await driveFetch(url, { signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const files = Array.isArray(data.files) ? data.files : [];
+        for (const f of files) {
+          if (!f || !f.id || !f.name) continue;
+          if (f.mimeType === 'application/vnd.google-apps.folder') continue;
+          if (OFFLINE_AUDIO_EXT_RE.test(f.name) || String(f.mimeType || '').startsWith('audio/')) {
+            results.push(f);
+          }
+        }
+        pageToken = data.nextPageToken || '';
+        if (!pageToken) break;
+      }
+      return results;
+    }
+
+    function handleOfflineDriveSyncBtn() {
+      if (offlineDriveSyncRunning) {
+        if (offlineDriveSyncAbortController) offlineDriveSyncAbortController.abort();
+        return;
+      }
+      syncOfflineMp3FromDrive({ silent: false, force: true });
+    }
+
+    async function syncOfflineMp3FromDrive({ silent = false, force = false } = {}) {
+      if (offlineIdbReadyPromise) {
+        try { await offlineIdbReadyPromise; } catch (_) {}
+      }
+      if (!offlineDriveFolderId) {
+        if (!silent) showToast('⚠️ Επίλεξε πρώτα τον φάκελο MP3 στο Google Drive');
+        return;
+      }
+      if (!navigator.onLine) {
+        if (!silent) showToast('📴 Εκτός σύνδεσης — παίζουν τα ήδη αποθηκευμένα Offline MP3');
+        return;
+      }
+      if (!driveAccessToken) {
+        if (force) connectGoogleDrive(false);
+        return;
+      }
+      if (!force) {
+        if (!offlineDriveAutoSyncEnabled) return;
+        if (offlineFolderPath && !offlineBridgeConnected) {
+          try { await scanOfflineBridgeFolder(false); } catch (_) {}
+        }
+        if (offlineBridgeConnected) {
+          refreshOfflineSettingsUI();
+          return;
+        }
+      }
+      if (offlineDriveSyncRunning) return;
+
+      offlineDriveSyncRunning = true;
+      offlineDriveSyncAbortController = new AbortController();
+      const signal = offlineDriveSyncAbortController.signal;
+      offlineDriveSyncProgress = { phase: 'list', done: 0, total: 0, added: 0, removed: 0, errors: 0 };
+      refreshOfflineSettingsUI();
+
+      let db = null;
+      try { db = await openOfflineIdb(); } catch (_) {}
+
+      let added = 0;
+      let removed = 0;
+      let errors = 0;
+
+      try {
+        const driveFiles = await listAllAudioFilesInDriveFolder(offlineDriveFolderId, signal);
+        if (signal.aborted) return;
+
+        const remoteIds = new Set(driveFiles.map(f => f.id));
+
+        // Auto-delete cached MP3s removed from the Drive folder
+        const removedKeys = [];
+        const removedOpfs = [];
+        const removedIdbBlobKeys = [];
+        offlineMobileIndexRecords.forEach((rec, k) => {
+          const isDriveRec = rec && (rec.source === 'drive' || String(k).startsWith('drive:') || rec.driveFileId);
+          if (isDriveRec && rec.driveFileId && !remoteIds.has(rec.driveFileId)) {
+            removedKeys.push(k);
+            if (rec.opfsName) removedOpfs.push(rec.opfsName);
+            if (rec.idbBlobKey) removedIdbBlobKeys.push(rec.idbBlobKey);
+            else removedIdbBlobKeys.push(k);
+          }
+        });
+
+        if (removedKeys.length > 0) {
+          for (const opfsName of removedOpfs) {
+            await deleteFileFromOpfs(opfsName);
+          }
+          removedKeys.forEach(k => offlineMobileIndexRecords.delete(k));
+          if (db) {
+            try { await idbDeleteKeys(db, OFFLINE_IDB_INDEX_STORE, removedKeys); } catch (_) {}
+            try { await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedIdbBlobKeys); } catch (_) {}
+          }
+          rebuildOfflineMobileMaps(new Set(removedKeys));
+          removed = removedKeys.length;
+          offlineDriveSyncProgress.removed = removed;
+        }
+
+        // Determine newly added or modified MP3s
+        const toDownload = [];
+        for (const df of driveFiles) {
+          const key = `drive:${df.id}`;
+          const driveHash = df.md5Checksum || `${df.size || 0}_${df.modifiedTime || ''}`;
+          const prev = offlineMobileIndexRecords.get(key);
+          const cachedEntry = offlineMobileByDriveId.get(df.id);
+          const hasPlayable = Boolean(cachedEntry && isPlayableOfflineEntry(cachedEntry));
+          if (prev && prev.driveHash === driveHash && hasPlayable) {
+            continue;
+          }
+          toDownload.push({
+            df,
+            key,
+            driveHash,
+            opfsName: `drv_${df.id}.bin`
+          });
+        }
+
+        if (toDownload.length > 0) {
+          await requestPersistentBrowserStorage();
+          offlineDriveSyncProgress.phase = 'download';
+          offlineDriveSyncProgress.total = toDownload.length;
+          offlineDriveSyncProgress.done = 0;
+          refreshOfflineSettingsUI();
+
+          let cursor = 0;
+          let completedSinceRender = 0;
+          const worker = async () => {
+            while (!signal.aborted && cursor < toDownload.length) {
+              const job = toDownload[cursor++];
+              try {
+                const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(job.df.id)}?alt=media`, { signal });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const blob = await res.blob();
+                if (signal.aborted) break;
+
+                let opfsFh = await saveBlobToOpfs(job.opfsName, blob);
+                if (!opfsFh && db) {
+                  await idbPutBatch(db, OFFLINE_IDB_STORE, [{
+                    key: job.key,
+                    source: 'drive',
+                    driveFileId: job.df.id,
+                    name: job.df.name,
+                    size: blob.size,
+                    hash: job.driveHash,
+                    videoId: extractYtIdFromFilename(job.df.name),
+                    blob
+                  }]);
+                } else if (!opfsFh && !db) {
+                  throw new Error('No persistent browser storage available');
+                }
+
+                const rec = {
+                  key: job.key,
+                  source: 'drive',
+                  driveFileId: job.df.id,
+                  driveHash: job.driveHash,
+                  opfsName: opfsFh ? job.opfsName : '',
+                  idbBlobKey: opfsFh ? '' : job.key,
+                  name: job.df.name,
+                  relativePath: job.df.name,
+                  size: Number(job.df.size || blob.size || 0),
+                  lastModified: job.df.modifiedTime ? (Date.parse(job.df.modifiedTime) || 0) : Date.now(),
+                  duration: 0,
+                  hash: job.driveHash,
+                  videoId: extractYtIdFromFilename(job.df.name),
+                  titleKey: normalizeOfflineTitleKey(job.df.name),
+                  playlistId: activePlaylistId || '',
+                  indexedAt: Date.now()
+                };
+
+                if (db) {
+                  try { await idbPutBatch(db, OFFLINE_IDB_INDEX_STORE, [rec]); } catch (_) {}
+                }
+                offlineMobileIndexRecords.set(job.key, rec);
+                registerOfflineEntryInMemory(rec, { fileHandle: opfsFh, hasIdbBlob: !opfsFh, idbBlobKey: opfsFh ? '' : job.key });
+                added++;
+                offlineDriveSyncProgress.added = added;
+              } catch (err) {
+                if (err?.name === 'AbortError' || signal.aborted) break;
+                if (err?.message === 'TOKEN_EXPIRED') {
+                  if (offlineDriveSyncAbortController) offlineDriveSyncAbortController.abort();
+                  break;
+                }
+                errors++;
+                offlineDriveSyncProgress.errors = errors;
+                logAppError('OfflineDriveSync', `${job.df.name}: ${err?.message || err}`);
+              } finally {
+                if (!signal.aborted) {
+                  offlineDriveSyncProgress.done++;
+                  completedSinceRender++;
+                  refreshOfflineSettingsUI();
+                  if (completedSinceRender >= 4) {
+                    completedSinceRender = 0;
+                    if (!viewingHistory) renderQueue();
+                  }
+                  await yieldOfflineUi();
+                }
+              }
+            }
+          };
+
+          await Promise.all([worker(), worker()]);
+        }
+
+        if (!signal.aborted) {
+          offlineDriveLastSyncAt = Date.now();
+          localStorage.setItem('dj_offline_drive_last_sync', String(offlineDriveLastSyncAt));
+          const linked = new Set(Array.isArray(offlineIndexState.linkedPlaylists) ? offlineIndexState.linkedPlaylists : []);
+          if (activePlaylistId) linked.add(activePlaylistId);
+          offlineIndexState = {
+            id: 'indexState',
+            totalCount: offlineMobileIndexRecords.size,
+            folderName: offlineDriveFolderName || offlineIndexState.folderName || '',
+            lastIndexedAt: offlineDriveLastSyncAt,
+            activePlaylistId: activePlaylistId || '',
+            linkedPlaylists: Array.from(linked),
+            sourceMode: 'drive',
+            needsRefresh: false,
+            needsRefreshReason: ''
+          };
+          if (db) {
+            try { await idbPutMeta(db, offlineIndexState); } catch (_) {}
+          }
+        }
+      } catch (err) {
+        if (err?.name !== 'AbortError' && err?.message !== 'TOKEN_EXPIRED') {
+          logAppError('OfflineDriveSync', err?.message || String(err));
+          if (!silent) showToast(`❌ Σφάλμα Drive Offline Sync: ${(err?.message || 'Error').slice(0, 80)}`);
+        }
+      } finally {
+        const wasAborted = signal.aborted;
+        const doneSnapshot = offlineDriveSyncProgress.done;
+        const totalSnapshot = offlineDriveSyncProgress.total;
+        offlineDriveSyncRunning = false;
+        offlineDriveSyncAbortController = null;
+        refreshOfflineSettingsUI();
+        if (!viewingHistory) renderQueue();
+
+        if (wasAborted) {
+          showToast(`⏸️ Παύση Offline Sync (${doneSnapshot}/${totalSnapshot} αποθηκεύτηκαν)`);
+        } else if (added > 0 || removed > 0) {
+          const errNote = errors > 0 ? ` (${errors} σφάλματα)` : '';
+          showToast(`☁️ Offline Sync OK: +${added} νέα${removed > 0 ? `, -${removed} διαγράφηκαν` : ''}${errNote} (${getPlayableMobileCount()} MP3 έτοιμα)`);
+        } else if (!silent && errors === 0) {
+          showToast(`✅ Όλα τα ${getPlayableMobileCount()} Offline MP3 είναι ήδη ενημερωμένα!`);
+        } else if (!silent && errors > 0) {
+          showToast(`⚠️ Offline Sync ολοκληρώθηκε με ${errors} σφάλματα`);
+        }
+      }
+    }
+
     async function clearOfflineMobileCache() {
+      if (!confirm('Να διαγραφούν τα αποθηκευμένα Offline MP3 από τη μνήμη αυτής της συσκευής;')) return;
+      if (offlineDriveSyncRunning && offlineDriveSyncAbortController) {
+        offlineDriveSyncAbortController.abort();
+      }
+      offlineMobileByDriveId.clear();
       offlineMobileById.clear();
       offlineMobileByTitle.clear();
       offlineMobileIndexRecords.clear();
       offlineDirectoryHandle = null;
       offlineDirectoryPermissionState = 'none';
+      offlineDriveLastSyncAt = 0;
+      localStorage.removeItem('dj_offline_drive_last_sync');
       offlineIndexState = {
         id: 'indexState',
         totalCount: 0,
@@ -8763,6 +9451,14 @@
         needsRefresh: false,
         needsRefreshReason: ''
       };
+      try {
+        const dir = await getOfflineOpfsDir();
+        if (dir) {
+          for await (const name of dir.keys()) {
+            try { await dir.removeEntry(name); } catch (_) {}
+          }
+        }
+      } catch (_) {}
       try {
         const db = await openOfflineIdb();
         const stores = [OFFLINE_IDB_STORE, OFFLINE_IDB_INDEX_STORE, OFFLINE_IDB_META_STORE]
@@ -8876,8 +9572,8 @@
       }
     }
 
-    // Load mobile IndexedDB offline files & silently scan PC bridge on startup
-    loadOfflineMobileFilesFromIdb();
+    // Load mobile IndexedDB / OPFS offline files & silently scan PC bridge on startup
+    offlineIdbReadyPromise = loadOfflineMobileFilesFromIdb();
     if (offlineFolderPath) {
       setTimeout(() => { scanOfflineBridgeFolder(false); }, 1200);
     }
@@ -10861,6 +11557,36 @@
     });
 
     // --- DECK LOADING & TRANSPORT ---
+    async function resolveOfflineEntryPlayUrl(offlineEntry) {
+      if (!offlineEntry) return { url: '', owned: false };
+      if (offlineEntry.blob) {
+        return { url: URL.createObjectURL(offlineEntry.blob), owned: true };
+      }
+      if (offlineEntry.fileHandle) {
+        const file = await offlineEntry.fileHandle.getFile();
+        return { url: URL.createObjectURL(file), owned: true };
+      }
+      if (offlineEntry.hasIdbBlob) {
+        const db = await openOfflineIdb();
+        const rec = await idbGetOne(db, OFFLINE_IDB_STORE, offlineEntry.idbBlobKey || offlineEntry.key);
+        if (rec && rec.blob) {
+          return { url: URL.createObjectURL(rec.blob), owned: true };
+        }
+      }
+      if (offlineEntry.url) {
+        return { url: offlineEntry.url, owned: false };
+      }
+      return { url: '', owned: false };
+    }
+
+    function revokeDeckOwnedOfflineUrl(d) {
+      if (d && d._ownedOfflineObjUrl) {
+        offlineTrackLoudnessCache.delete(d._ownedOfflineObjUrl);
+        try { URL.revokeObjectURL(d._ownedOfflineObjUrl); } catch (_) {}
+        d._ownedOfflineObjUrl = '';
+      }
+    }
+
     async function loadTrackToDeck(id, track, autoPlay = false) {
       if (track && track.source === 'dryrun') {
         const cleanTitle = (track.title || '').replace(/^🧪\s*/, '').trim();
@@ -10883,6 +11609,7 @@
       }
       const d = decks[id];
       stopDeck(id);
+      revokeDeckOwnedOfflineUrl(d);
       d.track = track;
       d.source = track.source;
       d.duration = 0;
@@ -10909,31 +11636,48 @@
 
       const overlay = document.getElementById(`overlay-${id.toLowerCase()}`);
 
-      const offlineEntry = track.source === 'youtube' ? getOfflineTrackEntry(track) : null;
-      const useOfflineAudio = Boolean(offlineEntry && (offlinePreferLocal || !navigator.onLine));
+      let offlineEntry = null;
+      let useOfflineAudio = false;
+      if (track.source === 'youtube') {
+        offlineEntry = getOfflineTrackEntry(track);
+        useOfflineAudio = Boolean(offlineEntry && (offlinePreferLocal || !navigator.onLine));
+      } else if (track.source === 'drive_mp3') {
+        offlineEntry = getOfflineTrackEntry(track);
+        useOfflineAudio = Boolean(offlineEntry);
+      } else if (track.source === 'mp3' && !(track.objectUrl || localMp3Registry[track.uri])) {
+        offlineEntry = getOfflineTrackEntry(track);
+        useOfflineAudio = Boolean(offlineEntry);
+      }
 
-      if (useOfflineAudio) {
-        d.source = 'mp3';
-        overlay.style.display = 'flex';
-        overlay.textContent = `💾 Offline MP3: ${track.title}`;
-        let playUrl = '';
-        if (offlineEntry.blob) {
-          playUrl = URL.createObjectURL(offlineEntry.blob);
-        } else if (offlineEntry.fileHandle) {
-          try {
-            const file = await offlineEntry.fileHandle.getFile();
-            if (d.track !== track) return;
-            offlineEntry.blob = file;
-            playUrl = URL.createObjectURL(file);
-          } catch (_) {
+      let resolvedOfflineUrl = '';
+      if (useOfflineAudio && offlineEntry) {
+        try {
+          const resolved = await resolveOfflineEntryPlayUrl(offlineEntry);
+          if (d.track !== track) {
+            if (resolved.owned && resolved.url) {
+              try { URL.revokeObjectURL(resolved.url); } catch (_) {}
+            }
+            return;
+          }
+          if (resolved.url) {
+            resolvedOfflineUrl = resolved.url;
+            if (resolved.owned) d._ownedOfflineObjUrl = resolved.url;
+          }
+        } catch (_) {
+          if (d.track !== track) return;
+          if (!offlineDriveFolderId && !navigator.onLine) {
             showToast('⚠️ Πάτα «Ανανέωση Index» στα Settings για επανασύνδεση φακέλου');
             return;
           }
-        } else {
-          playUrl = offlineEntry.url || '';
         }
+      }
+
+      if (resolvedOfflineUrl) {
+        d.source = 'mp3';
+        overlay.style.display = 'flex';
+        overlay.textContent = `💾 Offline MP3: ${track.title}`;
         ensureMp3AudioLevelerForDeck(id);
-        d.audioEl.src = playUrl;
+        d.audioEl.src = resolvedOfflineUrl;
         if (track.cueIn > 0) {
           d.audioEl.currentTime = track.cueIn;
           d.appliedCueIn = true;
@@ -15692,7 +16436,11 @@
         lastFmApiKey: customLastFmApiKey,
         defaultSimilarSource,
         noRepeatHours,
-        tabletDecksSide
+        tabletDecksSide,
+        offlineDriveFolderId,
+        offlineDriveFolderName,
+        offlineDriveAutoSyncEnabled,
+        offlinePreferLocal
       };
     }
 
@@ -15775,12 +16523,29 @@
         localStorage.setItem('dj_tablet_decks_side', tabletDecksSide);
         applyTabletDecksSideUI();
       }
+      if (typeof s.offlineDriveFolderId === 'string') {
+        offlineDriveFolderId = s.offlineDriveFolderId.trim();
+        localStorage.setItem('dj_offline_drive_folder_id', offlineDriveFolderId);
+      }
+      if (typeof s.offlineDriveFolderName === 'string') {
+        offlineDriveFolderName = s.offlineDriveFolderName.trim();
+        localStorage.setItem('dj_offline_drive_folder_name', offlineDriveFolderName);
+      }
+      if (typeof s.offlineDriveAutoSyncEnabled === 'boolean') {
+        offlineDriveAutoSyncEnabled = s.offlineDriveAutoSyncEnabled;
+        localStorage.setItem('dj_offline_drive_autosync', offlineDriveAutoSyncEnabled ? '1' : '0');
+      }
+      if (typeof s.offlinePreferLocal === 'boolean') {
+        offlinePreferLocal = s.offlinePreferLocal;
+        localStorage.setItem('dj_offline_prefer_local', offlinePreferLocal ? '1' : '0');
+      }
       refreshDeckAutoStartUI();
       applyDeckVolumeSlidersVisibility();
       applySliderHoldProtectionUI();
       refreshAiSettingsUI();
       refreshPinUI();
       refreshYouTubeApiKeyUI();
+      if (typeof refreshOfflineSettingsUI === 'function') refreshOfflineSettingsUI();
       return true;
     }
 
@@ -15951,12 +16716,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.53';
+    const CURRENT_RELEASE_TAG = 'v3.01.54';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.53',
+        version: 'v3.01.54',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '☁️ Αυτόματο Google Drive Offline MP3 Sync (OPFS + lazy IndexedDB fallback): επίλεξε τον φάκελο MP3 του Drive μία φορά και το tablet/κινητό/PC κατεβάζει αυτόματα μόνο τα νέα τραγούδια και διαγράφει όσα έσβησες — 100% offline με 0 κλικ στο άνοιγμα.',
+          '💻 Προστέθηκε επιλογή «Όλοι οι Φάκελοι» και επικόλληση Link/ID φακέλου Google Drive (υποστηρίζει και φακέλους από Google Drive for Desktop / Υπολογιστές), με διόρθωση του Drive v3 query.'
+        ]
+      },
+      {
+        version: 'v3.01.53',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📂 Μόνιμο ελαφρύ Offline MP3 Index (IndexedDB v2) χωρίς επαναφόρτωση σε αλλαγή λίστας & χωρίς αποθήκευση αντιγράφων MP3 στον browser από προεπιλογή (OFF).',
           '⚡ Υποστήριξη `showDirectoryPicker` (1-κλικ επανασύνδεση) + ασφαλές batched fallback (35 αρχεία/batch) για Android.',
