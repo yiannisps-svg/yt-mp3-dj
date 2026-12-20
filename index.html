@@ -323,13 +323,298 @@
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      background: #1e1e24;
+      overflow: hidden;
+      background: #090910;
       font-weight: 800;
       font-size: 0.85em;
       color: var(--text-muted);
       text-align: center;
       padding: 8px;
       z-index: 5;
+      cursor: pointer;
+    }
+
+    .deck-viz-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .deck-viz-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      max-width: 92%;
+      pointer-events: none;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92), 0 0 18px rgba(0, 0, 0, 0.8);
+    }
+
+    .deck-viz-pill {
+      font-size: 0.7em;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(9, 9, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e4e4e7;
+    }
+
+    .deck-viz-title {
+      font-size: 0.86em;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .deck-viz-toolbar {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 3;
+      display: flex;
+      gap: 4px;
+    }
+
+    .deck-viz-btn {
+      min-height: 26px;
+      min-width: 28px;
+      padding: 2px 6px;
+      font-size: 0.74em;
+      border-radius: 6px;
+      background: rgba(9, 9, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f4f4f5;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+    .deck-viz-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.7);
+    }
+
+    #mp3-viz-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: #05050a;
+      display: none;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #mp3-viz-fullscreen.open {
+      display: block;
+    }
+
+    #mp3-viz-fs-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #mp3-viz-fs-topbar {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: opacity 0.35s ease;
+    }
+
+    #mp3-viz-fullscreen.ui-idle #mp3-viz-fs-topbar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .viz-fs-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(9, 9, 16, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e4e4e7;
+      font-size: 0.85em;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+    }
+
+    .viz-fs-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .viz-fs-controls button {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 0.85em;
+      font-weight: 700;
+      border-radius: 9px;
+      background: rgba(9, 9, 16, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f4f4f5;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+    }
+
+    #mp3-viz-fs-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      padding: 28px 28px 24px 28px;
+      background: linear-gradient(to top, rgba(5, 5, 10, 0.92) 0%, rgba(5, 5, 10, 0.58) 65%, transparent 100%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      pointer-events: none;
+    }
+
+    .viz-fs-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .viz-fs-deck-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82em;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #bae6fd;
+      margin-bottom: 8px;
+    }
+
+    .viz-fs-title {
+      font-size: clamp(1.35rem, 3.6vw, 3.1rem);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.15;
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.9);
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .viz-fs-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      max-width: 680px;
+    }
+
+    .viz-fs-progress-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .viz-fs-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899);
+      transition: width 0.25s linear;
+    }
+
+    .viz-fs-time {
+      font-size: 0.85em;
+      font-weight: 700;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .viz-fs-next {
+      margin-top: 8px;
+      font-size: clamp(0.82rem, 1.3vw, 1.05rem);
+      font-weight: 600;
+      color: #a1a1aa;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .viz-fs-qr-card {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #09090b;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+      flex-shrink: 0;
+      width: clamp(118px, 14vw, 168px);
+    }
+
+    .viz-fs-qr-card.visible {
+      display: flex;
+    }
+
+    .viz-fs-qr-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 8px;
+    }
+
+    .viz-fs-qr-label {
+      font-size: 0.72em;
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.2;
+      color: #09090b;
+    }
+
+    .viz-fs-qr-code {
+      font-size: 0.68em;
+      font-weight: 800;
+      color: #4f46e5;
+      letter-spacing: 0.06em;
+    }
+
+    @media (max-width: 640px) {
+      #mp3-viz-fs-bottom {
+        padding: 16px;
+        gap: 12px;
+      }
     }
 
     /* Deck Cards */
@@ -3343,7 +3628,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.61)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.62)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3812,6 +4097,36 @@
     </div>
   </div>
 
+  <!-- FULLSCREEN MP3 AUDIO VISUALIZER -->
+  <div id="mp3-viz-fullscreen" onmousemove="bumpVizFullscreenUi()" ontouchstart="bumpVizFullscreenUi()">
+    <canvas id="mp3-viz-fs-canvas"></canvas>
+    <div id="mp3-viz-fs-topbar">
+      <div class="viz-fs-brand">🎧 Single Hand DJ</div>
+      <div class="viz-fs-controls">
+        <button type="button" id="btn-viz-fs-style" onclick="cycleMp3VizStyle()">🎨 Neon Spectrum</button>
+        <button type="button" id="btn-viz-fs-play" onclick="togglePlay(getVizPrimaryDeckId())">⏯ Play/Pause</button>
+        <button type="button" onclick="triggerAutoTransition()">⏭️ Mix</button>
+        <button type="button" onclick="closeMp3VizFullscreen()">✕ Έξοδος</button>
+      </div>
+    </div>
+    <div id="mp3-viz-fs-bottom">
+      <div class="viz-fs-info">
+        <div class="viz-fs-deck-pill" id="viz-fs-deck-pill">DECK A • 💾 OFFLINE MP3</div>
+        <div class="viz-fs-title" id="viz-fs-title">Empty Deck</div>
+        <div class="viz-fs-progress-wrap">
+          <div class="viz-fs-progress-track"><div class="viz-fs-progress-fill" id="viz-fs-progress-fill"></div></div>
+          <div class="viz-fs-time" id="viz-fs-time">00:00 / 00:00</div>
+        </div>
+        <div class="viz-fs-next" id="viz-fs-next"></div>
+      </div>
+      <div class="viz-fs-qr-card" id="viz-fs-qr-card">
+        <img id="viz-fs-qr-img" src="" alt="Party QR" />
+        <div class="viz-fs-qr-label">🎉 Παραγγελίες</div>
+        <div class="viz-fs-qr-code" id="viz-fs-qr-code"></div>
+      </div>
+    </div>
+  </div>
+
   <header>
     <div class="logo">
       <img src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><defs><linearGradient id='gSilver' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='%23f8fafc'/><stop offset='55%' stop-color='%23cbd5e1'/><stop offset='100%' stop-color='%2364748b'/></linearGradient><linearGradient id='gBlue' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%2338bdf8'/><stop offset='100%' stop-color='%230284c7'/></linearGradient></defs><rect width='120' height='120' rx='26' fill='%2309090b'/><!-- DJ Headband & Blue Inner Arc --><path d='M24 64 A36 36 0 0 1 96 64' fill='none' stroke='url(%23gSilver)' stroke-width='7' stroke-linecap='round'/><path d='M31 64 A29 29 0 0 1 89 64' fill='none' stroke='url(%23gBlue)' stroke-width='3.5' stroke-linecap='round'/><!-- Left & Right Earcups --><rect x='14' y='54' width='12' height='26' rx='6' fill='url(%23gSilver)'/><path d='M10 58 Q7 67 10 76' fill='none' stroke='url(%23gBlue)' stroke-width='3' stroke-linecap='round'/><rect x='94' y='54' width='12' height='26' rx='6' fill='url(%23gSilver)'/><path d='M110 58 Q113 67 110 76' fill='none' stroke='url(%23gBlue)' stroke-width='3' stroke-linecap='round'/><!-- Clean Geometric Rounded 'S' with Blue Accent --><path d='M74 44 C73 37, 67 34, 59 34 C50 34, 44 39, 44 46 C44 53, 50 56, 60 58 C71 60, 77 65, 77 73 C77 81, 70 86, 59 86 C49 86, 43 81, 42 74' fill='none' stroke='url(%23gBlue)' stroke-width='13.5' stroke-linecap='round' opacity='0.45'/><path d='M74 44 C73 37, 67 34, 59 34 C50 34, 44 39, 44 46 C44 53, 50 56, 60 58 C71 60, 77 65, 77 73 C77 81, 70 86, 59 86 C49 86, 43 81, 42 74' fill='none' stroke='url(%23gSilver)' stroke-width='9.5' stroke-linecap='round'/></svg>"" alt="S Hand DJ" style="width:30px; height:30px; border-radius:7px; flex-shrink:0;" />
@@ -3822,7 +4137,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.61</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.62</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -3876,11 +4191,31 @@
         <div class="video-dock">
           <div class="yt-wrapper">
             <div id="yt-player-a"></div>
-            <div id="overlay-a" class="overlay-badge"></div>
+            <div id="overlay-a" class="overlay-badge" ondblclick="openMp3VizFullscreen('A')">
+              <canvas class="deck-viz-canvas" id="viz-canvas-a"></canvas>
+              <div class="deck-viz-content">
+                <span class="deck-viz-pill" id="viz-pill-a">💾 Offline MP3</span>
+                <span class="deck-viz-title" id="viz-title-a"></span>
+              </div>
+              <div class="deck-viz-toolbar">
+                <button type="button" class="deck-viz-btn" onclick="event.stopPropagation(); cycleMp3VizStyle()" title="Αλλαγή εφέ Visualizer">🎨</button>
+                <button type="button" class="deck-viz-btn" onclick="event.stopPropagation(); openMp3VizFullscreen('A')" title="Πλήρης οθόνη Visualizer">⛶</button>
+              </div>
+            </div>
           </div>
           <div class="yt-wrapper">
             <div id="yt-player-b"></div>
-            <div id="overlay-b" class="overlay-badge"></div>
+            <div id="overlay-b" class="overlay-badge" ondblclick="openMp3VizFullscreen('B')">
+              <canvas class="deck-viz-canvas" id="viz-canvas-b"></canvas>
+              <div class="deck-viz-content">
+                <span class="deck-viz-pill" id="viz-pill-b">💾 Offline MP3</span>
+                <span class="deck-viz-title" id="viz-title-b"></span>
+              </div>
+              <div class="deck-viz-toolbar">
+                <button type="button" class="deck-viz-btn" onclick="event.stopPropagation(); cycleMp3VizStyle()" title="Αλλαγή εφέ Visualizer">🎨</button>
+                <button type="button" class="deck-viz-btn" onclick="event.stopPropagation(); openMp3VizFullscreen('B')" title="Πλήρης οθόνη Visualizer">⛶</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -4155,7 +4490,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.61';
+    const APP_VERSION = 'v3.01.62';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5003,6 +5338,7 @@
         headerBtn.style.background = '';
         headerBtn.style.borderColor = '';
       }
+      if (typeof refreshVizFullscreenQr === 'function') refreshVizFullscreenQr();
     }
 
     function openPartyQrModal() {
@@ -6606,6 +6942,88 @@
       return recent.some(rt => isSameArtist(rt.title, candidateTitle, candidateChannel));
     }
 
+    // --- MUSIC-ONLY & QUERY-RELEVANCE FILTERS FOR AUTO-DJ / SIMILAR / PARTY AI ---
+    const NON_MUSIC_TITLE_TERMS = [
+      'δελτιο ειδησεων', 'ειδησεισ', 'βουλη', 'βουλευτησ', 'κομμα', 'εκλογεσ',
+      'πολιτικη', 'πολιτικο', 'πασκε', 'δακε', 'πασοκ', 'συριζα', 'νεα δημοκρατια',
+      'κκε', 'λαμογια', 'συνεδριαση', 'ομιλια', 'συνεντευξη', 'ντοκιμαντερ',
+      'ρεπορταζ', 'επικαιροτητα', 'σχολιασμοσ', 'αθλητικα', 'στιγμιοτυπα',
+      'ποδοσφαιρο', 'κηρυγμα',
+      'podcast', 'interview', 'full episode', 'breaking news', 'news report',
+      'press conference', 'documentary', 'unboxing', 'gameplay', 'walkthrough',
+      'tutorial', 'reaction', 'book review', 'movie trailer', 'official trailer',
+      'highlights', 'speech', 'debate', 'politics', 'parliament', 'election'
+    ];
+    const NON_MUSIC_CHANNEL_TERMS = [
+      'news', 'ειδησεισ', 'βουλη', 'politics', 'πολιτικη', 'ρεπορταζ', 'επικαιροτητα'
+    ];
+    const QUERY_MATCH_STOPWORDS = new Set([
+      'official', 'video', 'audio', 'lyrics', 'lyric', 'music', 'mix', 'remix',
+      'live', 'clip', 'version', 'full', 'the', 'and', 'for', 'with', 'feat', 'ft',
+      'του', 'τησ', 'των', 'που', 'και', 'μου', 'σου', 'απο', 'για',
+      'στο', 'στη', 'στην', 'στον', 'ενα', 'μια', 'ολα', 'ολεσ'
+    ]);
+
+    function hasWholePhrase(normText, phrase) {
+      if (!normText || !phrase) return false;
+      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`).test(normText);
+    }
+
+    function isNonMusicTitleOrChannel(title, channel = '', query = '') {
+      const normTitle = normalizeComparisonStr(title || '');
+      const normChannel = normalizeComparisonStr(channel || '');
+      const normQuery = normalizeComparisonStr(query || '');
+      for (const term of NON_MUSIC_TITLE_TERMS) {
+        if (hasWholePhrase(normTitle, term) && !hasWholePhrase(normQuery, term)) return true;
+      }
+      for (const term of NON_MUSIC_CHANNEL_TERMS) {
+        if (hasWholePhrase(normChannel, term) && !hasWholePhrase(normQuery, term)) return true;
+      }
+      return false;
+    }
+
+    function isLikelyMusicYouTubeVideo(trackOrDet, { query = '', strictCategory = true, minViews = 0 } = {}) {
+      const categoryId = String(trackOrDet?.categoryId || trackOrDet?.snippet?.categoryId || '');
+      const title = trackOrDet?.title || trackOrDet?.snippet?.title || '';
+      const channel = trackOrDet?.channel || trackOrDet?.snippet?.channelTitle || '';
+      const viewCountNum = Number(trackOrDet?.viewCountNum ?? trackOrDet?.statistics?.viewCount ?? 0);
+      if (strictCategory && categoryId !== '10') return false;
+      if (minViews > 0 && viewCountNum < minViews) return false;
+      if (isNonMusicTitleOrChannel(title, channel, query)) return false;
+      return true;
+    }
+
+    function doesYouTubeResultMatchQuery(query, title, channel = '') {
+      const cleanedQuery = cleanTrackTitleForQuery(query || '');
+      const normQuery = normalizeComparisonStr(cleanedQuery);
+      const glQuery = normalizeComparisonStr(greekToGreeklish(cleanedQuery));
+      const qTokens = normQuery
+        .split(/\s+/)
+        .filter(tok => tok.length >= 3 && !QUERY_MATCH_STOPWORDS.has(tok));
+      const glTokens = glQuery
+        .split(/\s+/)
+        .filter(tok => tok.length >= 3 && !QUERY_MATCH_STOPWORDS.has(tok));
+      const allQueryTokens = Array.from(new Set([...qTokens, ...glTokens]));
+      if (allQueryTokens.length === 0) return true;
+
+      const haystackRaw = `${title || ''} ${channel || ''}`;
+      const hayWords = Array.from(new Set([
+        ...normalizeComparisonStr(haystackRaw).split(/\s+/).filter(Boolean),
+        ...normalizeComparisonStr(greekToGreeklish(haystackRaw)).split(/\s+/).filter(Boolean)
+      ]));
+
+      return allQueryTokens.some(tok =>
+        hayWords.some(word => {
+          if (word === tok) return true;
+          if (tok.length >= 4 && word.length >= 4) {
+            return word.slice(0, 4) === tok.slice(0, 4);
+          }
+          return false;
+        })
+      );
+    }
+
     async function searchAndEnrichYouTubePool(query, excludeUri = null, maxResults = 30) {
       const sData = await fetchYouTubeApiWithFailover(
         key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=${maxResults}&q=${encodeURIComponent(query)}&key=${encodeURIComponent(key)}`
@@ -6637,6 +7055,7 @@
           uri: vid,
           title: snip.title || 'YouTube Video',
           channel: snip.channelTitle || '',
+          categoryId: String(snip.categoryId || ''),
           thumb: (snip.thumbnails && (snip.thumbnails.medium || snip.thumbnails.default))?.url || '',
           viewCountNum,
           views: formatViews(viewCountNum),
@@ -6645,7 +7064,7 @@
           durationSec: durSec,
           embeddable: status.embeddable !== false
         };
-      }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)));
+      }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)) && isLikelyMusicYouTubeVideo(t, { query, strictCategory: true }));
     }
 
     let lastSimilarSourceBadge = '';
@@ -6871,16 +7290,21 @@
 
         const snip = det.snippet || m.snippet || {};
         const title = snip.title || m.lfmItem.query;
+        const channel = snip.channelTitle || '';
+        const categoryId = String(snip.categoryId || '');
+        const viewCountNum = Number(det.statistics?.viewCount || 0);
+        if (!isLikelyMusicYouTubeVideo({ categoryId, title, channel, viewCountNum }, { query: m.lfmItem.query, strictCategory: true })) continue;
+        if (!doesYouTubeResultMatchQuery(m.lfmItem.query, title, channel)) continue;
         if (isSameSongTitle(seedTitle, title)) continue;
         if (isTrackRecentlyPlayed(m.videoId, title)) continue;
 
         usedUris.add(m.videoId);
-        const viewCountNum = Number(det.statistics?.viewCount || 0);
         resolved.push({
           resultType: 'youtube',
           uri: m.videoId,
           title,
-          channel: snip.channelTitle || '',
+          channel,
+          categoryId,
           thumb: (snip.thumbnails && (snip.thumbnails.medium || snip.thumbnails.default))?.url || '',
           viewCountNum,
           views: formatViews(viewCountNum),
@@ -6907,7 +7331,10 @@
         const plSearch = await fetchYouTubeApiWithFailover(
           key => `https://www.googleapis.com/youtube/v3/search?part=snippet&type=playlist&maxResults=3&q=${encodeURIComponent(cleaned)}&key=${encodeURIComponent(key)}`
         );
-        const plIds = (plSearch.items || []).map(p => p.id?.playlistId).filter(Boolean).slice(0, 2);
+        const plIds = (plSearch.items || [])
+          .filter(p => p.id?.playlistId && !isNonMusicTitleOrChannel(p.snippet?.title || '', p.snippet?.channelTitle || '', cleaned))
+          .map(p => p.id.playlistId)
+          .slice(0, 2);
         const candVideoIds = [];
 
         for (const plId of plIds) {
@@ -6934,6 +7361,7 @@
               uri: det.id,
               title: snip.title || 'YouTube Video',
               channel: snip.channelTitle || '',
+              categoryId: String(snip.categoryId || ''),
               thumb: (snip.thumbnails && (snip.thumbnails.medium || snip.thumbnails.default))?.url || '',
               viewCountNum,
               views: formatViews(viewCountNum),
@@ -6942,7 +7370,10 @@
               durationSec: durSec,
               embeddable: det.status?.embeddable !== false
             };
-          }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)));
+          }).filter(t => t.embeddable && (t.durationSec === 0 || (t.durationSec >= 75 && t.durationSec <= 620)) && isLikelyMusicYouTubeVideo(t, { strictCategory: true }));
+          const popularPlaylistTracks = playlistTracks.filter(t => t.viewCountNum >= 3000);
+          const midPlaylistTracks = playlistTracks.filter(t => t.viewCountNum >= 500);
+          playlistTracks = popularPlaylistTracks.length >= 3 ? popularPlaylistTracks : (midPlaylistTracks.length > 0 ? midPlaylistTracks : playlistTracks);
         }
       } catch (e) {}
 
@@ -11282,7 +11713,6 @@
     }
 
     function ensureMp3AudioLevelerForDeck(id) {
-      if (!mp3AutoLevelerEnabled && !mp3AutoLoudnessEnabled && !mp3LevelerNodes[id]) return;
       try {
         if (!sharedAudioCtx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -11296,10 +11726,15 @@
           const source = sharedAudioCtx.createMediaElementSource(decks[id].audioEl);
           const compressor = sharedAudioCtx.createDynamicsCompressor();
           const makeupGain = sharedAudioCtx.createGain();
+          const analyser = sharedAudioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          analyser.smoothingTimeConstant = 0.82;
+          const freqData = new Uint8Array(analyser.frequencyBinCount);
           source.connect(compressor);
           compressor.connect(makeupGain);
-          makeupGain.connect(sharedAudioCtx.destination);
-          mp3LevelerNodes[id] = { source, compressor, makeupGain };
+          makeupGain.connect(analyser);
+          analyser.connect(sharedAudioCtx.destination);
+          mp3LevelerNodes[id] = { source, compressor, makeupGain, analyser, freqData };
         }
         applyMp3LevelerParamsForDeck(id);
         const activeSrc = decks[id]?.audioEl?.currentSrc || decks[id]?.audioEl?.src || '';
@@ -11611,8 +12046,7 @@
 
       if (resolvedOfflineUrl) {
         d.source = 'mp3';
-        overlay.style.display = 'flex';
-        overlay.textContent = `💾 Offline MP3: ${track.title}`;
+        setDeckOverlayState(id, 'mp3', '💾 Offline MP3', track.title);
         ensureMp3AudioLevelerForDeck(id);
         d.audioEl.src = resolvedOfflineUrl;
         if (track.cueIn > 0) {
@@ -11625,7 +12059,7 @@
           d.readyToPlay = true;
         }
       } else if (track.source === 'youtube') {
-        overlay.style.display = 'none';
+        setDeckOverlayState(id, 'youtube');
         if (d.ytReady) {
           const startSec = track.cueIn || 0;
           if (autoPlay) {
@@ -11638,8 +12072,7 @@
           d.pendingTrack = { track, autoPlay };
         }
       } else if (track.source === 'radio') {
-        overlay.style.display = 'flex';
-        overlay.innerHTML = `<span>📻 LIVE RADIO</span><span style="font-size:0.8em; font-weight:600; color:#fbcfe8; margin-top:4px;">${escHtml(track.title)}</span>`;
+        setDeckOverlayState(id, 'radio', '📻 LIVE RADIO', track.title);
         d.radioAudioEl.src = track.uri;
         if (autoPlay) {
           d.radioAudioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση ραδιοφώνου'));
@@ -11647,8 +12080,7 @@
           d.readyToPlay = true;
         }
       } else if (track.source === 'mp3') {
-        overlay.style.display = 'flex';
-        overlay.textContent = `🎵 MP3: ${track.title}`;
+        setDeckOverlayState(id, 'mp3', '🎵 MP3', track.title);
         const objUrl = track.objectUrl || localMp3Registry[track.uri];
         if (objUrl) {
           ensureMp3AudioLevelerForDeck(id);
@@ -11666,8 +12098,7 @@
           showToast('⚠️ Ξαναεπίλεξε το τοπικό MP3 από τη συσκευή');
         }
       } else if (track.source === 'drive_mp3') {
-        overlay.style.display = 'flex';
-        overlay.textContent = `☁️ Drive MP3: ${track.title}`;
+        setDeckOverlayState(id, 'mp3', '☁️ Drive MP3', track.title);
         try {
           const blobUrl = await fetchDriveAudioBlobUrl(track.uri, track.title);
           if (!blobUrl || d.track !== track) return;
@@ -11838,7 +12269,599 @@
       syncDeckSliderLockClasses(id);
       updateStickyPlayingBar();
       refreshQueuePlayingIndicators();
+      if (typeof onDeckStateChangedForViz === 'function') onDeckStateChangedForViz(id);
     }
+
+    // --- MP3 AUDIO-REACTIVE VISUALIZER & FULLSCREEN PARTY MODE ---
+    const MP3_VIZ_STYLES = [
+      { id: 'spectrum', label: '📊 Neon Spectrum' },
+      { id: 'ring', label: '💿 Bass Pulse Ring' },
+      { id: 'aurora', label: '🌊 Aurora Waves' },
+      { id: 'particles', label: '✨ Club Sparks' },
+      { id: 'auto', label: '🔀 Auto' }
+    ];
+    const MP3_VIZ_AUTO_CYCLE = ['spectrum', 'ring', 'aurora', 'particles'];
+
+    let mp3VizStyle = (() => {
+      try {
+        const s = localStorage.getItem('shdj_mp3_viz_style');
+        if (s && MP3_VIZ_STYLES.some(st => st.id === s)) return s;
+      } catch (_) {}
+      return 'spectrum';
+    })();
+
+    let vizFullscreenOpen = false;
+    let vizFullscreenPreferredDeck = 'A';
+    let _vizNativeFsActive = false;
+    let _vizRafId = null;
+    let _vizIdleTimer = null;
+    let _vizLastMetaUpdateMs = 0;
+    let _vizLastQrUrl = '';
+    let _vizLastFsTrackKey = '';
+    let _vizAutoIdx = 0;
+    let _vizAutoLastSwitchMs = Date.now();
+    const _vizPeakCaps = {
+      A: new Float32Array(32),
+      B: new Float32Array(32),
+      FS: new Float32Array(32)
+    };
+    const _vizParticles = Array.from({ length: 56 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100,
+      y: ((i * 41) % 100) / 100,
+      vx: (((i * 19) % 21) - 10) * 0.004,
+      vy: -0.02 - ((i * 13) % 17) * 0.003,
+      size: 1.5 + (i % 5) * 1.15,
+      hue: (190 + (i * 11) % 160)
+    }));
+
+    function getVizStyleMeta(styleId = mp3VizStyle) {
+      return MP3_VIZ_STYLES.find(s => s.id === styleId) || MP3_VIZ_STYLES[0];
+    }
+
+    function getEffectiveVizStyle(nowMs) {
+      if (mp3VizStyle !== 'auto') return mp3VizStyle;
+      if (nowMs - _vizAutoLastSwitchMs > 30000) {
+        _vizAutoLastSwitchMs = nowMs;
+        _vizAutoIdx = (_vizAutoIdx + 1) % MP3_VIZ_AUTO_CYCLE.length;
+      }
+      return MP3_VIZ_AUTO_CYCLE[_vizAutoIdx];
+    }
+
+    function updateVizStyleButtonUI() {
+      const btn = document.getElementById('btn-viz-fs-style');
+      if (btn) {
+        btn.textContent = `🎨 ${getVizStyleMeta(mp3VizStyle).label.replace(/^[^\s]+\s+/, '')}`;
+        if (mp3VizStyle === 'auto') btn.textContent = '🎨 Auto';
+      }
+    }
+
+    function cycleMp3VizStyle() {
+      const idx = MP3_VIZ_STYLES.findIndex(s => s.id === mp3VizStyle);
+      const next = MP3_VIZ_STYLES[(idx + 1) % MP3_VIZ_STYLES.length];
+      mp3VizStyle = next.id;
+      if (mp3VizStyle === 'auto') _vizAutoLastSwitchMs = Date.now();
+      try { localStorage.setItem('shdj_mp3_viz_style', mp3VizStyle); } catch (_) {}
+      updateVizStyleButtonUI();
+      showToast(`🎨 Visualizer: ${next.label}`);
+      renderAllVisibleVizFrames(performance.now());
+    }
+
+    function setDeckOverlayState(id, mode, badgeLabel = '', trackTitle = '') {
+      const lower = id.toLowerCase();
+      const overlay = document.getElementById(`overlay-${lower}`);
+      const pill = document.getElementById(`viz-pill-${lower}`);
+      const titleEl = document.getElementById(`viz-title-${lower}`);
+      if (!overlay) return;
+      if (!mode || mode === 'youtube') {
+        overlay.style.display = 'none';
+        overlay.dataset.vizMode = '';
+      } else {
+        overlay.style.display = 'flex';
+        overlay.dataset.vizMode = mode;
+        if (pill) pill.textContent = badgeLabel;
+        if (titleEl) titleEl.textContent = trackTitle || '';
+      }
+      requestVizStaticFrameOrLoop();
+    }
+
+    function isDeckVizVisible(id) {
+      const overlay = document.getElementById(`overlay-${id.toLowerCase()}`);
+      return Boolean(overlay && overlay.style.display !== 'none' && overlay.dataset.vizMode);
+    }
+
+    function isDeckVizActivePlaying(id) {
+      const d = decks[id];
+      return Boolean(d && d.playing && (d.source === 'mp3' || d.source === 'drive_mp3' || d.source === 'radio') && isDeckVizVisible(id));
+    }
+
+    function shouldVizLoopRun() {
+      if (document.visibilityState === 'hidden') return false;
+      return vizFullscreenOpen || isDeckVizActivePlaying('A') || isDeckVizActivePlaying('B');
+    }
+
+    function buildIdleSpectrum(nowSec) {
+      const bins = new Float32Array(32);
+      for (let i = 0; i < 32; i++) {
+        bins[i] = 0.05 + 0.04 * (0.5 + 0.5 * Math.sin(nowSec * 0.7 + i * 0.35));
+      }
+      return { bins, bass: 0.08, mid: 0.06, treble: 0.05, energy: 0.06, active: false };
+    }
+
+    function buildProceduralSpectrum(nowSec, seedOffset = 0) {
+      const bins = new Float32Array(32);
+      const beat = Math.pow(0.5 + 0.5 * Math.sin(nowSec * 4.2 + seedOffset), 2.2);
+      let bass = 0, mid = 0, treble = 0;
+      for (let i = 0; i < 32; i++) {
+        const norm = i / 31;
+        const wave = 0.5 + 0.5 * Math.sin(nowSec * (2.6 + norm * 3.8) + i * 0.55 + seedOffset);
+        const val = Math.min(1, Math.max(0.06, (1 - norm * 0.45) * (0.28 + 0.46 * wave) + (i < 6 ? beat * 0.38 : beat * 0.12)));
+        bins[i] = val;
+        if (i < 6) bass += val;
+        else if (i < 18) mid += val;
+        else treble += val;
+      }
+      bass /= 6; mid /= 12; treble /= 14;
+      return { bins, bass, mid, treble, energy: (bass * 0.5 + mid * 0.35 + treble * 0.15), active: true };
+    }
+
+    function readDeckVizSpectrum(id, nowSec) {
+      const d = decks[id];
+      if (!d || !d.playing) return buildIdleSpectrum(nowSec);
+      const nodes = mp3LevelerNodes[id];
+      if ((d.source === 'mp3' || d.source === 'drive_mp3') && nodes && nodes.analyser && nodes.freqData) {
+        try {
+          nodes.analyser.getByteFrequencyData(nodes.freqData);
+          let sum = 0;
+          const src = nodes.freqData;
+          for (let i = 0; i < src.length; i++) sum += src[i];
+          if (sum > 0) {
+            const bins = new Float32Array(32);
+            const step = src.length / 32;
+            let bass = 0, mid = 0, treble = 0;
+            for (let i = 0; i < 32; i++) {
+              const idx = Math.min(src.length - 1, Math.floor(i * step));
+              const nextIdx = Math.min(src.length - 1, Math.floor((i + 1) * step));
+              let acc = 0, cnt = 0;
+              for (let j = idx; j <= nextIdx; j++) { acc += src[j]; cnt++; }
+              const v = cnt > 0 ? (acc / cnt) / 255 : 0;
+              bins[i] = v;
+              if (i < 6) bass += v;
+              else if (i < 18) mid += v;
+              else treble += v;
+            }
+            bass /= 6; mid /= 12; treble /= 14;
+            return { bins, bass, mid, treble, energy: (bass * 0.5 + mid * 0.35 + treble * 0.15), active: true };
+          }
+        } catch (_) {}
+      }
+      return buildProceduralSpectrum(nowSec, id === 'B' ? 1.7 : 0);
+    }
+
+    function readFullscreenVizSpectrum(nowSec) {
+      const aPlaying = Boolean(decks.A && decks.A.playing && decks.A.source !== 'youtube');
+      const bPlaying = Boolean(decks.B && decks.B.playing && decks.B.source !== 'youtube');
+      if (aPlaying && bPlaying) {
+        const sA = readDeckVizSpectrum('A', nowSec);
+        const sB = readDeckVizSpectrum('B', nowSec);
+        const wB = Math.max(0, Math.min(1, crossfadeValue / 100));
+        const wA = 1 - wB;
+        const bins = new Float32Array(32);
+        for (let i = 0; i < 32; i++) bins[i] = sA.bins[i] * wA + sB.bins[i] * wB;
+        return {
+          bins,
+          bass: sA.bass * wA + sB.bass * wB,
+          mid: sA.mid * wA + sB.mid * wB,
+          treble: sA.treble * wA + sB.treble * wB,
+          energy: sA.energy * wA + sB.energy * wB,
+          active: true
+        };
+      }
+      if (aPlaying) return readDeckVizSpectrum('A', nowSec);
+      if (bPlaying) return readDeckVizSpectrum('B', nowSec);
+      const primary = getVizPrimaryDeckId();
+      return readDeckVizSpectrum(primary, nowSec);
+    }
+
+    function syncVizCanvasSize(canvas) {
+      if (!canvas) return null;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssW = canvas.clientWidth || 0;
+      const cssH = canvas.clientHeight || 0;
+      if (cssW < 4 || cssH < 4) return null;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: cssW, h: cssH };
+    }
+
+    function drawVizFrame(canvas, spec, style, peakKey, nowSec, isFullscreen) {
+      const sz = syncVizCanvasSize(canvas);
+      if (!sz) return;
+      const { ctx, w, h } = sz;
+      const peaks = _vizPeakCaps[peakKey] || _vizPeakCaps.FS;
+
+      // Background glow pulsing with bass
+      ctx.fillStyle = '#07070d';
+      ctx.fillRect(0, 0, w, h);
+
+      const bgGrad = ctx.createRadialGradient(
+        w * 0.5, h * (style === 'ring' ? 0.48 : 0.55), w * 0.04,
+        w * 0.5, h * 0.5, Math.max(w, h) * (0.62 + spec.bass * 0.25)
+      );
+      const hueShift = (nowSec * 14) % 360;
+      const alphaCore = 0.22 + spec.bass * 0.32;
+      bgGrad.addColorStop(0, `hsla(${(210 + hueShift) % 360}, 90%, 52%, ${alphaCore.toFixed(3)})`);
+      bgGrad.addColorStop(0.55, `hsla(${(280 + hueShift) % 360}, 78%, 26%, ${(0.12 + spec.mid * 0.16).toFixed(3)})`);
+      bgGrad.addColorStop(1, 'rgba(5, 5, 10, 0.96)');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      if (style === 'spectrum') {
+        const count = 32;
+        const baseLine = isFullscreen ? h * 0.72 : h * 0.8;
+        const maxBarH = isFullscreen ? h * 0.5 : h * 0.62;
+        const gap = isFullscreen ? Math.max(3, w * 0.004) : 2;
+        const barW = Math.max(2, (w - gap * (count + 1)) / count);
+        for (let i = 0; i < count; i++) {
+          const val = spec.bins[i];
+          if (val > peaks[i]) peaks[i] = val;
+          else peaks[i] = Math.max(val, peaks[i] - (spec.active ? 0.015 : 0.004));
+          const bh = Math.max(3, val * maxBarH);
+          const x = gap + i * (barW + gap);
+          const y = baseLine - bh;
+          const barHue = (195 + (i / count) * 140 + hueShift * 0.35) % 360;
+          const grad = ctx.createLinearGradient(0, y, 0, baseLine);
+          grad.addColorStop(0, `hsl(${barHue}, 95%, 66%)`);
+          grad.addColorStop(1, `hsla(${(barHue + 40) % 360}, 88%, 45%, 0.75)`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, barW, bh);
+
+          // Mirror reflection
+          ctx.fillStyle = `hsla(${barHue}, 90%, 58%, 0.16)`;
+          ctx.fillRect(x, baseLine + 2, barW, bh * 0.28);
+
+          // Peak cap
+          const py = baseLine - peaks[i] * maxBarH - 3;
+          ctx.fillStyle = `hsla(${barHue}, 100%, 86%, 0.9)`;
+          ctx.fillRect(x, py, barW, isFullscreen ? 3 : 2);
+        }
+      } else if (style === 'ring') {
+        const cx = w * 0.5;
+        const cy = h * (isFullscreen ? 0.44 : 0.5);
+        const minDim = Math.min(w, h);
+        const baseR = minDim * (isFullscreen ? 0.19 : 0.22) * (1 + spec.bass * 0.18);
+
+        // Outer rotating accent ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(nowSec * 0.25);
+        ctx.strokeStyle = `hsla(${(195 + hueShift) % 360}, 95%, 65%, 0.32)`;
+        ctx.lineWidth = isFullscreen ? 2.5 : 1.5;
+        ctx.setLineDash([minDim * 0.06, minDim * 0.03]);
+        ctx.beginPath();
+        ctx.arc(0, 0, baseR * 1.48, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 48 radial frequency spikes
+        const spikeCount = 48;
+        for (let i = 0; i < spikeCount; i++) {
+          const angle = (i / spikeCount) * Math.PI * 2 - Math.PI / 2 + nowSec * 0.12;
+          const bIdx = Math.floor((i % 24) * (31 / 23));
+          const amp = spec.bins[bIdx];
+          const spikeLen = (isFullscreen ? minDim * 0.17 : minDim * 0.18) * (0.14 + amp * 1.05);
+          const x1 = cx + Math.cos(angle) * (baseR + 4);
+          const y1 = cy + Math.sin(angle) * (baseR + 4);
+          const x2 = cx + Math.cos(angle) * (baseR + 4 + spikeLen);
+          const y2 = cy + Math.sin(angle) * (baseR + 4 + spikeLen);
+          const spHue = (185 + (i / spikeCount) * 180 + hueShift * 0.5) % 360;
+          ctx.strokeStyle = `hsla(${spHue}, 95%, 64%, ${0.45 + amp * 0.55})`;
+          ctx.lineWidth = isFullscreen ? 4 : 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        // Center vinyl halo
+        const halo = ctx.createRadialGradient(cx, cy, baseR * 0.25, cx, cy, baseR);
+        halo.addColorStop(0, `hsla(${(280 + hueShift) % 360}, 90%, 60%, ${0.28 + spec.bass * 0.35})`);
+        halo.addColorStop(1, 'rgba(9, 9, 18, 0.92)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `hsla(${(195 + hueShift) % 360}, 95%, 70%, ${0.55 + spec.bass * 0.4})`;
+        ctx.lineWidth = isFullscreen ? 3 : 2;
+        ctx.stroke();
+      } else if (style === 'aurora') {
+        const layers = [
+          { amp: 0.22 + spec.bass * 0.32, freq: 1.5, speed: 1.1, hue: (190 + hueShift) % 360, alpha: 0.42, yOff: 0.62 },
+          { amp: 0.18 + spec.mid * 0.28, freq: 2.3, speed: -1.45, hue: (275 + hueShift) % 360, alpha: 0.38, yOff: 0.55 },
+          { amp: 0.13 + spec.treble * 0.24, freq: 3.1, speed: 1.9, hue: (330 + hueShift) % 360, alpha: 0.32, yOff: 0.48 }
+        ];
+        layers.forEach((ly, lIdx) => {
+          const baseY = h * ly.yOff;
+          const grad = ctx.createLinearGradient(0, baseY - h * ly.amp, w, baseY + h * 0.3);
+          grad.addColorStop(0, `hsla(${ly.hue}, 95%, 58%, ${ly.alpha})`);
+          grad.addColorStop(0.5, `hsla(${(ly.hue + 45) % 360}, 92%, 62%, ${ly.alpha * 1.15})`);
+          grad.addColorStop(1, `hsla(${(ly.hue + 90) % 360}, 90%, 52%, ${ly.alpha * 0.8})`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          const steps = isFullscreen ? 36 : 22;
+          for (let s = 0; s <= steps; s++) {
+            const t = s / steps;
+            const binVal = spec.bins[Math.min(31, Math.floor(t * 31))];
+            const wave = Math.sin(t * Math.PI * 2 * ly.freq + nowSec * ly.speed + lIdx) * h * ly.amp * 0.55;
+            const lift = binVal * h * (0.14 + spec.energy * 0.14);
+            ctx.lineTo(t * w, baseY + wave - lift);
+          }
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fill();
+        });
+      } else {
+        // Club Sparks / Particles + low-profile horizon spectrum
+        const boost = 1 + spec.bass * 3.8;
+        for (let i = 0; i < _vizParticles.length; i++) {
+          const p = _vizParticles[i];
+          if (spec.active) {
+            p.x += p.vx * boost * 0.35;
+            p.y += p.vy * boost * 0.35;
+            if (p.y < -0.05) { p.y = 1.04; p.x = (p.x + 0.37) % 1; }
+            if (p.x < -0.05) p.x = 1.04;
+            if (p.x > 1.05) p.x = -0.04;
+          }
+          const r = (isFullscreen ? p.size * 2.1 : p.size * 1.15) * (0.85 + spec.bass * 1.1);
+          const px = p.x * w;
+          const py = p.y * h;
+          const pGrad = ctx.createRadialGradient(px, py, 0, px, py, r * 2.4);
+          pGrad.addColorStop(0, `hsla(${(p.hue + hueShift * 0.5) % 360}, 100%, 75%, ${0.55 + spec.energy * 0.4})`);
+          pGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(px, py, r * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Subtle horizon spectrum along bottom
+        const baseY = h;
+        const barW = w / 32;
+        for (let i = 0; i < 32; i++) {
+          const bh = Math.max(2, spec.bins[i] * h * (isFullscreen ? 0.24 : 0.34));
+          const bHue = (200 + i * 4.5 + hueShift) % 360;
+          ctx.fillStyle = `hsla(${bHue}, 95%, 64%, 0.55)`;
+          ctx.fillRect(i * barW + 1, baseY - bh, Math.max(1, barW - 2), bh);
+        }
+      }
+    }
+
+    function getVizPrimaryDeckId() {
+      const aPlay = Boolean(decks.A && decks.A.playing);
+      const bPlay = Boolean(decks.B && decks.B.playing);
+      if (aPlay && !bPlay) return 'A';
+      if (bPlay && !aPlay) return 'B';
+      if (aPlay && bPlay) return crossfadeValue < 50 ? 'A' : 'B';
+      if (decks[vizFullscreenPreferredDeck]?.track) return vizFullscreenPreferredDeck;
+      if (decks.A?.track) return 'A';
+      if (decks.B?.track) return 'B';
+      return 'A';
+    }
+
+    function refreshVizFullscreenQr() {
+      const card = document.getElementById('viz-fs-qr-card');
+      const img = document.getElementById('viz-fs-qr-img');
+      const codeEl = document.getElementById('viz-fs-qr-code');
+      if (!card || !img) return;
+      const isPartyQrOn = Boolean(partyTopicId && partySessionCode);
+      if (!isPartyQrOn) {
+        card.classList.remove('visible');
+        return;
+      }
+      const url = typeof getPartyShareUrl === 'function' ? getPartyShareUrl() : '';
+      if (!url) {
+        card.classList.remove('visible');
+        return;
+      }
+      if (url !== _vizLastQrUrl) {
+        _vizLastQrUrl = url;
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(url)}`;
+      }
+      if (codeEl) codeEl.textContent = partySessionCode || '';
+      card.classList.add('visible');
+    }
+
+    function updateVizFullscreenMetadata() {
+      if (!vizFullscreenOpen) return;
+      const primaryId = getVizPrimaryDeckId();
+      const d = decks[primaryId];
+      const pill = document.getElementById('viz-fs-deck-pill');
+      const titleEl = document.getElementById('viz-fs-title');
+      const fillEl = document.getElementById('viz-fs-progress-fill');
+      const timeEl = document.getElementById('viz-fs-time');
+      const nextEl = document.getElementById('viz-fs-next');
+      const playBtn = document.getElementById('btn-viz-fs-play');
+
+      const track = d?.track || null;
+      const trackKey = track ? `${primaryId}:${track.uri || track.title}` : '';
+      if (mp3VizStyle === 'auto' && trackKey && _vizLastFsTrackKey && trackKey !== _vizLastFsTrackKey) {
+        _vizAutoLastSwitchMs = Date.now();
+        _vizAutoIdx = (_vizAutoIdx + 1) % MP3_VIZ_AUTO_CYCLE.length;
+      }
+      _vizLastFsTrackKey = trackKey;
+
+      let srcBadge = '🎵 MP3';
+      if (d?.source === 'radio') srcBadge = '📻 LIVE RADIO';
+      else if (track?.source === 'drive_mp3') srcBadge = '☁️ DRIVE MP3';
+      else if (track?.source === 'youtube' && d?.source === 'mp3') srcBadge = '💾 OFFLINE MP3';
+      else if (track?.source === 'youtube') srcBadge = '▶ YOUTUBE';
+
+      if (pill) pill.textContent = `DECK ${primaryId} • ${srcBadge}`;
+      if (titleEl) titleEl.textContent = track ? (track.title || 'Untitled') : 'Empty Deck';
+      if (playBtn) playBtn.textContent = d?.playing ? '⏸ Παύση' : '▶ Play';
+
+      const cur = d?.currentTime || 0;
+      const dur = d?.duration || 0;
+      const pct = dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
+      if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
+      if (timeEl) timeEl.textContent = d?.source === 'radio' ? 'LIVE' : `${formatTime(cur)} / ${formatTime(dur)}`;
+
+      if (nextEl) {
+        const nextItem = Array.isArray(queue)
+          ? queue.find(t => t && !t.played && t.source !== 'radio' && (!track || (t.uri || t.title) !== (track.uri || track.title)))
+          : null;
+        if (nextItem && nextItem.title) {
+          nextEl.textContent = `⏭️ Επόμενο: ${nextItem.title}`;
+          nextEl.style.display = 'block';
+        } else {
+          nextEl.textContent = '';
+          nextEl.style.display = 'none';
+        }
+      }
+    }
+
+    function renderAllVisibleVizFrames(nowMs) {
+      const nowSec = nowMs / 1000;
+      const style = getEffectiveVizStyle(Date.now());
+      ['A', 'B'].forEach(id => {
+        if (isDeckVizVisible(id)) {
+          const canvas = document.getElementById(`viz-canvas-${id.toLowerCase()}`);
+          if (canvas) {
+            drawVizFrame(canvas, readDeckVizSpectrum(id, nowSec), style, id, nowSec, false);
+          }
+        }
+      });
+      if (vizFullscreenOpen) {
+        const fsCanvas = document.getElementById('mp3-viz-fs-canvas');
+        if (fsCanvas) {
+          drawVizFrame(fsCanvas, readFullscreenVizSpectrum(nowSec), style, 'FS', nowSec, true);
+        }
+        if (nowMs - _vizLastMetaUpdateMs >= 250) {
+          _vizLastMetaUpdateMs = nowMs;
+          updateVizFullscreenMetadata();
+        }
+      }
+    }
+
+    function vizLoopTick(nowMs) {
+      _vizRafId = null;
+      if (!shouldVizLoopRun()) return;
+      renderAllVisibleVizFrames(nowMs);
+      _vizRafId = requestAnimationFrame(vizLoopTick);
+    }
+
+    function ensureVizLoopRunning() {
+      if (_vizRafId !== null) return;
+      if (!shouldVizLoopRun()) return;
+      _vizRafId = requestAnimationFrame(vizLoopTick);
+    }
+
+    function requestVizStaticFrameOrLoop() {
+      if (shouldVizLoopRun()) {
+        ensureVizLoopRunning();
+      } else {
+        if (_vizRafId !== null) {
+          cancelAnimationFrame(_vizRafId);
+          _vizRafId = null;
+        }
+        if (document.visibilityState !== 'hidden') {
+          renderAllVisibleVizFrames(performance.now());
+        }
+      }
+    }
+
+    function onDeckStateChangedForViz() {
+      requestVizStaticFrameOrLoop();
+      if (vizFullscreenOpen) updateVizFullscreenMetadata();
+    }
+
+    function bumpVizFullscreenUi() {
+      const fsEl = document.getElementById('mp3-viz-fullscreen');
+      if (!fsEl || !vizFullscreenOpen) return;
+      fsEl.classList.remove('ui-idle');
+      if (_vizIdleTimer) clearTimeout(_vizIdleTimer);
+      _vizIdleTimer = setTimeout(() => {
+        if (vizFullscreenOpen) fsEl.classList.add('ui-idle');
+      }, 3500);
+    }
+
+    function openMp3VizFullscreen(deckId = null) {
+      const fsEl = document.getElementById('mp3-viz-fullscreen');
+      if (!fsEl) return;
+      vizFullscreenOpen = true;
+      vizFullscreenPreferredDeck = deckId || getVizPrimaryDeckId();
+      _vizLastMetaUpdateMs = 0;
+      fsEl.classList.add('open');
+      updateVizStyleButtonUI();
+      updateVizFullscreenMetadata();
+      refreshVizFullscreenQr();
+      bumpVizFullscreenUi();
+      const req = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(fsEl);
+          _vizNativeFsActive = true;
+          if (p && typeof p.catch === 'function') p.catch(() => { _vizNativeFsActive = false; });
+        } catch (_) {
+          _vizNativeFsActive = false;
+        }
+      }
+      ensureVizLoopRunning();
+    }
+
+    function closeMp3VizFullscreen() {
+      if (!vizFullscreenOpen) return;
+      vizFullscreenOpen = false;
+      const fsEl = document.getElementById('mp3-viz-fullscreen');
+      if (fsEl) {
+        fsEl.classList.remove('open');
+        fsEl.classList.remove('ui-idle');
+      }
+      if (_vizIdleTimer) {
+        clearTimeout(_vizIdleTimer);
+        _vizIdleTimer = null;
+      }
+      const fsDocEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fsEl && fsDocEl === fsEl) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) {
+          try {
+            const p = exit.call(document);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (_) {}
+        }
+      }
+      _vizNativeFsActive = false;
+      requestVizStaticFrameOrLoop();
+    }
+
+    function handleVizFullscreenChange() {
+      const fsDocEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (vizFullscreenOpen && _vizNativeFsActive && !fsDocEl) {
+        closeMp3VizFullscreen();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', handleVizFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleVizFullscreenChange);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        if (_vizRafId !== null) {
+          cancelAnimationFrame(_vizRafId);
+          _vizRafId = null;
+        }
+      } else {
+        requestVizStaticFrameOrLoop();
+      }
+    });
+    updateVizStyleButtonUI();
 
     // --- MIXING & EQUAL-POWER CROSSFADER ---
     function setDeckVolume(id, val) {
@@ -12585,8 +13608,9 @@
         if (results.length >= count) break;
         try {
           const pool = await searchAndEnrichYouTubePool(q, seedTrack?.uri || null, 5);
-          const pick = pool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title) && !isArtistInRecentTracks(t.title, t.channel, 5))
-            || pool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title));
+          const matchedPool = pool.filter(t => doesYouTubeResultMatchQuery(q, t.title, t.channel));
+          const pick = matchedPool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title) && !isArtistInRecentTracks(t.title, t.channel, 5))
+            || matchedPool.find(t => !usedUris.has(t.uri) && !isTrackRecentlyPlayed(t.uri, t.title));
           if (pick) {
             usedUris.add(pick.uri);
             results.push(buildTrackFromSearchResult(pick));
@@ -13556,12 +14580,13 @@
             } else {
               try {
                 const pool = await searchAndEnrichYouTubePool(qStr, null, 5);
-                const pick = pool.find(t =>
+                const matchedPool = pool.filter(t => doesYouTubeResultMatchQuery(qStr, t.title, t.channel));
+                const pick = matchedPool.find(t =>
                   !isBadPartyYouTubeTitle(t.title, qStr, phase)
                   && !existing.some(et => et.uri === t.uri)
                   && !newBatch.some(nt => nt.uri === t.uri || isSameArtist(nt.title, t.title, t.channel))
-                ) || pool.find(t => !isBadPartyYouTubeTitle(t.title, qStr, phase) && !existing.some(et => et.uri === t.uri))
-                  || pool[0];
+                ) || matchedPool.find(t => !isBadPartyYouTubeTitle(t.title, qStr, phase) && !existing.some(et => et.uri === t.uri))
+                  || matchedPool[0];
                 if (pick) {
                   const tr = buildTrackFromSearchResult(pick);
                   tr.partyAutopilotWave = true;
@@ -13867,15 +14892,16 @@
           }
           try {
             const pool = await searchAndEnrichYouTubePool(qStr, null, 5);
-            const pick = pool.find(t =>
+            const matchedPool = pool.filter(t => doesYouTubeResultMatchQuery(qStr, t.title, t.channel));
+            const pick = matchedPool.find(t =>
               !isBadPartyYouTubeTitle(t.title, qStr, phase)
               && !usedUris.has(t.uri)
               && !isTrackInCurrentQueue(t.uri, t.title)
               && !isTrackRecentlyPlayed(t.uri, t.title)
               && !isArtistInRecentTracks(t.title, t.channel, 5)
               && !newTracks.some(nt => isSameArtist(nt.title, t.title, t.channel))
-            ) || pool.find(t => !isBadPartyYouTubeTitle(t.title, qStr, phase) && !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title))
-              || pool.find(t => !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title));
+            ) || matchedPool.find(t => !isBadPartyYouTubeTitle(t.title, qStr, phase) && !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title))
+              || matchedPool.find(t => !usedUris.has(t.uri) && !isTrackInCurrentQueue(t.uri, t.title));
             if (pick) {
               usedUris.add(pick.uri);
               const tr = buildTrackFromSearchResult(pick);
@@ -16687,12 +17713,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.61';
+    const CURRENT_RELEASE_TAG = 'v3.01.62';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.61',
+        version: 'v3.01.62',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🛡️ Φίλτρο μουσικής για Auto-DJ / Similar / Party AI: υποχρεωτικό `categoryId = 10` (Music), απόρριψη μη-μουσικών/πολιτικών τίτλων & καναλιών, όριο views στις τυχαίες playlists και έλεγχος συνάφειας query ↔ τίτλου.',
+          '🎨 Live Audio-Reactive MP3 Visualizer στα Decks A/B (5 εφέ: Neon Spectrum, Bass Pulse Ring, Aurora Waves, Club Sparks, Auto) με Web Audio `AnalyserNode` και μηδενικό idle CPU.',
+          '⛶ Fullscreen Party Mode για το Visualizer με Now Playing / Επόμενο κομμάτι και εμφάνιση Party QR στη γωνία μόνο όταν το QR session είναι ενεργό.'
+        ]
+      },
+      {
+        version: 'v3.01.61',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🎚️ Κάθε UI Mode (Play, Basic, Advanced) θυμάται πλέον ξεχωριστά τις προσαρμοσμένες επιλογές του (π.χ. History στο Play) χωρίς να χάνονται όταν αλλάζεις mode.',
           '↩️ Προστέθηκε κουμπί «Επαναφορά Mode» στα Settings για επαναφορά των προεπιλογών του τρέχοντος mode.'
@@ -17550,6 +18586,7 @@
 
         if (e.key === 'Escape') {
           if (isTyping && e.target.blur) e.target.blur();
+          if (typeof closeMp3VizFullscreen === 'function') closeMp3VizFullscreen();
           closeChangelogModal();
           closeHelpModal();
           closeShortcutsModal();
