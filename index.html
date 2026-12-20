@@ -3341,7 +3341,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.56)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.57)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3818,7 +3818,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.56</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.57</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4137,8 +4137,21 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <script>
+    // --- HTML ESCAPE HELPERS (XSS protection for innerHTML templates) ---
+    function escHtml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    // Safe value for a '...' JS string inside an inline onclick="" attribute
+    function escJsAttr(v) {
+      return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
+    }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.56';
+    const APP_VERSION = 'v3.01.57';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5393,10 +5406,10 @@
           card.className = 'sr-card';
           card.innerHTML = `
             <div class="sr-top">
-              <img class="sr-thumb" src="${item.thumb}" alt="" />
+              <img class="sr-thumb" src="${escHtml(item.thumb)}" alt="" />
               <div class="sr-meta">
-                <div class="sr-title">${item.title}</div>
-                <div class="sr-channel">${item.channel}</div>
+                <div class="sr-title">${escHtml(item.title)}</div>
+                <div class="sr-channel">${escHtml(item.channel)}</div>
               </div>
             </div>
             <button class="btn-party" onclick="submitGuestSongRequest(${idx})" style="width:100%; min-height:38px;">
@@ -5607,7 +5620,7 @@
         row.innerHTML = `
           <div class="drive-entry-info">
             <span>📁</span>
-            <span class="drive-entry-title">${entry.name} (${entry.count || 0})</span>
+            <span class="drive-entry-title">${escHtml(entry.name)} (${entry.count || 0})</span>
           </div>
           <div class="drive-entry-actions">
             <button class="btn-save-active" onclick="importCatalogEntry(${idx})">📥 Εισαγωγή</button>
@@ -5955,7 +5968,7 @@
           row.innerHTML = `
             <div class="drive-entry-info">
               <span>📁</span>
-              <span class="drive-entry-title">${entry.name}</span>
+              <span class="drive-entry-title">${escHtml(entry.name)}</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
               ${pickBtnHtml}
@@ -5967,7 +5980,7 @@
           row.innerHTML = `
             <div class="drive-entry-info">
               <span>🎵</span>
-              <span class="drive-entry-title" title="${entry.cleanTitle}">${entry.cleanTitle}</span>
+              <span class="drive-entry-title" title="${escHtml(entry.cleanTitle)}">${escHtml(entry.cleanTitle)}</span>
             </div>
             <div class="drive-entry-actions">
               <button class="btn-deck-a" onclick="playDriveEntryOnDeck('${entry.id}', 'A')">→A</button>
@@ -6260,7 +6273,7 @@
           renderSearchResults();
         } else {
           labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ ΣΤΑΘΜΩΝ';
-          listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
+          listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${escHtml(err.message)}</div>`;
         }
       }
     }
@@ -7056,7 +7069,7 @@
       } catch (err) {
         logAppError('Similar', err?.message || String(err));
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
-        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
+        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${escHtml(err.message)}</div>`;
       }
     }
 
@@ -7143,7 +7156,7 @@
       } catch (err) {
         console.error(err);
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
-        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
+        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${escHtml(err.message)}</div>`;
       }
     }
 
@@ -7166,13 +7179,13 @@
             <div class="sr-top">
               <div class="sr-radio-icon">${iconHtml}</div>
               <div class="sr-meta">
-                <div class="sr-title">${res.title}</div>
-                <div class="sr-channel">${res.tags || 'Live Radio Stream'}</div>
+                <div class="sr-title">${escHtml(res.title)}</div>
+                <div class="sr-channel">${escHtml(res.tags || 'Live Radio Stream')}</div>
                 <div class="sr-badges">
                   ${savedTag}
                   <span class="sr-badge radio">🔴 LIVE</span>
-                  ${res.country && !res.isSavedRadio ? `<span class="sr-badge">🌍 ${res.country}</span>` : ''}
-                  ${!res.isSavedRadio ? `<span class="sr-badge">${res.codec} • ${res.bitrate}</span>` : ''}
+                  ${res.country && !res.isSavedRadio ? `<span class="sr-badge">🌍 ${escHtml(res.country)}</span>` : ''}
+                  ${!res.isSavedRadio ? `<span class="sr-badge">${escHtml(res.codec)} • ${escHtml(res.bitrate)}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -7192,14 +7205,14 @@
 
           card.innerHTML = `
             <div class="sr-top">
-              <img class="sr-thumb" src="${res.thumb}" alt="" loading="lazy" />
+              <img class="sr-thumb" src="${escHtml(res.thumb)}" alt="" loading="lazy" />
               <div class="sr-meta">
-                <div class="sr-title">${res.title}</div>
-                <div class="sr-channel">${res.channel}</div>
+                <div class="sr-title">${escHtml(res.title)}</div>
+                <div class="sr-channel">${escHtml(res.channel)}</div>
                 <div class="sr-badges">
                   <span class="${qBadgeClass}">${qLabel}</span>
-                  <span class="sr-badge">👁️ ${res.views}</span>
-                  ${res.duration ? `<span class="sr-badge">⏱️ ${res.duration}</span>` : ''}
+                  <span class="sr-badge">👁️ ${escHtml(res.views)}</span>
+                  ${res.duration ? `<span class="sr-badge">⏱️ ${escHtml(res.duration)}</span>` : ''}
                   ${embedBadge}
                 </div>
               </div>
@@ -7502,7 +7515,7 @@
       } catch (err) {
         logAppError('AltVersion', err?.message || String(err));
         labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ ΕΚΔΟΧΩΝ';
-        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${err.message}</div>`;
+        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${escHtml(err.message)}</div>`;
       }
     }
 
@@ -9599,7 +9612,7 @@
         const btn = document.createElement('button');
         btn.className = 'list-picker-item';
         const prefix = (pl.locked ? '🔒 ' : '') + (pl.id === PARTY_PLAYLIST_ID ? '' : '📁 ');
-        btn.innerHTML = `<span>${prefix}${pl.name}</span><span>(${pl.items.length})</span>`;
+        btn.innerHTML = `<span>${prefix}${escHtml(pl.name)}</span><span>(${pl.items.length})</span>`;
         btn.onclick = () => mergePlaylistIntoCurrent(pl.id);
         optionsBox.appendChild(btn);
       });
@@ -9677,7 +9690,7 @@
         if (!(mode === 'move' && activePlaylistId === RADIO_PLAYLIST_ID)) {
           const btnRadio = document.createElement('button');
           btnRadio.className = 'list-picker-item btn-save-active';
-          btnRadio.innerHTML = `<span>${radioPl.name} (Προτεινόμενη)</span><span>(${radioPl.items.length})</span>`;
+          btnRadio.innerHTML = `<span>${escHtml(radioPl.name)} (Προτεινόμενη)</span><span>(${radioPl.items.length})</span>`;
           btnRadio.onclick = () => addPendingTracksToTargetList(RADIO_PLAYLIST_ID);
           optionsBox.appendChild(btnRadio);
         }
@@ -9690,7 +9703,7 @@
         const btn = document.createElement('button');
         btn.className = (!isRadioBundle && isCurrent) ? 'list-picker-item btn-save-active' : 'list-picker-item';
         const prefix = (pl.locked ? '🔒 ' : '') + ((pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID) ? '' : '📁 ');
-        btn.innerHTML = `<span>${prefix}${pl.name}${isCurrent ? ' (Ανοιχτή)' : ''}</span><span>(${pl.items.length})</span>`;
+        btn.innerHTML = `<span>${prefix}${escHtml(pl.name)}${isCurrent ? ' (Ανοιχτή)' : ''}</span><span>(${pl.items.length})</span>`;
         btn.onclick = () => addPendingTracksToTargetList(pl.id);
         optionsBox.appendChild(btn);
       });
@@ -11606,7 +11619,7 @@
         }
       } else if (track.source === 'radio') {
         overlay.style.display = 'flex';
-        overlay.innerHTML = `<span>📻 LIVE RADIO</span><span style="font-size:0.8em; font-weight:600; color:#fbcfe8; margin-top:4px;">${track.title}</span>`;
+        overlay.innerHTML = `<span>📻 LIVE RADIO</span><span style="font-size:0.8em; font-weight:600; color:#fbcfe8; margin-top:4px;">${escHtml(track.title)}</span>`;
         d.radioAudioEl.src = track.uri;
         if (autoPlay) {
           d.radioAudioEl.play().catch(() => showToast('Πάτα Play για εκκίνηση ραδιοφώνου'));
@@ -12782,7 +12795,7 @@
         plSel.innerHTML = `<option value="__CURRENT__">📋 Τρέχουσα Ουρά (${queue.length})</option>` +
           Object.values(savedPlaylists || {})
             .filter(pl => pl && pl.id !== RADIO_PLAYLIST_ID && Array.isArray(pl.items) && pl.items.length > 0)
-            .map(pl => `<option value="${pl.id}">📁 ${pl.name} (${pl.items.length})</option>`)
+            .map(pl => `<option value="${escHtml(pl.id)}">📁 ${escHtml(pl.name)} (${pl.items.length})</option>`)
             .join('');
       }
       renderPartyAutopilotGenresUI();
@@ -13334,7 +13347,7 @@
               <div style="font-size:0.74em; color:${meta.color}; font-weight:700; margin-bottom:2px;">
                 #${selIdx + 1} από ${tracks.length} • ⏱️ ${formatEmuTimeFromIndex(selIdx)} • ${meta.phase}
               </div>
-              <div style="font-size:0.9em; font-weight:700; color:#f4f4f5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${cleanTitle.replace(/"/g, '&quot;')}">${cleanTitle}</div>
+              <div style="font-size:0.9em; font-weight:700; color:#f4f4f5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escHtml(cleanTitle)}">${escHtml(cleanTitle)}</div>
             </div>
             <button type="button" onclick="playEmuStudioTrack(${selIdx})" style="min-height:30px; padding:4px 10px; font-size:0.78em; background:#065f46; border-color:#10b981; color:#ecfdf5; white-space:nowrap;">▶ Άκουσέ το</button>
           `;
@@ -13356,7 +13369,7 @@
                 <span style="color:#a1a1aa; font-weight:700; min-width:24px;">#${i + 1}</span>
                 <span style="color:#71717a; font-family:monospace; font-size:0.9em;">${formatEmuTimeFromIndex(i)}</span>
                 <span class="ap-emu-phase-pill" style="color:${meta.color}; background:${meta.bg};">${meta.shortPhase}</span>
-                <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#f4f4f5;" title="${cleanTitle.replace(/"/g, '&quot;')}">${cleanTitle}</span>
+                <span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#f4f4f5;" title="${escHtml(cleanTitle)}">${escHtml(cleanTitle)}</span>
                 <button type="button" onclick="event.stopPropagation(); playEmuStudioTrack(${i})" style="min-height:24px; padding:2px 6px; font-size:0.78em;" title="Φόρτωση & αναπαραγωγή στο Deck A">▶</button>
                 <button type="button" onclick="event.stopPropagation(); removeEmuStudioTrack(${i})" style="min-height:24px; padding:2px 6px; font-size:0.78em;" title="Αφαίρεση">✕</button>
               </div>
@@ -15231,7 +15244,7 @@
         row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:6px; background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:6px 8px; font-size:0.78em;';
         row.innerHTML = `
           <div style="min-width:0; flex:1;">
-            <div style="font-weight:800; color:#e4e4e7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${timeStr} • ${b.reason}</div>
+            <div style="font-weight:800; color:#e4e4e7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${timeStr} • ${escHtml(b.reason)}</div>
             <div style="color:var(--text-muted); font-size:0.9em;">${b.plCount} λίστες • ${b.qLen} κομμάτια</div>
           </div>
           <button onclick="restoreAutoBackup(${b.id})" style="min-height:30px; padding:4px 8px; font-size:0.88em; flex-shrink:0;">⏪ Επαναφορά</button>
@@ -15678,7 +15691,7 @@
           : (activePlaylistId && savedPlaylists[activePlaylistId] ? savedPlaylists[activePlaylistId].name : 'Πρόχειρη Λίστα');
         const hdrCur = document.createElement('li');
         hdrCur.className = 'global-search-group-header current-grp';
-        hdrCur.innerHTML = `<span>📂 ΤΡΕΧΟΥΣΑ ΛΙΣΤΑ: ${activePlName}</span><span>(${filteredEntries.length})</span>`;
+        hdrCur.innerHTML = `<span>📂 ΤΡΕΧΟΥΣΑ ΛΙΣΤΑ: ${escHtml(activePlName)}</span><span>(${filteredEntries.length})</span>`;
         list.appendChild(hdrCur);
       }
 
@@ -15708,7 +15721,7 @@
           : '';
         const cumDurBadge = '';
         const playedBadge = (!viewingHistory && !isRadio && item.played) ? '<span class="q-status-played">✓</span>' : '';
-        const safeTitle = item.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        const safeTitle = escJsAttr(item.title);
 
         const posAttr = !viewingHistory
           ? `onclick="event.stopPropagation(); editQueueItemPosition(${idx});" title="Πάτα για αλλαγή θέσης (σειρά παιξίματος)"`
@@ -15744,7 +15757,7 @@
                 ${cueBadge}
                 ${playedBadge}
               </div>
-              <span class="q-title">${item.title}</span>
+              <span class="q-title">${escHtml(item.title)}</span>
             </div>
             ${cumDurBadge}
           </div>
@@ -15827,10 +15840,10 @@
               <div class="q-top-row">
                 <div class="q-info">
                   <div class="q-badges">
-                    <span class="q-tag ${badgeCssClass}">${m.originLabel}</span>
+                    <span class="q-tag ${badgeCssClass}">${escHtml(m.originLabel)}</span>
                     <span class="q-tag">${srcBadge}</span>
                   </div>
-                  <span class="q-title">${t.title}</span>
+                  <span class="q-title">${escHtml(t.title)}</span>
                 </div>
               </div>
               <div class="q-actions">
@@ -15850,7 +15863,7 @@
         if (filteredEntries.length === 0 && localHistoryMatches.length === 0 && otherPlaylistsMatches.length === 0) {
           list.innerHTML = `
             <li style="text-align:center; color:var(--text-muted); padding:16px; font-size:0.9em;">
-              Δεν βρέθηκε το «${listFilterQuery}» στις λίστες σου.<br/>
+              Δεν βρέθηκε το «${escHtml(listFilterQuery)}» στις λίστες σου.<br/>
               <span style="font-size:0.85em; color:var(--accent-drive);">Πάτα <strong>🔍 Search</strong> (ή Enter) για αναζήτηση στο YouTube.</span>
             </li>`;
         }
@@ -16620,12 +16633,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.56';
+    const CURRENT_RELEASE_TAG = 'v3.01.57';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.56',
+        version: 'v3.01.57',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🛡️ Ασφάλεια: τίτλοι τραγουδιών, ονόματα λιστών, αποτελέσματα αναζήτησης και μηνύματα σφάλματος περνούν πλέον από escape πριν μπουν στη σελίδα (προστασία από κακόβουλους τίτλους σε κοινόχρηστες λίστες / QR αιτήματα). Διορθώθηκαν και τίτλοι με απόστροφο ή `\\` στο «🔎 Βρες άλλο».'
+        ]
+      },
+      {
+        version: 'v3.01.56',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🧹 Καθαρισμός κώδικα: αφαιρέθηκε το ορφανό μονοπάτι «τοπικός φάκελος browser» (κουμπί «Σύνδεση MP3» στο header που δεν έκανε τίποτα). Drive Sync και PC Bridge δεν επηρεάζονται.'
         ]
