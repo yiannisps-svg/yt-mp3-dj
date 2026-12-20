@@ -684,12 +684,37 @@
       min-width: calc(5ch + 14px);
       justify-content: center;
       text-align: center;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.1s;
+      user-select: none;
     }
 
     .deck-time-cut.has-cuts {
       color: #7dd3fc;
       background: rgba(56, 189, 248, 0.22);
       border-color: rgba(56, 189, 248, 0.72);
+    }
+
+    .deck-time-cut.cut-clickable,
+    .list-dur-cut.cut-clickable {
+      cursor: pointer;
+    }
+
+    .deck-time-cut.cut-clickable:hover,
+    .list-dur-cut.cut-clickable:hover {
+      filter: brightness(1.15);
+    }
+
+    .deck-time-cut.cut-clickable:active,
+    .list-dur-cut.cut-clickable:active {
+      transform: scale(0.96);
+    }
+
+    .deck-time-cut.cuts-bypassed {
+      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px dashed rgba(148, 163, 184, 0.55);
+      text-decoration: line-through;
+      opacity: 0.72;
     }
 
     .list-dur-group {
@@ -723,12 +748,27 @@
       border: 1px solid rgba(56, 189, 248, 0.28);
       border-radius: 6px;
       padding: 1px 7px;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s, transform 0.1s;
+      user-select: none;
     }
 
     .list-dur-cut.has-cuts {
       color: #7dd3fc;
       background: rgba(56, 189, 248, 0.22);
       border-color: rgba(56, 189, 248, 0.72);
+    }
+
+    .list-dur-cut.cuts-bypassed {
+      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px dashed rgba(148, 163, 184, 0.55);
+      opacity: 0.85;
+    }
+
+    .list-dur-cut .cut-strike {
+      text-decoration: line-through;
+      opacity: 0.85;
     }
 
     @media (max-width: 480px) {
@@ -1005,6 +1045,15 @@
       border-color: var(--accent-auto);
       background: #064e3b;
       color: #a7f3d0;
+    }
+
+    .cue-row button.cuts-bypassed {
+      opacity: 0.55;
+      border-style: dashed;
+      border-color: #71717a;
+      background: rgba(39, 39, 42, 0.6);
+      color: #a1a1aa;
+      text-decoration: line-through;
     }
 
     .trim-row {
@@ -2649,6 +2698,24 @@
       border-radius: 4px;
       background: #064e3b;
       color: #a7f3d0;
+      transition: opacity 0.15s, filter 0.15s;
+      user-select: none;
+    }
+
+    .q-cue-tag.cut-clickable {
+      cursor: pointer;
+    }
+
+    .q-cue-tag.cut-clickable:hover {
+      filter: brightness(1.18);
+    }
+
+    .q-cue-tag.cuts-bypassed {
+      background: rgba(63, 63, 70, 0.55);
+      color: #a1a1aa;
+      border: 1px dashed rgba(161, 161, 170, 0.55);
+      text-decoration: line-through;
+      opacity: 0.78;
     }
 
     .q-cum-dur {
@@ -3715,7 +3782,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.64)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.65)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4224,7 +4291,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.64</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.65</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4312,7 +4379,7 @@
             <span class="badge-a">DECK A</span>
             <div class="deck-timers">
               <span id="time-a" title="Πραγματικός χρόνος τραγουδιού">00:00 / 00:00</span>
-              <span class="deck-time-cut" id="time-cut-a" title="Διάρκεια μετά τα κοψίματα (Αρχή / Τέλος)">00:00</span>
+              <span class="deck-time-cut" id="time-cut-a" onclick="toggleDeckCutBypass('A')" role="button" title="Διάρκεια μετά τα κοψίματα (Αρχή / Τέλος)">00:00</span>
             </div>
           </div>
           <div class="title-row">
@@ -4347,7 +4414,7 @@
             <span class="badge-b">DECK B</span>
             <div class="deck-timers">
               <span id="time-b" title="Πραγματικός χρόνος τραγουδιού">00:00 / 00:00</span>
-              <span class="deck-time-cut" id="time-cut-b" title="Διάρκεια μετά τα κοψίματα (Αρχή / Τέλος)">00:00</span>
+              <span class="deck-time-cut" id="time-cut-b" onclick="toggleDeckCutBypass('B')" role="button" title="Διάρκεια μετά τα κοψίματα (Αρχή / Τέλος)">00:00</span>
             </div>
           </div>
           <div class="title-row">
@@ -4583,7 +4650,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.64';
+    const APP_VERSION = 'v3.01.65';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -10541,7 +10608,7 @@
         if (d.ytNeedsReload || st !== YT.PlayerState.PLAYING) {
           const resumeSec = (typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1)
             ? d.savedResumeSec
-            : (d.currentTime > 1 ? d.currentTime : (d.track.cueIn || 0));
+            : (d.currentTime > 1 ? d.currentTime : getEffectiveCueInForDeck(d));
           d.ytNeedsReload = false;
           d.appliedCueIn = true;
           try {
@@ -10663,6 +10730,7 @@
         readyToPlay: false,
         isSeeking: false,
         appliedCueIn: false,
+        bypassCutsOverride: null,
         currentTime: 0,
         duration: 0,
         track: null
@@ -10680,6 +10748,7 @@
         readyToPlay: false,
         isSeeking: false,
         appliedCueIn: false,
+        bypassCutsOverride: null,
         currentTime: 0,
         duration: 0,
         track: null
@@ -11003,6 +11072,134 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
+    let bypassAllCuts = false;
+
+    function trackHasSavedCuts(track) {
+      return Boolean(track && track.source !== 'radio' && ((Number(track.cueIn) || 0) > 0 || (Number(track.cueOut) || 0) > 0));
+    }
+
+    function areCutsBypassedForItem(item) {
+      if (!item || item.source === 'radio') return false;
+      if (typeof item.bypassCuts === 'boolean') return item.bypassCuts;
+      return bypassAllCuts;
+    }
+
+    function areCutsBypassedForDeck(d) {
+      if (!d || !d.track || d.source === 'radio') return false;
+      if (typeof d.bypassCutsOverride === 'boolean') return d.bypassCutsOverride;
+      return areCutsBypassedForItem(d.track);
+    }
+
+    function getEffectiveCueInForDeck(d) {
+      if (!d || !d.track || d.source === 'radio' || areCutsBypassedForDeck(d)) return 0;
+      return Math.max(0, Number(d.track.cueIn) || 0);
+    }
+
+    function getEffectiveCueOutForDeck(d) {
+      if (!d || !d.track || d.source === 'radio' || areCutsBypassedForDeck(d)) return 0;
+      return Math.max(0, Number(d.track.cueOut) || 0);
+    }
+
+    function syncPausedDeckPositionForCutToggle(id) {
+      const d = decks[id];
+      if (!d) return;
+      if (!d.playing && d.track && d.source !== 'radio') {
+        const rawCueIn = Math.max(0, Number(d.track.cueIn) || 0);
+        const bypassed = areCutsBypassedForDeck(d);
+        const seekEl = document.getElementById(`seek-${id.toLowerCase()}`);
+        if (bypassed && rawCueIn > 0 && d.currentTime <= rawCueIn + 1.5) {
+          d.currentTime = 0;
+          d.savedResumeSec = null;
+          d.pendingSeekSec = 0;
+          d.appliedCueIn = true;
+          if (d.source === 'youtube') {
+            d.ytNeedsReload = true;
+          } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
+            try { d.audioEl.currentTime = 0; } catch (_) {}
+          }
+          if (seekEl) seekEl.value = 0;
+        } else if (!bypassed && rawCueIn > 0 && d.currentTime < rawCueIn) {
+          d.currentTime = rawCueIn;
+          d.savedResumeSec = null;
+          d.pendingSeekSec = rawCueIn;
+          d.appliedCueIn = false;
+          if (d.source === 'youtube') {
+            d.ytNeedsReload = true;
+          } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
+            try { d.audioEl.currentTime = rawCueIn; } catch (_) {}
+          }
+          if (seekEl && d.duration > 0) {
+            seekEl.value = Math.min(1000, Math.round((rawCueIn / d.duration) * 1000));
+          }
+        }
+      }
+      updateDeckCueButtons(id);
+    }
+
+    function toggleListCutBypass() {
+      if (!bypassAllCuts) {
+        const anySaved = queue.some(trackHasSavedCuts) || trackHasSavedCuts(decks.A?.track) || trackHasSavedCuts(decks.B?.track);
+        if (!anySaved) {
+          showToast('ℹ️ Δεν υπάρχουν αποθηκευμένα κοψίματα (Αρχή / Τέλος) στη λίστα');
+          return;
+        }
+        bypassAllCuts = true;
+      } else {
+        bypassAllCuts = false;
+      }
+      queue.forEach(it => {
+        if (it && 'bypassCuts' in it) delete it.bypassCuts;
+      });
+      ['A', 'B'].forEach(id => {
+        if (decks[id]) {
+          decks[id].bypassCutsOverride = null;
+          if (decks[id].track && 'bypassCuts' in decks[id].track) delete decks[id].track.bypassCuts;
+          syncPausedDeckPositionForCutToggle(id);
+        }
+      });
+      renderQueue();
+      showToast(bypassAllCuts
+        ? '🔓 Κοψίματα OFF — όλη η λίστα παίζει ολόκληρα τραγούδια (τα κοψίματα διατηρούνται)'
+        : '✂️ Κοψίματα ON — ενεργά ξανά τα σημεία Αρχή / Τέλος');
+    }
+
+    function toggleDeckCutBypass(id) {
+      const d = decks[id];
+      if (!d || !d.track || d.source === 'radio') return;
+      if (!trackHasSavedCuts(d.track)) {
+        showToast('ℹ️ Αυτό το τραγούδι δεν έχει κοψίματα (Αρχή / Τέλος)');
+        return;
+      }
+      const nextBypass = !areCutsBypassedForDeck(d);
+      d.bypassCutsOverride = nextBypass;
+      syncPausedDeckPositionForCutToggle(id);
+      showToast(nextBypass
+        ? `🔓 Deck ${id}: παίζει ολόκληρο (τα κοψίματα διατηρούνται)`
+        : `✂️ Deck ${id}: ενεργά τα κοψίματα (Αρχή / Τέλος)`);
+    }
+
+    function toggleQueueItemCutBypass(idx) {
+      if (viewingHistory) return;
+      const item = queue[idx];
+      if (!item || !trackHasSavedCuts(item)) return;
+      const nextBypass = !areCutsBypassedForItem(item);
+      if (nextBypass === bypassAllCuts) delete item.bypassCuts;
+      else item.bypassCuts = nextBypass;
+      ['A', 'B'].forEach(id => {
+        const d = decks[id];
+        if (d && d.track && d.track.uri === item.uri && d.track.source === item.source) {
+          if (item.bypassCuts === undefined) delete d.track.bypassCuts;
+          else d.track.bypassCuts = item.bypassCuts;
+          d.bypassCutsOverride = null;
+          syncPausedDeckPositionForCutToggle(id);
+        }
+      });
+      renderQueue();
+      showToast(nextBypass
+        ? `🔓 Ολόκληρο: ${item.title} (τα κοψίματα διατηρούνται)`
+        : `✂️ Ενεργά κοψίματα: ${item.title}`);
+    }
+
     function computeTrimmedDeckTime(track, cur, dur) {
       const safeCur = Math.max(0, Number(cur) || 0);
       const safeDur = Math.max(0, Number(dur) || 0);
@@ -11037,8 +11234,17 @@
         } else {
           cutEl.style.display = 'inline-flex';
           const { cutDur, hasCuts } = computeTrimmedDeckTime(d?.track, cur, dur);
+          const hasSavedCuts = trackHasSavedCuts(d?.track);
+          const bypassed = hasSavedCuts && areCutsBypassedForDeck(d);
           cutEl.textContent = formatTime(cutDur);
-          cutEl.classList.toggle('has-cuts', hasCuts);
+          cutEl.classList.toggle('has-cuts', hasCuts && !bypassed);
+          cutEl.classList.toggle('cuts-bypassed', bypassed);
+          cutEl.classList.toggle('cut-clickable', hasSavedCuts);
+          cutEl.title = !hasSavedCuts
+            ? 'Δεν υπάρχουν κοψίματα (Αρχή / Τέλος) σε αυτό το κομμάτι'
+            : (bypassed
+                ? 'Κοψίματα OFF (παίζει ολόκληρο) — πάτα για επαναφορά κοψιμάτων'
+                : 'Διάρκεια μετά τα κοψίματα — πάτα για να παίξει ολόκληρο (χωρίς να χαθούν τα κοψίματα)');
         }
       }
     }
@@ -11066,6 +11272,7 @@
     // --- CUE IN / CUE OUT LOGIC ---
     function updateDeckCueButtons(id) {
       const track = decks[id].track;
+      const bypassed = areCutsBypassedForDeck(decks[id]);
       const inBtn = document.getElementById(`cue-in-btn-${id.toLowerCase()}`);
       const outBtn = document.getElementById(`cue-out-btn-${id.toLowerCase()}`);
 
@@ -11076,6 +11283,7 @@
         inBtn.textContent = '✂️ Αρχή: 00:00';
         inBtn.classList.remove('cue-active');
       }
+      inBtn.classList.toggle('cuts-bypassed', Boolean(track && track.cueIn > 0 && bypassed));
 
       if (track && track.cueOut > 0) {
         outBtn.textContent = `✂️ Τέλος: ${formatTime(track.cueOut)}`;
@@ -11084,6 +11292,7 @@
         outBtn.textContent = '✂️ Τέλος: —';
         outBtn.classList.remove('cue-active');
       }
+      outBtn.classList.toggle('cuts-bypassed', Boolean(track && track.cueOut > 0 && bypassed));
       updateSeekBarCueHighlight(id);
       updateDeckTimeDisplay(id, decks[id]?.currentTime || 0, decks[id]?.duration || 0);
     }
@@ -11093,8 +11302,8 @@
       const seekEl = document.getElementById(`seek-${id.toLowerCase()}`);
       if (!seekEl) return;
       const dur = (d && d.duration > 0) ? d.duration : ((d && d.track && d.track.durationSec > 0) ? d.track.durationSec : 0);
-      const cueIn = Math.max(0, Number(d?.track?.cueIn) || 0);
-      const cueOut = Math.max(0, Number(d?.track?.cueOut) || 0);
+      const cueIn = getEffectiveCueInForDeck(d);
+      const cueOut = getEffectiveCueOutForDeck(d);
       const hasTrim = dur > 0 && (cueIn > 0 || (cueOut > 0 && cueOut < dur));
       const key = hasTrim ? `${dur.toFixed(1)}:${cueIn.toFixed(1)}:${cueOut.toFixed(1)}` : 'none';
       if (d && d._lastCueGradKey === key) return;
@@ -11149,12 +11358,25 @@
       return d.currentTime || 0;
     }
 
+    function ensureDeckCutsActiveAfterEdit(d) {
+      if (!d || !d.track || !areCutsBypassedForDeck(d)) return;
+      d.bypassCutsOverride = bypassAllCuts ? false : null;
+      if (bypassAllCuts) d.track.bypassCuts = false;
+      else delete d.track.bypassCuts;
+      const inQ = queue.find(q => q.uri === d.track.uri && q.source === d.track.source);
+      if (inQ) {
+        if (bypassAllCuts) inQ.bypassCuts = false;
+        else delete inQ.bypassCuts;
+      }
+    }
+
     function setDeckCueIn(id) {
       const d = decks[id];
       if (!d.track || d.source === 'radio') { showToast('Φόρτωσε πρώτα ένα τραγούδι στο Deck'); return; }
       const liveSec = readLiveDeckTimeSec(d);
       const sec = Math.max(0, Math.round(liveSec));
       d.track.cueIn = sec;
+      ensureDeckCutsActiveAfterEdit(d);
       d.currentTime = sec;
       d.appliedCueIn = true;
       if (sec > 0) {
@@ -11193,6 +11415,7 @@
         return;
       }
       d.track.cueOut = sec;
+      ensureDeckCutsActiveAfterEdit(d);
       updateDeckCueButtons(id);
       syncTrackCuesToQueue(d.track);
       showToast(`🏁 Cue Out ορίστηκε στο ${formatTime(sec)}`);
@@ -11699,10 +11922,12 @@
           d.pendingSeekSec = null;
           d.appliedCueIn = true;
           setTimeout(() => { try { d.ytPlayer.seekTo(seekTarget, true); } catch (e) {} }, 180);
-        } else if (!d.appliedCueIn && d.track && d.track.cueIn > 0) {
-          d.appliedCueIn = true;
-          const cueTarget = d.track.cueIn;
-          setTimeout(() => { try { d.ytPlayer.seekTo(cueTarget, true); } catch (e) {} }, 220);
+        } else if (!d.appliedCueIn) {
+          const cueTarget = getEffectiveCueInForDeck(d);
+          if (cueTarget > 0) {
+            d.appliedCueIn = true;
+            setTimeout(() => { try { d.ytPlayer.seekTo(cueTarget, true); } catch (e) {} }, 220);
+          }
         }
         updateDeckUI(id);
         requestWakeLock();
@@ -11738,7 +11963,7 @@
         }
 
         const track = d.track;
-        const resumeSec = Math.max(d.currentTime || 0, track?.cueIn || 0);
+        const resumeSec = Math.max(d.currentTime || 0, getEffectiveCueInForDeck(d));
 
         const switchDeckToYoutubeFallback = () => {
           d._fallbackAttempted = true;
@@ -12132,9 +12357,10 @@
         d.playing = true;
         d.userPaused = false;
         d.readyToPlay = false;
-        if (d.source !== 'radio' && !d.appliedCueIn && d.track && d.track.cueIn > 0) {
+        const effCueIn = d.source !== 'radio' ? getEffectiveCueInForDeck(d) : 0;
+        if (d.source !== 'radio' && !d.appliedCueIn && effCueIn > 0) {
           d.appliedCueIn = true;
-          audio.currentTime = d.track.cueIn;
+          audio.currentTime = effCueIn;
         }
         updateDeckUI(id);
         requestWakeLock();
@@ -12224,8 +12450,10 @@
       revokeDeckOwnedOfflineUrl(d);
       d.track = track;
       d.source = track.source;
+      d.bypassCutsOverride = null;
+      const effCueIn = getEffectiveCueInForDeck(d);
       d.duration = 0;
-      d.currentTime = track.cueIn || 0;
+      d.currentTime = effCueIn;
       d.appliedCueIn = false;
       d._offlineEntryKind = '';
       d._fallbackAttempted = false;
@@ -12290,8 +12518,8 @@
         setDeckOverlayState(id, 'mp3', '💾 Offline MP3', track.title);
         ensureMp3AudioLevelerForDeck(id);
         d.audioEl.src = resolvedOfflineUrl;
-        if (track.cueIn > 0) {
-          d.audioEl.currentTime = track.cueIn;
+        if (effCueIn > 0) {
+          d.audioEl.currentTime = effCueIn;
           d.appliedCueIn = true;
         }
         if (autoPlay) {
@@ -12306,7 +12534,7 @@
       } else if (track.source === 'youtube') {
         setDeckOverlayState(id, 'youtube');
         if (d.ytReady) {
-          const startSec = track.cueIn || 0;
+          const startSec = effCueIn;
           if (autoPlay) {
             d.appliedCueIn = true;
             d.ytPlayer.loadVideoById({ videoId: track.uri, startSeconds: startSec });
@@ -12330,8 +12558,8 @@
         if (objUrl) {
           ensureMp3AudioLevelerForDeck(id);
           d.audioEl.src = objUrl;
-          if (track.cueIn > 0) {
-            d.audioEl.currentTime = track.cueIn;
+          if (effCueIn > 0) {
+            d.audioEl.currentTime = effCueIn;
             d.appliedCueIn = true;
           }
           if (autoPlay) {
@@ -12349,8 +12577,8 @@
           if (!blobUrl || d.track !== track) return;
           ensureMp3AudioLevelerForDeck(id);
           d.audioEl.src = blobUrl;
-          if (track.cueIn > 0) {
-            d.audioEl.currentTime = track.cueIn;
+          if (effCueIn > 0) {
+            d.audioEl.currentTime = effCueIn;
             d.appliedCueIn = true;
           }
           if (autoPlay) {
@@ -12369,8 +12597,9 @@
     function stopDeck(id, preserveResumePos = false) {
       const d = decks[id];
       d.userPaused = true;
+      const effCueOut = getEffectiveCueOutForDeck(d);
       const reachedEnd = (d.duration > 0 && d.currentTime >= d.duration - 2.5) ||
-        (d.track && d.track.cueOut > 0 && d.currentTime >= d.track.cueOut - 1.5);
+        (effCueOut > 0 && d.currentTime >= effCueOut - 1.5);
 
       if (preserveResumePos && d.track && d.source !== 'radio' && !reachedEnd && d.currentTime > 1) {
         d.savedResumeSec = d.currentTime;
@@ -12428,7 +12657,7 @@
             ? d.pendingSeekSec
             : ((wasStalledPlaying && d.currentTime > 1)
                 ? d.currentTime
-                : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : (d.track.cueIn || 0)));
+                : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : getEffectiveCueInForDeck(d)));
           d.pendingSeekSec = null;
           const mustReload = Boolean(
             d.ytNeedsReload ||
@@ -12482,11 +12711,12 @@
           if (isIOSDevice) focusDeckForIOS(id);
           ensureMp3AudioLevelerForDeck(id);
           d.userPaused = false;
-          const resumeSec = (typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0)
+          const hasPendingSeek = typeof d.pendingSeekSec === 'number' && d.pendingSeekSec >= 0;
+          const resumeSec = hasPendingSeek
             ? d.pendingSeekSec
-            : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : (d.track.cueIn || 0));
+            : ((typeof d.savedResumeSec === 'number' && d.savedResumeSec > 1) ? d.savedResumeSec : getEffectiveCueInForDeck(d));
           d.pendingSeekSec = null;
-          if (resumeSec > 0) {
+          if (hasPendingSeek || resumeSec > 0) {
             try { d.audioEl.currentTime = resumeSec; } catch (e) {}
           }
           d.audioEl.play();
@@ -15589,12 +15819,13 @@
           document.getElementById(`seek-${id.toLowerCase()}`).value = sliderVal;
         }
 
-        const effectiveEnd = (d.track && d.track.cueOut > 0 && (dur === 0 || d.track.cueOut < dur))
-          ? d.track.cueOut
+        const effCueOut = getEffectiveCueOutForDeck(d);
+        const effectiveEnd = (effCueOut > 0 && (dur === 0 || effCueOut < dur))
+          ? effCueOut
           : dur;
 
-        if (!autoDJ && d.playing && d.track && d.track.cueOut > 0 && cur >= d.track.cueOut) {
-          const cueResetSec = d.track.cueIn || 0;
+        if (!autoDJ && d.playing && effCueOut > 0 && cur >= effCueOut) {
+          const cueResetSec = getEffectiveCueInForDeck(d);
           stopDeck(id, false);
           d.currentTime = cueResetSec;
           d.savedResumeSec = cueResetSec > 0 ? cueResetSec : null;
@@ -15603,7 +15834,7 @@
           } else if (d.source === 'mp3' || d.source === 'drive_mp3') {
             try { d.audioEl.currentTime = cueResetSec; } catch (e) {}
           }
-          showToast(`🏁 Έφτασε στο Cue Out (${formatTime(d.track.cueOut)})`);
+          showToast(`🏁 Έφτασε στο Cue Out (${formatTime(effCueOut)})`);
         }
 
         if (autoDJ && d.playing && !isTransitioning && effectiveEnd > (autoLeadSec + 3) && (effectiveEnd - cur) <= autoLeadSec) {
@@ -16305,7 +16536,7 @@
     }
 
     function getCleanQueueCopy(preservePlayed = false) {
-      return queue.map(({ objectUrl, _timeout, played, ...rest }) => (
+      return queue.map(({ objectUrl, _timeout, played, bypassCuts, ...rest }) => (
         preservePlayed ? { ...rest, played: Boolean(played) } : rest
       ));
     }
@@ -16864,6 +17095,7 @@
       };
 
       infoArea.addEventListener('touchstart', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.q-cue-tag, .q-tag-editable')) return;
         if (e.touches && e.touches.length === 1) {
           startPress(e.touches[0].clientX, e.touches[0].clientY);
         }
@@ -16883,6 +17115,7 @@
       infoArea.addEventListener('touchcancel', cancelPress);
 
       infoArea.addEventListener('mousedown', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.q-cue-tag, .q-tag-editable')) return;
         if (e.button === 0) startPress(e.clientX, e.clientY);
       });
       infoArea.addEventListener('mousemove', (e) => {
@@ -17039,7 +17272,7 @@
           return item.title && normalizeComparisonStr(item.title).includes(normFilterQuery);
         });
 
-      const getItemEffDur = (item) => {
+      const getItemSavedCutDur = (item) => {
         if (!item || item.source === 'radio' || item.embedStatus === 'blocked') return { sec: 0, est: false };
         const cueIn = Math.max(0, Number(item.cueIn) || 0);
         const cueOut = Math.max(0, Number(item.cueOut) || 0);
@@ -17055,6 +17288,7 @@
         if (item.durationSec && item.durationSec > 0) return { sec: item.durationSec, est: false };
         return { sec: 216, est: true };
       };
+      const getItemEffDur = (item) => areCutsBypassedForItem(item) ? getItemRawDur(item) : getItemSavedCutDur(item);
       const formatCumDur = (totalSec, hasEst) => {
         const s = Math.max(0, Math.round(totalSec));
         const h = Math.floor(s / 3600);
@@ -17068,32 +17302,46 @@
       const cumDurationByIdx = [];
       let rawTotalSec = 0;
       let rawTotalHasEst = false;
-      let runningSec = 0;
-      let runningHasEst = false;
-      let unplayedSec = 0;
-      let unplayedHasEst = false;
+      let savedCutTotalSec = 0;
+      let savedCutTotalHasEst = false;
+      let effTotalSec = 0;
+      let effTotalHasEst = false;
+      let effUnplayedSec = 0;
+      let effUnplayedHasEst = false;
       activeData.forEach((it, i) => {
         const rawD = getItemRawDur(it);
         if (rawD.sec > 0) {
           rawTotalSec += rawD.sec;
           if (rawD.est) rawTotalHasEst = true;
         }
+        const savedCutD = getItemSavedCutDur(it);
+        if (savedCutD.sec > 0) {
+          savedCutTotalSec += savedCutD.sec;
+          if (savedCutD.est) savedCutTotalHasEst = true;
+        }
         const d = getItemEffDur(it);
         if (d.sec > 0) {
-          runningSec += d.sec;
-          if (d.est) runningHasEst = true;
+          effTotalSec += d.sec;
+          if (d.est) effTotalHasEst = true;
           if (!it.played) {
-            unplayedSec += d.sec;
-            if (d.est) unplayedHasEst = true;
+            effUnplayedSec += d.sec;
+            if (d.est) effUnplayedHasEst = true;
           }
         }
-        cumDurationByIdx[i] = !it.played ? { sec: unplayedSec, est: unplayedHasEst } : null;
+        cumDurationByIdx[i] = !it.played ? { sec: effUnplayedSec, est: effUnplayedHasEst } : null;
       });
 
       const nonRadioCount = filteredEntries.filter(({ item }) => item.source !== 'radio').length;
-      const hasAnyCut = Boolean(rawTotalSec > 0 && Math.abs(rawTotalSec - runningSec) >= 1);
-      const estDurationHtml = (!isRadioPlaylist && !viewingHistory && !listFilterQuery && nonRadioCount > 0 && (runningSec > 0 || rawTotalSec > 0))
-        ? `<span class="list-dur-group"><span class="list-dur-raw" title="Συνολικός χρόνος τραγουδιών χωρίς τα κοψίματα">⏱️ ${formatCumDur(rawTotalSec, rawTotalHasEst)}</span><span class="list-dur-cut${hasAnyCut ? ' has-cuts' : ''}" title="Υπόλοιπος / Συνολικός χρόνος μετά τα κοψίματα (Αρχή / Τέλος)">Υπ: ${formatCumDur(unplayedSec, unplayedHasEst)} / Σύν: ${formatCumDur(runningSec, runningHasEst)}</span></span>`
+      const hasAnySavedCut = activeData.some(trackHasSavedCuts);
+      const listCutTitle = bypassAllCuts
+        ? 'Κοψίματα OFF (ολόκληρα τραγούδια) — πάτα για επαναφορά κοψιμάτων'
+        : (hasAnySavedCut
+            ? 'Υπόλοιπος / Συνολικός χρόνος με κοψίματα — πάτα για να παίξει όλη η λίστα ολόκληρα τραγούδια'
+            : 'Δεν υπάρχουν αποθηκευμένα κοψίματα (Αρχή / Τέλος) στη λίστα');
+      const estDurationHtml = (!isRadioPlaylist && !viewingHistory && !listFilterQuery && nonRadioCount > 0 && (effTotalSec > 0 || rawTotalSec > 0))
+        ? (bypassAllCuts
+            ? `<span class="list-dur-group"><span class="list-dur-raw" title="Υπόλοιπος / Συνολικός χρόνος (ολόκληρα τραγούδια)">⏱️ Υπ: ${formatCumDur(effUnplayedSec, effUnplayedHasEst)} / Σύν: ${formatCumDur(effTotalSec, effTotalHasEst)}</span><span class="list-dur-cut cuts-bypassed cut-clickable" onclick="toggleListCutBypass()" role="button" title="${listCutTitle}">${hasAnySavedCut ? `✂️ <span class="cut-strike">${formatCumDur(savedCutTotalSec, savedCutTotalHasEst)}</span> OFF` : '✂️ OFF'}</span></span>`
+            : `<span class="list-dur-group"><span class="list-dur-raw" title="Συνολικός χρόνος τραγουδιών χωρίς τα κοψίματα">⏱️ ${formatCumDur(rawTotalSec, rawTotalHasEst)}</span><span class="list-dur-cut${hasAnySavedCut ? ' has-cuts cut-clickable' : ''}" onclick="toggleListCutBypass()" role="button" title="${listCutTitle}">Υπ: ${formatCumDur(effUnplayedSec, effUnplayedHasEst)} / Σύν: ${formatCumDur(effTotalSec, effTotalHasEst)}</span></span>`)
         : '';
 
       const countDisplay = listFilterQuery
@@ -17147,8 +17395,20 @@
           else if (item.embedStatus === 'blocked') statusBadge = '<span class="q-status-err">🔒</span>';
           else statusBadge = '<span class="q-status-chk">⏳</span>';
         }
-        const cueBadge = (!isRadio && (item.cueIn > 0 || item.cueOut > 0))
-          ? `<span class="q-cue-tag">✂️ ${item.cueIn > 0 ? formatTime(item.cueIn) : '00:00'}→${item.cueOut > 0 ? formatTime(item.cueOut) : 'End'}</span>`
+        const itemHasCuts = !isRadio && (item.cueIn > 0 || item.cueOut > 0);
+        const itemCutsBypassed = itemHasCuts && areCutsBypassedForItem(item);
+        const cueClickAttr = (!viewingHistory && itemHasCuts)
+          ? `onclick="event.stopPropagation(); toggleQueueItemCutBypass(${idx});" role="button"`
+          : '';
+        const cueTitleAttr = itemHasCuts
+          ? (viewingHistory
+              ? (itemCutsBypassed ? 'Κομμάτι με κοψίματα (προσωρινά ανενεργά)' : 'Κομμάτι με κοψίματα (Αρχή / Τέλος)')
+              : (itemCutsBypassed
+                  ? 'Κοψίματα OFF (παίζει ολόκληρο) — πάτα για επαναφορά κοψιμάτων'
+                  : 'Πάτα για να παίξει ολόκληρο (χωρίς να χαθούν τα κοψίματα)'))
+          : '';
+        const cueBadge = itemHasCuts
+          ? `<span class="q-cue-tag${!viewingHistory ? ' cut-clickable' : ''}${itemCutsBypassed ? ' cuts-bypassed' : ''}" ${cueClickAttr} title="${cueTitleAttr}">✂️ ${item.cueIn > 0 ? formatTime(item.cueIn) : '00:00'}→${item.cueOut > 0 ? formatTime(item.cueOut) : 'End'}</span>`
           : '';
         const cumDurBadge = '';
         const playedBadge = (!viewingHistory && !isRadio && item.played) ? '<span class="q-status-played">✓</span>' : '';
@@ -18064,12 +18324,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.64';
+    const CURRENT_RELEASE_TAG = 'v3.01.65';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.64',
+        version: 'v3.01.65',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔓 Προσωρινή παράκαμψη κοψιμάτων (ολόκληρα τραγούδια) με 1 κλικ στον μπλε μετρητή της λίστας (όλη η λίστα), στον μπλε μετρητή κάθε Deck (ακόμα και live την ώρα που παίζει) ή στο badge `✂️` μεμονωμένου τραγουδιού — χωρίς να χάνονται ποτέ τα αποθηκευμένα `✂️ Αρχή / Τέλος`.',
+          '⏱️ Δυναμικοί μετρητές χρόνου στη λίστα (λευκός & μπλε) που ενημερώνονται αυτόματα ανάλογα με την παράκαμψη.'
+        ]
+      },
+      {
+        version: 'v3.01.64',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '⏱️ Συμπαγής μπλε μετρητής καθαρής διάρκειας μετά τα κοψίματα στα Decks A/B (χωρίς διπλή εμφάνιση του χρόνου που πέρασε).',
           '🕒 Λευκός συνολικός μετρητής διάρκειας (χωρίς κοψίματα) και μπλε μετρητής υπολοίπου/συνόλου (μετά τα κοψίματα) στο header της λίστας.',
