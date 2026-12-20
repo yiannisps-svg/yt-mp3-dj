@@ -3343,7 +3343,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.60)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.61)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3505,8 +3505,9 @@
           <button type="button" class="ui-mode-pill-btn" id="btn-uimode-basic" onclick="setUiMode('basic')">🔵 Basic</button>
           <button type="button" class="ui-mode-pill-btn" id="btn-uimode-advanced" onclick="setUiMode('advanced')">🟣 Advanced</button>
         </div>
-        <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:8px;">
-          Κάθε Mode φορτώνει τις προεπιλογές του. Μπορείς να ανοίξεις/κλείσεις μεμονωμένα ό,τι χρειάζεσαι:
+        <div style="font-size:0.76em; color:var(--text-muted); margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span>Κάθε Mode θυμάται τις αλλαγές που του κάνεις παρακάτω:</span>
+          <button type="button" onclick="resetCurrentUiModeDefaults()" style="min-height:26px; padding:2px 8px; font-size:0.9em;" title="Επαναφορά προεπιλεγμένων επιλογών για το τρέχον Mode">↩️ Επαναφορά Mode</button>
         </div>
         <div class="ui-feat-grid" id="ui-feat-overrides-grid">
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showCue" onchange="toggleUiFeature('showCue', this.checked)" /><span>✂️ Αρχή / ✂️ Τέλος (Cue)</span></label>
@@ -3821,7 +3822,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.60</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.61</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4154,7 +4155,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.60';
+    const APP_VERSION = 'v3.01.61';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -16686,12 +16687,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.60';
+    const CURRENT_RELEASE_TAG = 'v3.01.61';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.60',
+        version: 'v3.01.61',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎚️ Κάθε UI Mode (Play, Basic, Advanced) θυμάται πλέον ξεχωριστά τις προσαρμοσμένες επιλογές του (π.χ. History στο Play) χωρίς να χάνονται όταν αλλάζεις mode.',
+          '↩️ Προστέθηκε κουμπί «Επαναφορά Mode» στα Settings για επαναφορά των προεπιλογών του τρέχοντος mode.'
+        ]
+      },
+      {
+        version: 'v3.01.60',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '📜 Το History έγινε ξεχωριστή επιλογή στα UI Modes (Play / Basic / Advanced & Settings).',
           '🔵 Το Basic Mode (με ενεργά Αρχή/Τέλος, Διαχείριση Λιστών, Διπλά/Έλεγχο & Κουμπί Οδηγού) είναι πλέον το προεπιλεγμένο mode στο πρώτο άνοιγμα.'
@@ -17737,10 +17747,29 @@
       return (saved && UI_MODE_PRESETS[saved]) ? saved : 'basic';
     })();
 
+    let uiModeCustomFlags = (() => {
+      try {
+        const raw = localStorage.getItem('shdj_ui_mode_flags');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (_) {}
+      return {};
+    })();
+
     let uiFeatureFlags = (() => {
       try {
+        if (uiModeCustomFlags[currentUiMode]) {
+          return { ...UI_MODE_PRESETS[currentUiMode], ...uiModeCustomFlags[currentUiMode] };
+        }
         const raw = localStorage.getItem('shdj_ui_features');
-        if (raw) return { ...UI_MODE_PRESETS[currentUiMode], ...JSON.parse(raw) };
+        if (raw) {
+          const migrated = { ...UI_MODE_PRESETS[currentUiMode], ...JSON.parse(raw) };
+          uiModeCustomFlags[currentUiMode] = migrated;
+          localStorage.setItem('shdj_ui_mode_flags', JSON.stringify(uiModeCustomFlags));
+          return migrated;
+        }
       } catch (_) {}
       return { ...UI_MODE_PRESETS[currentUiMode] };
     })();
@@ -17801,12 +17830,22 @@
     function setUiMode(mode) {
       if (!UI_MODE_PRESETS[mode]) return;
       currentUiMode = mode;
-      uiFeatureFlags = { ...UI_MODE_PRESETS[mode] };
+      uiFeatureFlags = { ...UI_MODE_PRESETS[mode], ...(uiModeCustomFlags[mode] || {}) };
       localStorage.setItem('shdj_ui_mode', currentUiMode);
       localStorage.setItem('shdj_ui_features', JSON.stringify(uiFeatureFlags));
       applyUiModeAndFeatures();
       const labels = { play: '🟢 Play (Μόνο τα απαραίτητα)', basic: '🔵 Basic (Καθημερινή χρήση)', advanced: '🟣 Advanced (Όλα ανοιχτά)' };
       showToast(`🎚️ Επίπεδο: ${labels[mode] || mode}`);
+    }
+
+    function resetCurrentUiModeDefaults() {
+      if (!UI_MODE_PRESETS[currentUiMode]) return;
+      delete uiModeCustomFlags[currentUiMode];
+      uiFeatureFlags = { ...UI_MODE_PRESETS[currentUiMode] };
+      localStorage.setItem('shdj_ui_mode_flags', JSON.stringify(uiModeCustomFlags));
+      localStorage.setItem('shdj_ui_features', JSON.stringify(uiFeatureFlags));
+      applyUiModeAndFeatures();
+      showToast('↩️ Επαναφέρθηκαν οι προεπιλογές του Mode');
     }
 
     function cycleUiMode() {
@@ -17817,6 +17856,8 @@
 
     function toggleUiFeature(featKey, enabled) {
       uiFeatureFlags[featKey] = Boolean(enabled);
+      uiModeCustomFlags[currentUiMode] = { ...uiFeatureFlags };
+      localStorage.setItem('shdj_ui_mode_flags', JSON.stringify(uiModeCustomFlags));
       localStorage.setItem('shdj_ui_features', JSON.stringify(uiFeatureFlags));
       applyUiModeAndFeatures();
     }
