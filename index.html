@@ -2851,7 +2851,9 @@
     body.ui-hide-cue .cue-row { display: none !important; }
     body.ui-hide-gain .trim-row { display: none !important; }
     body.ui-hide-vol .vol-group { display: none !important; }
-    body.ui-hide-pl-manage .playlist-btns { display: none !important; }
+    body.ui-hide-pl-manage .playlist-btns > *:not(#btn-history-toggle) { display: none !important; }
+    body.ui-hide-history #btn-history-toggle { display: none !important; }
+    body.ui-hide-pl-manage.ui-hide-history .playlist-btns { display: none !important; }
     body.ui-hide-pl-advanced #btn-merge-pl,
     body.ui-hide-pl-advanced #btn-friends-pl { display: none !important; }
     body.ui-hide-list-tools #btn-ai-arrange,
@@ -3341,7 +3343,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.59)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.60)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3513,7 +3515,8 @@
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPartyAi" onchange="toggleUiFeature('showPartyAi', this.checked)" /><span>🎭 Party AI</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showRemote" onchange="toggleUiFeature('showRemote', this.checked)" /><span>📱 Τηλεκοντρόλ (Remote)</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showHelp" onchange="toggleUiFeature('showHelp', this.checked)" /><span>❓ Κουμπί Οδηγού</span></label>
-          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPlManage" onchange="toggleUiFeature('showPlManage', this.checked)" /><span>💾 Διαχείριση Λιστών (Save/Νέα/History/Share)</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPlManage" onchange="toggleUiFeature('showPlManage', this.checked)" /><span>💾 Διαχείριση Λιστών (Save/Νέα/Share)</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showHistory" onchange="toggleUiFeature('showHistory', this.checked)" /><span>📜 History</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPlAdvanced" onchange="toggleUiFeature('showPlAdvanced', this.checked)" /><span>🔀 Merge & Λίστες Φίλων</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showListTools" onchange="toggleUiFeature('showListTools', this.checked)" /><span>🧹 Διπλά & 🔄 Έλεγχος</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showListAdvanced" onchange="toggleUiFeature('showListAdvanced', this.checked)" /><span>✨ AI Arrange & 🏷️ Alias</span></label>
@@ -3818,7 +3821,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.59</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.60</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4151,7 +4154,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.59';
+    const APP_VERSION = 'v3.01.60';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -16683,12 +16686,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.59';
+    const CURRENT_RELEASE_TAG = 'v3.01.60';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.59',
+        version: 'v3.01.60',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📜 Το History έγινε ξεχωριστή επιλογή στα UI Modes (Play / Basic / Advanced & Settings).',
+          '🔵 Το Basic Mode (με ενεργά Αρχή/Τέλος, Διαχείριση Λιστών, Διπλά/Έλεγχο & Κουμπί Οδηγού) είναι πλέον το προεπιλεγμένο mode στο πρώτο άνοιγμα.'
+        ]
+      },
+      {
+        version: 'v3.01.59',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '⚡ Ταχύτητα: οι συχνές αλλαγές στη λίστα (drag & drop, «παίχτηκε», αλλαγές σειράς) δεν ξαναγράφουν όλες τις λίστες στη μνήμη σε κάθε κίνηση — η αποθήκευση γίνεται ομαδικά (~0,5 δευτ.) και αναγκαστικά όταν κλείνει/κρύβεται η σελίδα. Οι υπόλοιπες ενέργειες (Save As, διαγραφή, import) αποθηκεύουν αμέσως όπως πριν.'
         ]
@@ -17678,6 +17690,7 @@
         showGain: false,
         showVol: false,
         showPlManage: false,
+        showHistory: false,
         showPlAdvanced: false,
         showListTools: false,
         showListAdvanced: false,
@@ -17693,6 +17706,7 @@
         showGain: false,
         showVol: false,
         showPlManage: true,
+        showHistory: true,
         showPlAdvanced: false,
         showListTools: true,
         showListAdvanced: false,
@@ -17708,6 +17722,7 @@
         showGain: true,
         showVol: true,
         showPlManage: true,
+        showHistory: true,
         showPlAdvanced: true,
         showListTools: true,
         showListAdvanced: true,
@@ -17719,7 +17734,7 @@
 
     let currentUiMode = (() => {
       const saved = localStorage.getItem('shdj_ui_mode');
-      return (saved && UI_MODE_PRESETS[saved]) ? saved : 'play';
+      return (saved && UI_MODE_PRESETS[saved]) ? saved : 'basic';
     })();
 
     let uiFeatureFlags = (() => {
@@ -17740,6 +17755,7 @@
       body.classList.toggle('ui-hide-gain', !f.showGain);
       body.classList.toggle('ui-hide-vol', !f.showVol);
       body.classList.toggle('ui-hide-pl-manage', !f.showPlManage);
+      body.classList.toggle('ui-hide-history', !f.showHistory);
       body.classList.toggle('ui-hide-pl-advanced', !f.showPlAdvanced);
       body.classList.toggle('ui-hide-list-tools', !f.showListTools);
       body.classList.toggle('ui-hide-list-advanced', !f.showListAdvanced);
