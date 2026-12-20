@@ -3341,7 +3341,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.54)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.55)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -3776,20 +3776,7 @@
           🔌 Έλεγχος Bridge & Σάρωση Φακέλου (PC)
         </button>
 
-        <div style="font-size:0.82em; font-weight:700; color:var(--accent-auto); margin:6px 0 4px 0;">📱 Κινητό / Browser Offline Φάκελος</div>
-        <label class="flag-label" style="font-size:0.8em; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="offline-mobile-idb-chk" onchange="saveOfflineSettings()" />
-          <span>💾 Αυτόματη φόρτωση MP3 στο άνοιγμα (Αποθήκευση στον Browser)</span>
-        </label>
-        <div style="font-size:0.75em; color:var(--text-muted); margin-bottom:8px; line-height:1.35;">
-          ON: Τα MP3 ανοίγουν αυτόματα σε PC, Android &amp; iPhone. OFF: Κρατάει μόνο το ελαφρύ Index (0 χώρος), αλλά μετά από reload θέλει «Ανανέωση Index».
-        </div>
-        <div class="drive-actions-grid" style="margin-bottom:6px;">
-          <button onclick="pickOfflineFolder()">📱 Επιλογή Φακέλου / MP3</button>
-          <button id="btn-offline-refresh-index" onclick="refreshOfflineIndex()">🔄 Ανανέωση Index</button>
-        </div>
-        <button class="btn-del" onclick="clearOfflineMobileCache()" style="width:100%;">🗑️ Καθαρισμός Index & Cache</button>
-        <input type="file" id="offline-folder-picker" webkitdirectory multiple accept="audio/*" style="display:none" onchange="handleOfflineFolderFiles(this.files)" />
+        <button class="btn-del" onclick="clearOfflineMobileCache()" style="width:100%;">🗑️ Καθαρισμός Offline Cache</button>
       </div>
 
       <!-- 8. Προτάσεις Μετονομασίας Τίτλων (Top 5) -->
@@ -3831,7 +3818,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.54</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.55</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4151,7 +4138,7 @@
 
   <script>
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.54';
+    const APP_VERSION = 'v3.01.55';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -16716,12 +16703,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.54';
+    const CURRENT_RELEASE_TAG = 'v3.01.55';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.54',
+        version: 'v3.01.55',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🧹 Απλοποίηση ρυθμίσεων Offline MP3: αφαιρέθηκε η ενότητα «Κινητό / Browser Offline Φάκελος» από τα Settings (παραμένουν το PC Bridge, το Google Drive Offline MP3 Sync και το κουμπί «🗑️ Καθαρισμός Offline Cache»).'
+        ]
+      },
+      {
+        version: 'v3.01.54',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '☁️ Αυτόματο Google Drive Offline MP3 Sync (OPFS + lazy IndexedDB fallback): επίλεξε τον φάκελο MP3 του Drive μία φορά και το tablet/κινητό/PC κατεβάζει αυτόματα μόνο τα νέα τραγούδια και διαγράφει όσα έσβησες — 100% offline με 0 κλικ στο άνοιγμα.',
           '💻 Προστέθηκε επιλογή «Όλοι οι Φάκελοι» και επικόλληση Link/ID φακέλου Google Drive (υποστηρίζει και φακέλους από Google Drive for Desktop / Υπολογιστές), με διόρθωση του Drive v3 query.'
