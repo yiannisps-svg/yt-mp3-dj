@@ -1588,9 +1588,15 @@
     /* Settings Tabs & PC Mode Layout */
     .settings-tabs-bar {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
       margin-bottom: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .settings-tabs-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     .settings-tabs-bar button {
@@ -1653,14 +1659,16 @@
         padding: 0 22px 20px 22px;
       }
 
-      #settings-tab-general {
+      #settings-tab-general,
+      #settings-tab-advanced {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 14px;
         align-items: start;
       }
 
-      #settings-tab-general .modal-section {
+      #settings-tab-general .modal-section,
+      #settings-tab-advanced .modal-section {
         margin-bottom: 0;
         height: 100%;
       }
@@ -2957,6 +2965,16 @@
         order: 1;
       }
 
+      body.tablet-decks-right .deck.deck-a {
+        border-left: 2px solid var(--border);
+        border-right: 6px solid var(--accent-a);
+      }
+
+      body.tablet-decks-right .deck.deck-b {
+        border-left: 2px solid var(--border);
+        border-right: 6px solid var(--accent-b);
+      }
+
       .left-console-col,
       .middle-playlists-col,
       .right-search-col {
@@ -3910,6 +3928,7 @@
 
       <div class="settings-tabs-bar">
         <button id="btn-stab-general" class="tab-selected" onclick="switchSettingsTab('general')">⚙️ Ρυθμίσεις</button>
+        <button id="btn-stab-advanced" onclick="switchSettingsTab('advanced')">🔧 Advanced</button>
         <button id="btn-stab-shortcuts" onclick="switchSettingsTab('shortcuts')">⌨️ Συντομεύσεις</button>
         <button id="btn-stab-logs" onclick="switchSettingsTab('logs')">📋 Error Log <span id="error-log-badge"></span></button>
       </div>
@@ -4025,6 +4044,10 @@
           🎚️ Κουμπιά Gain Trim στα Decks: Απόκρυψη (OFF)
         </button>
       </div>
+
+      </div>
+
+      <div id="settings-tab-advanced" style="display:none;">
 
       <!-- 2b. AI DJ Agent (Master Toggle, Taste Learning, Gemini / GPT) -->
       <div class="modal-section">
@@ -19122,18 +19145,22 @@
 
     function switchSettingsTab(tabName) {
       const genDiv = document.getElementById('settings-tab-general');
+      const advDiv = document.getElementById('settings-tab-advanced');
       const scDiv = document.getElementById('settings-tab-shortcuts');
       const logDiv = document.getElementById('settings-tab-logs');
       const btnGen = document.getElementById('btn-stab-general');
+      const btnAdv = document.getElementById('btn-stab-advanced');
       const btnSc = document.getElementById('btn-stab-shortcuts');
       const btnLog = document.getElementById('btn-stab-logs');
       if (!genDiv || !scDiv) return;
 
       genDiv.style.display = (tabName === 'general') ? '' : 'none';
+      if (advDiv) advDiv.style.display = (tabName === 'advanced') ? '' : 'none';
       scDiv.style.display = (tabName === 'shortcuts') ? 'block' : 'none';
       if (logDiv) logDiv.style.display = (tabName === 'logs') ? 'block' : 'none';
 
       if (btnGen) btnGen.classList.toggle('tab-selected', tabName === 'general');
+      if (btnAdv) btnAdv.classList.toggle('tab-selected', tabName === 'advanced');
       if (btnSc) btnSc.classList.toggle('tab-selected', tabName === 'shortcuts');
       if (btnLog) btnLog.classList.toggle('tab-selected', tabName === 'logs');
 
