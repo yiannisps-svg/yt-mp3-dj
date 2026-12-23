@@ -334,6 +334,41 @@
       cursor: pointer;
     }
 
+    .overlay-badge.empty-deck {
+      display: flex;
+      background: #0b0d13;
+      cursor: default;
+    }
+
+    .overlay-badge.empty-deck .deck-viz-canvas,
+    .overlay-badge.empty-deck .deck-viz-toolbar {
+      display: none !important;
+    }
+
+    .overlay-badge.empty-deck .deck-viz-pill {
+      background: transparent;
+      border-color: rgba(148, 163, 184, 0.22);
+      color: rgba(148, 163, 184, 0.55);
+      font-size: 0.78em;
+      letter-spacing: 0.08em;
+    }
+
+    .overlay-badge.empty-deck.empty-deck-a .deck-viz-pill {
+      border-color: rgba(59, 130, 246, 0.28);
+      color: rgba(96, 165, 250, 0.65);
+    }
+
+    .overlay-badge.empty-deck.empty-deck-b .deck-viz-pill {
+      border-color: rgba(245, 158, 11, 0.28);
+      color: rgba(251, 191, 36, 0.65);
+    }
+
+    .overlay-badge.empty-deck .deck-viz-title {
+      color: rgba(148, 163, 184, 0.4);
+      font-weight: 600;
+      font-size: 0.85em;
+    }
+
     .deck-viz-canvas {
       position: absolute;
       inset: 0;
@@ -3800,7 +3835,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.65)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.66)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4314,7 +4349,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.65</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.66</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4368,11 +4403,11 @@
         <div class="video-dock">
           <div class="yt-wrapper">
             <div id="yt-player-a"></div>
-            <div id="overlay-a" class="overlay-badge" ondblclick="openMp3VizFullscreen('A')">
+            <div id="overlay-a" class="overlay-badge empty-deck empty-deck-a" data-viz-mode="empty" ondblclick="if (this.dataset.vizMode !== 'empty') openMp3VizFullscreen('A')">
               <canvas class="deck-viz-canvas" id="viz-canvas-a"></canvas>
               <div class="deck-viz-content">
-                <span class="deck-viz-pill" id="viz-pill-a">💾 Offline MP3</span>
-                <span class="deck-viz-title" id="viz-title-a"></span>
+                <span class="deck-viz-pill" id="viz-pill-a">DECK A</span>
+                <span class="deck-viz-title" id="viz-title-a">Empty</span>
               </div>
               <div class="deck-viz-toolbar">
                 <button type="button" class="deck-viz-btn" onclick="event.stopPropagation(); cycleMp3VizStyle()" title="Αλλαγή εφέ Visualizer">🎨</button>
@@ -4382,11 +4417,11 @@
           </div>
           <div class="yt-wrapper">
             <div id="yt-player-b"></div>
-            <div id="overlay-b" class="overlay-badge" ondblclick="openMp3VizFullscreen('B')">
+            <div id="overlay-b" class="overlay-badge empty-deck empty-deck-b" data-viz-mode="empty" ondblclick="if (this.dataset.vizMode !== 'empty') openMp3VizFullscreen('B')">
               <canvas class="deck-viz-canvas" id="viz-canvas-b"></canvas>
               <div class="deck-viz-content">
-                <span class="deck-viz-pill" id="viz-pill-b">💾 Offline MP3</span>
-                <span class="deck-viz-title" id="viz-title-b"></span>
+                <span class="deck-viz-pill" id="viz-pill-b">DECK B</span>
+                <span class="deck-viz-title" id="viz-title-b">Empty</span>
               </div>
               <div class="deck-viz-toolbar">
                 <button type="button" class="deck-viz-btn" onclick="event.stopPropagation(); cycleMp3VizStyle()" title="Αλλαγή εφέ Visualizer">🎨</button>
@@ -4673,7 +4708,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.65';
+    const APP_VERSION = 'v3.01.66';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -12850,12 +12885,20 @@
       const pill = document.getElementById(`viz-pill-${lower}`);
       const titleEl = document.getElementById(`viz-title-${lower}`);
       if (!overlay) return;
-      if (!mode || mode === 'youtube') {
+      if (mode === 'empty') {
+        overlay.style.display = 'flex';
+        overlay.dataset.vizMode = 'empty';
+        overlay.classList.add('empty-deck', `empty-deck-${lower}`);
+        if (pill) pill.textContent = `DECK ${id}`;
+        if (titleEl) titleEl.textContent = 'Empty';
+      } else if (!mode || mode === 'youtube') {
         overlay.style.display = 'none';
         overlay.dataset.vizMode = '';
+        overlay.classList.remove('empty-deck', 'empty-deck-a', 'empty-deck-b');
       } else {
         overlay.style.display = 'flex';
         overlay.dataset.vizMode = mode;
+        overlay.classList.remove('empty-deck', 'empty-deck-a', 'empty-deck-b');
         if (pill) pill.textContent = badgeLabel;
         if (titleEl) titleEl.textContent = trackTitle || '';
       }
@@ -12864,7 +12907,7 @@
 
     function isDeckVizVisible(id) {
       const overlay = document.getElementById(`overlay-${id.toLowerCase()}`);
-      return Boolean(overlay && overlay.style.display !== 'none' && overlay.dataset.vizMode);
+      return Boolean(overlay && overlay.style.display !== 'none' && overlay.dataset.vizMode && overlay.dataset.vizMode !== 'empty');
     }
 
     function isDeckVizActivePlaying(id) {
@@ -15714,6 +15757,7 @@
       decks[deckId].track = null;
       decks[deckId].source = null;
       decks[deckId].savedResumeSec = null;
+      setDeckOverlayState(deckId, 'empty');
       document.getElementById(`card-${deckId.toLowerCase()}`).classList.remove('live-radio-mode');
       document.getElementById(`title-${deckId.toLowerCase()}`).textContent = 'Empty Deck - Load Track';
       document.getElementById(`sim-${deckId.toLowerCase()}`).style.display = 'none';
@@ -18347,12 +18391,23 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.65';
+    const CURRENT_RELEASE_TAG = 'v3.01.66';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.65',
+        version: 'v3.01.66',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🖥️ Καθαρή οθόνη κενού Deck (`DECK A/B · Empty`) χωρίς το κόκκινο σήμα του YouTube όταν δεν έχει φορτωθεί κομμάτι.',
+          '🔧 Νέα καρτέλα **Advanced** στις Ρυθμίσεις (AI DJ Agent & ενότητες 3–8) για πιο καθαρό μενού.',
+          '🎨 Δεξιά χρωματιστά borders στα Decks A/B όταν επιλέγεται η διάταξη «Decks Δεξιά».',
+          '🪟 Διόρθωση στο `start_offline_bridge.bat` για σωστό fallback σε `python` σε νέα προφίλ Windows.'
+        ]
+      },
+      {
+        version: 'v3.01.65',
+        date: 'Προηγούμενη',
+        latest: false,
         items: [
           '🔓 Προσωρινή παράκαμψη κοψιμάτων (ολόκληρα τραγούδια) με 1 κλικ στον μπλε μετρητή της λίστας (όλη η λίστα), στον μπλε μετρητή κάθε Deck (ακόμα και live την ώρα που παίζει) ή στο badge `✂️` μεμονωμένου τραγουδιού — χωρίς να χάνονται ποτέ τα αποθηκευμένα `✂️ Αρχή / Τέλος`.',
           '⏱️ Δυναμικοί μετρητές χρόνου στη λίστα (λευκός & μπλε) που ενημερώνονται αυτόματα ανάλογα με την παράκαμψη.'
