@@ -3846,7 +3846,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.68)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.69)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4360,7 +4360,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.68</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.69</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4720,7 +4720,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.68';
+    const APP_VERSION = 'v3.01.69';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -18262,16 +18262,43 @@
       const activePl = targetId ? savedPlaylists[targetId] : null;
       if (!activePl) { showToast('Αποθήκευσε πρώτα τη λίστα'); return; }
       const groups = Array.from(new Set(Object.values(savedPlaylists).map(p => p && p.group).filter(Boolean)));
-      const hint = groups.length ? `\nΥπάρχουσες ομάδες: ${groups.join(', ')}` : '';
-      const val = prompt(`Ομάδα για τη λίστα «${activePl.name}» (κενό = αφαίρεση):${hint}`, activePl.group || '');
-      if (val === null) return;
-      activePl.group = val.trim();
-      activePl.updatedAt = new Date().toISOString();
-      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
-      refreshPlaylistUI();
-      renderPlaylistDropdownList();
-      scheduleDrivePush();
-      showToast(activePl.group ? `📚 Στην ομάδα «${activePl.group}»` : '📚 Αφαιρέθηκε από ομάδα');
+      const apply = (name) => {
+        activePl.group = (name || '').trim();
+        activePl.updatedAt = new Date().toISOString();
+        localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+        refreshPlaylistUI();
+        renderPlaylistDropdownList();
+        scheduleDrivePush();
+        showToast(activePl.group ? `📚 Στην ομάδα «${activePl.group}»` : '📚 Αφαιρέθηκε από ομάδα');
+      };
+      // Επιλογή από υπάρχουσες ομάδες (ή νέα / αφαίρεση)
+      const old = document.getElementById('group-picker-overlay');
+      if (old) old.remove();
+      const ov = document.createElement('div');
+      ov.id = 'group-picker-overlay';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;';
+      const box = document.createElement('div');
+      box.style.cssText = 'background:#1c1f26;color:#eee;border-radius:10px;padding:14px;min-width:260px;max-width:90vw;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:6px;';
+      const title = document.createElement('div');
+      title.style.cssText = 'font-weight:700;margin-bottom:4px;';
+      title.textContent = `📚 Ομάδα για «${activePl.name}»`;
+      box.appendChild(title);
+      const close = () => ov.remove();
+      const mkBtn = (txt, fn, active) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = txt;
+        b.style.cssText = 'text-align:left;padding:8px 10px;border:0;border-radius:6px;cursor:pointer;color:#eee;background:' + (active ? '#2d6cdf' : 'rgba(255,255,255,0.08)') + ';';
+        b.onclick = (e) => { e.stopPropagation(); close(); fn(); };
+        box.appendChild(b);
+      };
+      groups.forEach(g => mkBtn((g === activePl.group ? '✔ ' : '📚 ') + g, () => apply(g), g === activePl.group));
+      mkBtn('➕ Νέα ομάδα…', () => { const v = prompt('Όνομα νέας ομάδας:', ''); if (v && v.trim()) apply(v); });
+      if (activePl.group) mkBtn('✖ Αφαίρεση από ομάδα', () => apply(''));
+      mkBtn('Άκυρο', () => {});
+      ov.onclick = close;
+      ov.appendChild(box);
+      document.body.appendChild(ov);
     }
 
     function renameActivePlaylist() {
@@ -18660,12 +18687,19 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.68';
+    const CURRENT_RELEASE_TAG = 'v3.01.69';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.68',
+        version: 'v3.01.69',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📚 Επιλογή ομάδας από λίστα υπαρχουσών ομάδων (χωρίς πληκτρολόγηση), με επιλογές «Νέα ομάδα» και «Αφαίρεση».'
+        ]
+      },
+      {
+        version: 'v3.01.68',
+        date: 'Προηγούμενη',
         items: [
           '🏷️ Κουμπί 🏷️ σε κάθε λίστα στο dropdown για προσθήκη/αφαίρεση από ομάδα· νέο εικονίδιο ομάδας 📚.',
           '🚫 Αυστηρότερο μπλοκάρισμα copy/cut/paste (paste μόνο σε links, API keys και ρυθμίσεις).'
