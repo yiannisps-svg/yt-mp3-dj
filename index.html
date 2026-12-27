@@ -1903,6 +1903,17 @@
       gap: 4px;
     }
 
+    .pl-dd-row { display: flex; align-items: stretch; }
+    .pl-dd-mini { background: rgba(255,255,255,0.08); border: 0; color: #cde; padding: 2px 8px; margin-left: 4px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; }
+    .pl-dd-mini:hover { background: rgba(255,255,255,0.2); }
+    .playlist-dropdown-group { display: flex; align-items: center; }
+    .playlist-dropdown-group {
+      padding: 6px 10px; font-size: 0.75rem; font-weight: 700; letter-spacing: .03em;
+      color: #9ad; background: rgba(255,255,255,0.06); cursor: pointer; position: sticky; top: 0;
+    }
+    /* Απενεργοποίηση copy/paste του browser μέσα στην εφαρμογή (εκτός πεδίων εισαγωγής) */
+    body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
     .playlist-dropdown-item {
       width: 100%;
       text-align: left;
@@ -3835,7 +3846,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.66)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.67)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4349,7 +4360,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.66</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.67</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4561,6 +4572,7 @@
           <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
           <button id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
           <button id="btn-friends-pl" onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
+          <button class="btn-icon-only" id="btn-group-pl" onclick="setActivePlaylistGroup()" title="Ομάδα λίστας" style="display:none;">🗂️</button>
           <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
           <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
         </div>
@@ -4708,7 +4720,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.66';
+    const APP_VERSION = 'v3.01.67';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5069,6 +5081,8 @@
             draftSourceId: entry.draftSourceId || null,
             draftSourceName: entry.draftSourceName || null,
             locked: Boolean(entry.locked),
+            group: typeof entry.group === 'string' ? entry.group : '',
+            order: Number.isFinite(Number(entry.order)) ? Number(entry.order) : undefined,
             updatedAt: entry.updatedAt || new Date().toISOString(),
             items: entry.items
           };
@@ -5392,10 +5406,9 @@
 
           const playedKeys = new Set(queue.filter(t => t && t.played).map(t => t.uri || t.title));
           if (activePlaylistId && savedPlaylists[activePlaylistId]) {
-            const keepPlayed = isDraftPlaylist(activePlaylistId);
             queue = JSON.parse(JSON.stringify(savedPlaylists[activePlaylistId].items)).map(item => ({
               ...item,
-              played: (keepPlayed && Boolean(item.played)) || playedKeys.has(item.uri || item.title)
+              played: Boolean(item.played) || playedKeys.has(item.uri || item.title)
             }));
             localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
           } else if (!activePlaylistId && Array.isArray(cloudData.draftQueue) && queue.length === 0) {
@@ -6954,12 +6967,39 @@
       showToast(shouldStart ? `▶️ Deck ${deckId}: ${entry.track.title}` : `⏸️ Φορτώθηκε στο Deck ${deckId} (Πάτα Play)`);
     }
 
+    // Βρίσκει σε ποιες λίστες υπάρχουν ήδη τα κομμάτια (στόχος + άλλες λίστες)
+    function findDuplicateInfoForTracks(tracks, targetPlId) {
+      const targetItems = (targetPlId === '__DRAFT__' || !savedPlaylists[targetPlId]) ? queue : savedPlaylists[targetPlId].items;
+      const norm = t => normalizeComparisonStr(cleanTrackTitleForQuery(t.title || ''));
+      const hits = [];
+      (tracks || []).forEach(t => {
+        const key = `${t.source || 'youtube'}:${t.uri}`;
+        const nt = norm(t);
+        const where = [];
+        const match = it => it && (`${it.source || 'youtube'}:${it.uri}` === key || (nt.length >= 6 && norm(it) === nt));
+        if ((targetItems || []).some(match)) where.push('αυτή τη λίστα');
+        Object.values(savedPlaylists).forEach(pl => {
+          if (!pl || pl.id === RADIO_PLAYLIST_ID || pl.id === targetPlId) return;
+          if ((pl.items || []).some(match)) where.push(`"${pl.name}"`);
+        });
+        if (where.length) hits.push(`• ${t.title || t.uri} → ${where.join(', ')}`);
+      });
+      return hits;
+    }
+    function confirmDuplicateAdd(tracks, targetPlId) {
+      const hits = findDuplicateInfoForTracks(tracks, targetPlId);
+      if (!hits.length) return true;
+      const shown = hits.slice(0, 8).join('\n') + (hits.length > 8 ? `\n… και ${hits.length - 8} ακόμη` : '');
+      return confirm(`⚠️ Υπάρχουν ήδη:\n${shown}\n\nΝα προστεθούν ούτως ή άλλως;`);
+    }
+
     function addGlobalExternalResultToCurrentList(extIdx) {
       if (wasRecentlyScrolling()) return;
       const entry = globalSearchExternalResults[extIdx];
       if (!entry || !entry.track) return;
       if (viewingHistory) toggleHistoryView(false);
       const copyTrack = { ...entry.track, played: false };
+      if (!confirmDuplicateAdd([copyTrack], activePlaylistId && savedPlaylists[activePlaylistId] ? activePlaylistId : '__DRAFT__')) return;
       queue.push(copyTrack);
       saveQueueAndSyncPlaylist(true);
       renderQueue();
@@ -8013,7 +8053,7 @@
       }
 
       if (newTitle === item.title) return;
-      if (!isHist && !ensureDraftIfLockedWithConfirm()) return;
+      // Η μετονομασία επιτρέπεται και σε κλειδωμένη λίστα
 
       const targetItem = isHist ? ytHistory[idx] : queue[idx];
       if (!targetItem) return;
@@ -10405,6 +10445,8 @@
       const moveIdx = pendingMoveSourceIndex;
 
       let targetName = 'Πρόχειρη Λίστα';
+
+      if (mode !== 'move' && !confirmDuplicateAdd(incoming, targetId)) return;
 
       if (targetId === '__DRAFT__') {
         if (viewingHistory) toggleHistoryView(false);
@@ -16528,22 +16570,36 @@
         return;
       }
 
-      const seenUris = new Set();
-      const seenTitles = new Set();
-      const uniqueList = [];
-      let removedCount = 0;
-
-      queue.forEach(item => {
+      // Ομαδοποίηση διπλών (ίδιο uri ή ίδιος τίτλος). Κρατάμε αυτό με τα περισσότερα cues (αρχή/τέλος).
+      const cueScore = it => (Number(it.cueIn) > 0 ? 1 : 0) + (Number(it.cueOut) > 0 ? 1 : 0);
+      const parent = queue.map((_, i) => i);
+      const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+      const union = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[Math.max(a, b)] = Math.min(a, b); };
+      const uriFirst = new Map();
+      const titleFirst = new Map();
+      queue.forEach((item, i) => {
         const uriKey = `${item.source || 'youtube'}:${item.uri}`;
         const normTitle = normalizeComparisonStr(cleanTrackTitleForQuery(item.title || ''));
-        if (seenUris.has(uriKey) || (normTitle.length >= 6 && seenTitles.has(normTitle))) {
-          removedCount++;
-          return;
+        if (uriFirst.has(uriKey)) union(i, uriFirst.get(uriKey)); else uriFirst.set(uriKey, i);
+        if (normTitle.length >= 6) {
+          if (titleFirst.has(normTitle)) union(i, titleFirst.get(normTitle)); else titleFirst.set(normTitle, i);
         }
-        seenUris.add(uriKey);
-        if (normTitle.length >= 6) seenTitles.add(normTitle);
-        uniqueList.push(item);
       });
+      const groups = new Map();
+      queue.forEach((item, i) => {
+        const r = find(i);
+        if (!groups.has(r)) groups.set(r, []);
+        groups.get(r).push(i);
+      });
+      const keepIdx = new Set();
+      groups.forEach(idxs => {
+        let best = idxs[0];
+        idxs.forEach(i => { if (cueScore(queue[i]) > cueScore(queue[best])) best = i; });
+        if (idxs.some(i => queue[i].played)) queue[best].played = true;
+        keepIdx.add(best);
+      });
+      const uniqueList = queue.filter((_, i) => keepIdx.has(i));
+      const removedCount = queue.length - uniqueList.length;
 
       if (removedCount === 0) {
         showToast('✅ Δεν βρέθηκαν διπλότυπα κομμάτια');
@@ -16994,7 +17050,7 @@
       localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
 
       if (activePlaylistId && savedPlaylists[activePlaylistId]) {
-        savedPlaylists[activePlaylistId].items = getCleanQueueCopy(isDraftPlaylist(activePlaylistId));
+        savedPlaylists[activePlaylistId].items = getCleanQueueCopy(true);
         savedPlaylists[activePlaylistId].updatedAt = new Date().toISOString();
         persistSavedPlaylistsDebounced();
         if (!viewingHistory) refreshPlaylistUI();
@@ -17544,7 +17600,7 @@
 
         // 2. Local / History matches (excluding Radio Stations and items already in Current List)
         const localHistoryMatches = [];
-        if (!viewingHistory) {
+        if (false && !viewingHistory) { // Η αναζήτηση ΔΕΝ ψάχνει πια στο History
           ytHistory.forEach(hItem => {
             if (!hItem || hItem.source === 'radio') return;
             const key = `${hItem.source || 'youtube'}:${hItem.uri}`;
@@ -17660,6 +17716,90 @@
     }
 
     // --- PLAYLIST STORAGE (ID-BASED + DEDICATED SYSTEM PLAYLISTS) ---
+    // --- Ταξινόμηση & ομάδες λιστών ---
+    // Μονάδες εμφάνισης: είτε μεμονωμένη λίστα είτε ομάδα (με τις λίστες της). Σειρά βάσει πεδίου `order`.
+    function getPlaylistDisplayUnits() {
+      const regs = Object.values(savedPlaylists)
+        .filter(p => p && p.id !== RADIO_PLAYLIST_ID && p.id !== PARTY_PLAYLIST_ID && !p.isDraft)
+        .map((p, i) => ({ p, i }))
+        .sort((a, b) => ((Number.isFinite(a.p.order) ? a.p.order : 1e9) - (Number.isFinite(b.p.order) ? b.p.order : 1e9)) || (a.i - b.i))
+        .map(x => x.p);
+      const units = [];
+      const gmap = {};
+      regs.forEach(pl => {
+        if (pl.group) {
+          if (!gmap[pl.group]) { gmap[pl.group] = { type: 'group', name: pl.group, lists: [] }; units.push(gmap[pl.group]); }
+          gmap[pl.group].lists.push(pl);
+        } else {
+          units.push({ type: 'list', pl });
+        }
+      });
+      return units;
+    }
+
+    function commitPlaylistUnitsOrder(units) {
+      const now = new Date().toISOString();
+      let n = 0;
+      units.forEach(u => (u.type === 'group' ? u.lists : [u.pl]).forEach(pl => {
+        if (pl.order !== n) { pl.order = n; pl.updatedAt = now; }
+        n++;
+      }));
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      refreshPlaylistUI();
+      scheduleDrivePush();
+    }
+
+    function movePlaylistInDisplay(plId, dir) {
+      const units = getPlaylistDisplayUnits();
+      const ui = units.findIndex(u => u.type === 'group' ? u.lists.some(l => l.id === plId) : u.pl.id === plId);
+      if (ui < 0) return;
+      const u = units[ui];
+      if (u.type === 'group') {
+        const li = u.lists.findIndex(l => l.id === plId), lj = li + dir;
+        if (lj < 0 || lj >= u.lists.length) return;
+        [u.lists[li], u.lists[lj]] = [u.lists[lj], u.lists[li]];
+      } else {
+        const uj = ui + dir;
+        if (uj < 0 || uj >= units.length) return;
+        [units[ui], units[uj]] = [units[uj], units[ui]];
+      }
+      commitPlaylistUnitsOrder(units);
+      renderPlaylistDropdownList();
+    }
+
+    function moveGroupInDisplay(name, dir) {
+      const units = getPlaylistDisplayUnits();
+      const ui = units.findIndex(u => u.type === 'group' && u.name === name);
+      const uj = ui + dir;
+      if (ui < 0 || uj < 0 || uj >= units.length) return;
+      [units[ui], units[uj]] = [units[uj], units[ui]];
+      commitPlaylistUnitsOrder(units);
+      renderPlaylistDropdownList();
+    }
+
+    // Παίζει όλη την ομάδα: δημιουργεί πρόχειρη λίστα με τα κομμάτια όλων των λιστών της (χωρίς διπλά)
+    function playPlaylistGroup(name) {
+      const lists = Object.values(savedPlaylists).filter(p => p && p.group === name && !p.isDraft);
+      if (!lists.length) return;
+      const seen = new Set();
+      const items = [];
+      lists.sort((a, b) => (Number.isFinite(a.order) ? a.order : 1e9) - (Number.isFinite(b.order) ? b.order : 1e9)).forEach(pl => {
+        (pl.items || []).forEach(t => {
+          const k = `${t.source || 'youtube'}:${t.uri}`;
+          if (seen.has(k)) return;
+          seen.add(k);
+          const { objectUrl, _timeout, ...rest } = t;
+          items.push({ ...rest, played: false });
+        });
+      });
+      const id = 'pl_draft_group_' + name.replace(/[^\w\u0370-\u03ff]+/g, '_');
+      savedPlaylists[id] = { id, name: `▶ Ομάδα: ${name}`, isDraft: true, draftSourceId: null, updatedAt: new Date().toISOString(), items };
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      closePlaylistDropdown();
+      loadSavedPlaylist(id);
+      showToast(`▶ Ομάδα «${name}»: ${items.length} κομμάτια από ${lists.length} λίστες`);
+    }
+
     function refreshPlaylistUI() {
       const sel = document.getElementById('saved-playlists');
       const label = document.getElementById('active-pl-label');
@@ -17682,10 +17822,18 @@
         if (!a.isDraft && b.isDraft) return 1;
         return 0;
       });
+      {
+        const isReg = p => p.id !== RADIO_PLAYLIST_ID && p.id !== PARTY_PLAYLIST_ID && !p.isDraft;
+        const flatReg = getPlaylistDisplayUnits().flatMap(u => u.type === 'group' ? u.lists : [u.pl]);
+        const front = orderedPlaylists.filter(p => !isReg(p));
+        orderedPlaylists.length = 0;
+        orderedPlaylists.push(...front, ...flatReg);
+      }
 
       orderedPlaylists.forEach(pl => {
         const opt = document.createElement('option');
         opt.value = pl.id;
+        opt.dataset.group = (pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID || pl.isDraft) ? '' : (pl.group || '');
         const isSys = pl.id === RADIO_PLAYLIST_ID || pl.id === PARTY_PLAYLIST_ID;
         const lk = pl.locked ? '🔒 ' : '';
         if (pl.isDraft) {
@@ -17722,6 +17870,8 @@
         if (btnConvertDraft) btnConvertDraft.style.display = isDraftActive ? 'inline-flex' : 'none';
         btnShare.style.display = isDraftActive ? 'none' : 'inline-flex';
         btnRename.style.display = (isSystemPl || isLocked || isDraftActive) ? 'none' : 'inline-flex';
+        const btnGroup = document.getElementById('btn-group-pl');
+        if (btnGroup) btnGroup.style.display = (isSystemPl || isDraftActive) ? 'none' : 'inline-flex';
         btnDel.style.display = (isSystemPl || isLocked) ? 'none' : 'inline-flex';
         if (!viewingHistory) {
           btnReset.style.display = (activePlaylistId === RADIO_PLAYLIST_ID) ? 'none' : 'inline-flex';
@@ -17738,6 +17888,7 @@
         if (btnConvertDraft) btnConvertDraft.style.display = queue.length > 0 ? 'inline-flex' : 'none';
         btnShare.style.display = 'none';
         btnRename.style.display = 'none';
+        { const bg = document.getElementById('btn-group-pl'); if (bg) bg.style.display = 'none'; }
         btnDel.style.display = 'none';
         if (!viewingHistory) {
           btnReset.style.display = 'inline-flex';
@@ -17756,6 +17907,39 @@
     function normalizePlaylistSearchText(str) {
       return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     }
+
+    function isDesktopPlaylistDropdown() {
+      return window.matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
+    }
+
+    function layoutPlaylistDropdownMenu() {
+      const menu = document.getElementById('playlist-dropdown-menu');
+      const trigger = document.getElementById('playlist-dropdown-trigger');
+      const listEl = document.getElementById('playlist-dropdown-list');
+      if (!menu || !trigger || !listEl) return;
+      if (!isDesktopPlaylistDropdown()) {
+        menu.style.position = '';
+        menu.style.top = '';
+        menu.style.left = '';
+        menu.style.right = '';
+        menu.style.width = '';
+        listEl.style.maxHeight = '';
+        return;
+      }
+      const r = trigger.getBoundingClientRect();
+      menu.style.position = 'fixed';
+      menu.style.top = `${Math.round(r.bottom + 4)}px`;
+      menu.style.left = `${Math.round(r.left)}px`;
+      menu.style.right = 'auto';
+      menu.style.width = `${Math.round(r.width)}px`;
+      const listTop = listEl.getBoundingClientRect().top;
+      listEl.style.maxHeight = `${Math.max(160, Math.floor(window.innerHeight - listTop - 20))}px`;
+    }
+
+    window.addEventListener('resize', () => {
+      const menu = document.getElementById('playlist-dropdown-menu');
+      if (menu && menu.classList.contains('open')) layoutPlaylistDropdownMenu();
+    });
 
     function closePlaylistDropdown() {
       const menu = document.getElementById('playlist-dropdown-menu');
@@ -17783,6 +17967,7 @@
       menu.classList.add('open');
       trigger.classList.add('open');
       trigger.setAttribute('aria-expanded', 'true');
+      layoutPlaylistDropdownMenu();
       if (searchEl) {
         setTimeout(() => {
           try { searchEl.focus(); } catch (_) {}
@@ -17799,11 +17984,34 @@
       const q = normalizePlaylistSearchText(searchEl ? searchEl.value : '');
       listEl.innerHTML = '';
       let matchCount = 0;
+      let lastGrp = '';
 
       Array.from(sel.options).forEach(opt => {
         const text = opt.textContent || '';
-        if (q && !normalizePlaylistSearchText(text).includes(q)) return;
+        const grp = opt.dataset.group || '';
+        if (q && !normalizePlaylistSearchText(text + ' ' + grp).includes(q)) return;
         matchCount++;
+        if (grp !== lastGrp) {
+          lastGrp = grp;
+          if (grp) {
+            const h = document.createElement('div');
+            h.className = 'playlist-dropdown-group';
+            const span = document.createElement('span');
+            span.style.flex = '1';
+            span.textContent = '🗂️ ' + grp;
+            span.onclick = (e) => { e.stopPropagation(); if (searchEl) { searchEl.value = grp; renderPlaylistDropdownList(); } };
+            h.appendChild(span);
+            const mk = (txt, title, fn) => {
+              const b = document.createElement('button');
+              b.type = 'button'; b.className = 'pl-dd-mini'; b.textContent = txt; b.title = title;
+              b.onclick = (e) => { e.stopPropagation(); fn(); };
+              h.appendChild(b);
+            };
+            mk('▶ Παίξε', 'Παίξε όλη την ομάδα', () => playPlaylistGroup(grp));
+            if (!q) { mk('▲', 'Μετακίνηση ομάδας πάνω', () => moveGroupInDisplay(grp, -1)); mk('▼', 'Μετακίνηση ομάδας κάτω', () => moveGroupInDisplay(grp, 1)); }
+            listEl.appendChild(h);
+          }
+        }
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'playlist-dropdown-item' + (opt.value === (activePlaylistId || '') ? ' active' : '');
@@ -17814,7 +18022,22 @@
           e.stopPropagation();
           selectPlaylistFromDropdown(opt.value);
         };
-        listEl.appendChild(btn);
+        const canMove = !q && opt.value && !String(opt.value).startsWith('pl_draft') && opt.value !== RADIO_PLAYLIST_ID && opt.value !== PARTY_PLAYLIST_ID && savedPlaylists[opt.value] && !savedPlaylists[opt.value].isDraft;
+        if (canMove) {
+          const row = document.createElement('div');
+          row.className = 'pl-dd-row';
+          btn.style.flex = '1';
+          row.appendChild(btn);
+          [['▲', -1], ['▼', 1]].forEach(([t, d]) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'pl-dd-mini'; b.textContent = t; b.title = 'Μετακίνηση';
+            b.onclick = (e) => { e.stopPropagation(); movePlaylistInDisplay(opt.value, d); };
+            row.appendChild(b);
+          });
+          listEl.appendChild(row);
+        } else {
+          listEl.appendChild(btn);
+        }
       });
 
       if (matchCount === 0) {
@@ -17848,6 +18071,15 @@
       if (wrap && !wrap.contains(e.target)) {
         closePlaylistDropdown();
       }
+    });
+
+    // Απενεργοποίηση copy/cut/paste του browser (επιτρέπεται μόνο μέσα σε πεδία κειμένου)
+    ['copy', 'cut', 'paste'].forEach(evt => {
+      document.addEventListener(evt, (e) => {
+        const t = e.target;
+        const editable = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+        if (!editable) e.preventDefault();
+      }, true);
     });
 
     function isPlaylistLocked(plId = activePlaylistId) {
@@ -18004,6 +18236,23 @@
       showToast(`💾 Αποθηκεύτηκε ως νέα λίστα: "${cleanName}"`);
     }
 
+    // Ομάδες λιστών: ορίζει/αλλάζει/αφαιρεί την ομάδα (π.χ. "Πάρτι Σαββάτου") της ενεργής λίστας
+    function setActivePlaylistGroup() {
+      if (activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID) return;
+      const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
+      if (!activePl) { showToast('Αποθήκευσε πρώτα τη λίστα'); return; }
+      const groups = Array.from(new Set(Object.values(savedPlaylists).map(p => p && p.group).filter(Boolean)));
+      const hint = groups.length ? `\nΥπάρχουσες ομάδες: ${groups.join(', ')}` : '';
+      const val = prompt(`Ομάδα για τη λίστα «${activePl.name}» (κενό = αφαίρεση):${hint}`, activePl.group || '');
+      if (val === null) return;
+      activePl.group = val.trim();
+      activePl.updatedAt = new Date().toISOString();
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      refreshPlaylistUI();
+      scheduleDrivePush();
+      showToast(activePl.group ? `🗂️ Στην ομάδα «${activePl.group}»` : '🗂️ Αφαιρέθηκε από ομάδα');
+    }
+
     function renameActivePlaylist() {
       if (activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID) return;
       const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
@@ -18024,7 +18273,7 @@
       if (Array.isArray(aiArrangeOriginalKeys)) {
         if (!confirm(`⚠️ Η σειρά έχει αλλαχτεί από το AI Arrange.\nΘέλεις σίγουρα να αποθηκευτεί η νέα σειρά στη λίστα «${activePl.name}»;`)) return;
       }
-      activePl.items = getCleanQueueCopy(isDraftPlaylist(activePlaylistId));
+      activePl.items = getCleanQueueCopy(true);
       activePl.updatedAt = new Date().toISOString();
       resetAiArrangeState();
       localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
@@ -18048,10 +18297,9 @@
       if (!plId) {
         queue = [];
       } else if (savedPlaylists[plId]) {
-        const keepPlayed = isDraftPlaylist(plId);
         queue = JSON.parse(JSON.stringify(savedPlaylists[plId].items)).map(item => ({
           ...item,
-          played: keepPlayed ? Boolean(item.played) : false
+          played: Boolean(item.played)
         }));
       }
 
@@ -18391,12 +18639,26 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.66';
+    const CURRENT_RELEASE_TAG = 'v3.01.67';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.66',
+        version: 'v3.01.67',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🗂️ Ομάδες λιστών (κουμπί 🗂️), «▶ Παίξε όλη την ομάδα» και ταξινόμηση λιστών/ομάδων με ▲▼.',
+          '⚠️ Προειδοποίηση όταν προστίθεται κομμάτι που υπάρχει ήδη στη λίστα ή σε άλλη λίστα.',
+          '🧹 Τα «Διπλά» κρατούν πρώτα όσα έχουν αρχή/τέλος (cues).',
+          '🔎 Η αναζήτηση δεν ψάχνει πια στο History· εμφανίζει τις λίστες προέλευσης.',
+          '🖥️ Σε PC το dropdown λιστών φτάνει στο κάτω μέρος της οθόνης.',
+          '✏️ Μετονομασία κομματιού επιτρέπεται και σε κλειδωμένη λίστα.',
+          '🚫 Απενεργοποιημένο copy/paste του browser (εκτός πεδίων κειμένου).',
+          '✅ Τα παιγμένα κομμάτια διατηρούνται κατά την αλλαγή λίστας.'
+        ]
+      },
+      {
+        version: 'v3.01.66',
+        date: 'Προηγούμενη',
         items: [
           '🖥️ Καθαρή οθόνη κενού Deck (`DECK A/B · Empty`) χωρίς το κόκκινο σήμα του YouTube όταν δεν έχει φορτωθεί κομμάτι.',
           '🔧 Νέα καρτέλα **Advanced** στις Ρυθμίσεις (AI DJ Agent & ενότητες 3–8) για πιο καθαρό μενού.',
