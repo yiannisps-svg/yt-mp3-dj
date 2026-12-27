@@ -2045,7 +2045,7 @@
     }
     /* Απενεργοποίηση copy/paste του browser μέσα στην εφαρμογή (εκτός πεδίων εισαγωγής) */
     body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+    input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
     .playlist-dropdown-item {
       width: 100%;
       text-align: left;
@@ -3986,6 +3986,33 @@
     </div>
   </div>
 
+  <!-- Orphan Disk MP3 Cleanup Preview Modal -->
+  <div class="modal-backdrop" id="orphan-mp3-modal" onclick="if(event.target===this)closeOrphanMp3Modal()">
+    <div class="modal-card" style="max-width:580px;">
+      <div class="modal-header">
+        <span>🧹 Ορφανά MP3 στον Δίσκο (εκτός λιστών)</span>
+        <button type="button" onclick="closeOrphanMp3Modal()" style="min-height:34px; padding:5px 10px;">✕</button>
+      </div>
+      <div class="drive-info-box" id="orphan-mp3-summary" style="font-size:0.8em; margin-bottom:8px; line-height:1.45;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <label style="font-size:0.8em; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="orphan-include-drafts-chk" checked onchange="onOrphanIncludeDraftsChange(this.checked)" />
+          <span>Συμπερίληψη πρόχειρων λιστών (Drafts)</span>
+        </label>
+        <div style="display:flex; gap:6px;">
+          <button type="button" onclick="selectAllOrphanMp3(true)" style="min-height:30px; padding:4px 9px; font-size:0.78em;">☑️ Όλα</button>
+          <button type="button" onclick="selectAllOrphanMp3(false)" style="min-height:30px; padding:4px 9px; font-size:0.78em;">☐ Κανένα</button>
+        </div>
+      </div>
+      <input type="search" id="orphan-mp3-search" placeholder="🔍 Φίλτρο αρχείων..." oninput="renderOrphanMp3ModalList()" autocomplete="off" style="width:100%; min-height:36px; padding:6px 10px; margin-bottom:8px; border-radius:7px; border:1px solid var(--border); background:#09090b; color:var(--text-main); font-size:0.86em;" />
+      <div id="orphan-mp3-list" style="max-height:46vh; overflow-y:auto; display:flex; flex-direction:column; gap:5px;"></div>
+      <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+        <button type="button" class="btn-del" id="btn-orphan-mp3-delete" onclick="deleteSelectedOrphanMp3Files()" style="flex:1; min-height:40px;">🗑️ Οριστική Διαγραφή Επιλεγμένων</button>
+        <button type="button" onclick="closeOrphanMp3Modal()" style="min-height:40px; padding:6px 14px;">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+
   <!-- What's New / Changelog Modal -->
   <div class="modal-backdrop" id="changelog-modal">
     <div class="modal-card">
@@ -4002,7 +4029,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.70)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.71)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4443,6 +4470,9 @@
         <button class="btn-drive" onclick="scanOfflineBridgeFolder(true)" style="width:100%; margin-bottom:10px;">
           🔌 Έλεγχος Bridge & Σάρωση Φακέλου (PC)
         </button>
+        <button id="btn-cleanup-orphan-mp3" onclick="openOrphanMp3CleanupModal()" style="width:100%; margin-bottom:10px; background:rgba(245, 158, 11, 0.16); border-color:rgba(245, 158, 11, 0.5); color:#fde68a;">
+          🧹 Εκκαθάριση Ορφανών MP3 Δίσκου (εκτός λιστών)...
+        </button>
 
         <button class="btn-del" onclick="clearOfflineMobileCache()" style="width:100%;">🗑️ Καθαρισμός Offline Cache</button>
       </div>
@@ -4516,7 +4546,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.70</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.71</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4877,7 +4907,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.70';
+    const APP_VERSION = 'v3.01.71';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -7170,8 +7200,65 @@
       renderQueue();
     }
 
-    // --- UNIFIED LIVE LOCAL SEARCH (1. Current List -> 2. Local/History -> 3. Other Lists; excludes Radio) ---
+    // --- UNIFIED LIVE LOCAL SEARCH (Current List + ALL Playlists incl. Locked; excludes Radio & History) ---
     let globalSearchExternalResults = [];
+
+    const SEARCH_LATIN_TO_GREEK_HOMOGLYPHS = {
+      a: 'α', b: 'β', e: 'ε', z: 'ζ', h: 'η', i: 'ι', k: 'κ',
+      m: 'μ', n: 'ν', o: 'ο', p: 'ρ', t: 'τ', y: 'υ', x: 'χ'
+    };
+
+    function normalizeMixedGreekSearchWords(normStr) {
+      if (!normStr) return '';
+      return normStr.split(' ').map(w => {
+        if (/[α-ω]/.test(w) && /[a-z]/.test(w)) {
+          return w.replace(/[abehikmnoptxyz]/g, ch => SEARCH_LATIN_TO_GREEK_HOMOGLYPHS[ch] || ch);
+        }
+        return w;
+      }).join(' ');
+    }
+
+    function getSearchTrackIdentityKey(item) {
+      if (!item) return '';
+      const src = item.source || 'youtube';
+      const rawUri = item.uri ? String(item.uri).trim() : '';
+      if (rawUri) return `${src}:${rawUri}`;
+      return `${src}:title:${normalizeComparisonStr(item.title || item.originalTitle || '')}`;
+    }
+
+    function doesTrackMatchSearchQuery(item, rawQuery) {
+      if (!item || item.source === 'radio') return false;
+      const qTrim = rawQuery ? String(rawQuery).trim() : '';
+      if (!qTrim) return true;
+
+      const pastedVid = extractYouTubeID(qTrim) || (/^[A-Za-z0-9_-]{11}$/.test(qTrim) ? qTrim : '');
+      if (pastedVid) {
+        const itemUri = item.uri ? String(item.uri).trim() : '';
+        if (itemUri === pastedVid || extractYtIdFromFilename(itemUri) === pastedVid) {
+          return true;
+        }
+      }
+
+      const combined = [
+        item.title || '',
+        item.originalTitle || '',
+        item.source === 'mp3' ? (item.uri || '') : ''
+      ].filter(Boolean).join(' ');
+      const hay = normalizeMixedGreekSearchWords(normalizeComparisonStr(combined));
+      if (!hay) return false;
+
+      const matchesTokens = (qStr) => {
+        const nq = normalizeMixedGreekSearchWords(normalizeComparisonStr(qStr));
+        if (!nq) return false;
+        const tokens = nq.split(' ').filter(Boolean);
+        return tokens.length > 0 && tokens.every(tok => hay.includes(tok));
+      };
+
+      if (matchesTokens(qTrim)) return true;
+      const cleanedQ = cleanTrackTitleForAlias(qTrim);
+      if (cleanedQ && cleanedQ !== qTrim && matchesTokens(cleanedQ)) return true;
+      return false;
+    }
 
     function onMainSearchInput() {
       const inp = document.getElementById('yt-search-input');
@@ -7187,7 +7274,7 @@
         return;
       }
 
-      listFilterQuery = val.toLowerCase();
+      listFilterQuery = val;
       renderQueue();
     }
 
@@ -10329,6 +10416,481 @@
       refreshOfflineSettingsUI();
       if (!viewingHistory) renderQueue();
       showToast('🗑️ Καθαρίστηκε το Offline Index & Cache');
+    }
+
+    // --- ORPHAN DISK MP3 CLEANUP (LOCAL OFFLINE FOLDER) ---
+    let orphanMp3ScanContext = null; // { mode: 'bridge' | 'fsa', folder: '', dirHandle: null, files: [] }
+    let orphanMp3Candidates = [];
+    let orphanMp3SelectedNames = new Set();
+    let orphanMp3Stats = { totalFiles: 0, inUseCount: 0, orphanCount: 0, orphanBytes: 0, playlistCount: 0 };
+    let orphanMp3Deleting = false;
+
+    function formatOrphanBytes(bytes) {
+      const b = Math.max(0, Number(bytes) || 0);
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function sanitizeFilenameLikeBridge(title) {
+      return String(title || '')
+        .replace(/[\\/:*?"<>|]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 120)
+        .trim();
+    }
+
+    function computeOrphanMp3FromScan(scannedFiles, includeDrafts = true) {
+      const tracks = [];
+      let playlistCount = 0;
+
+      Object.values(savedPlaylists || {}).forEach(pl => {
+        if (!pl || pl.id === RADIO_PLAYLIST_ID) return;
+        if (!includeDrafts && pl.isDraft) return;
+        playlistCount++;
+        (pl.items || []).forEach(it => { if (it) tracks.push(it); });
+      });
+
+      if (includeDrafts || !activePlaylistId) {
+        (queue || []).forEach(it => { if (it) tracks.push(it); });
+      }
+
+      // Προστατεύουμε πάντα ό,τι είναι φορτωμένο στα Decks A/B
+      if (typeof decks !== 'undefined' && decks) {
+        if (decks.A && decks.A.track) tracks.push(decks.A.track);
+        if (decks.B && decks.B.track) tracks.push(decks.B.track);
+      }
+
+      const usedVideoIds = new Set();
+      const usedExactNames = new Set();
+      const titleKeyToTrackVids = new Map();
+      const addTitleKey = (tk, vid) => {
+        if (!tk) return;
+        if (!titleKeyToTrackVids.has(tk)) titleKeyToTrackVids.set(tk, new Set());
+        titleKeyToTrackVids.get(tk).add(vid || '');
+      };
+
+      tracks.forEach(t => {
+        if (!t || t.source === 'radio') return;
+        const src = t.source || 'youtube';
+        let vid = '';
+        if (src === 'youtube') {
+          const rawUri = t.uri ? String(t.uri).trim() : '';
+          vid = /^[A-Za-z0-9_-]{11}$/.test(rawUri) ? rawUri : extractYtIdFromFilename(rawUri);
+        } else {
+          vid = extractYtIdFromFilename(t.uri || '') ||
+            extractYtIdFromFilename(t.originalTitle || '') ||
+            extractYtIdFromFilename(t.title || '');
+        }
+        if (src === 'drive_mp3' && t.uri && offlineMobileByDriveId.has(t.uri)) {
+          const de = offlineMobileByDriveId.get(t.uri);
+          if (de && de.name) usedExactNames.add(String(de.name).toLowerCase());
+          if (!vid && de && de.videoId) vid = de.videoId;
+        }
+        if (vid) usedVideoIds.add(vid);
+        if (src === 'mp3' && t.uri) {
+          const base = String(t.uri).trim().replace(/^.*[\\/]/, '').toLowerCase();
+          if (base) usedExactNames.add(base);
+          addTitleKey(normalizeOfflineTitleKey(t.uri), vid);
+        }
+        [
+          t.title,
+          t.originalTitle,
+          sanitizeFilenameLikeBridge(t.title),
+          sanitizeFilenameLikeBridge(t.originalTitle)
+        ].forEach(val => {
+          if (val) addTitleKey(normalizeOfflineTitleKey(val), vid);
+        });
+      });
+
+      const files = Array.isArray(scannedFiles) ? scannedFiles : [];
+      const diskVideoIds = new Set(
+        files.map(f => f.videoId || extractYtIdFromFilename(f.name)).filter(Boolean)
+      );
+
+      const orphans = [];
+      files.forEach(f => {
+        const vid = f.videoId || extractYtIdFromFilename(f.name);
+        const exactLower = String(f.name || '').toLowerCase();
+        const tk = normalizeOfflineTitleKey(f.name);
+        let inUse = false;
+        if (vid && usedVideoIds.has(vid)) {
+          inUse = true;
+        } else if (usedExactNames.has(exactLower)) {
+          inUse = true;
+        } else if (tk && titleKeyToTrackVids.has(tk)) {
+          if (!vid) {
+            inUse = true;
+          } else {
+            const tvids = titleKeyToTrackVids.get(tk);
+            if (Array.from(tvids).some(tv => !tv || !diskVideoIds.has(tv))) {
+              inUse = true;
+            }
+          }
+        }
+        if (!inUse) orphans.push(f);
+      });
+
+      orphans.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'el'));
+      const orphanBytes = orphans.reduce((sum, x) => sum + (Number(x.size) || 0), 0);
+      return {
+        orphans,
+        stats: {
+          totalFiles: files.length,
+          inUseCount: files.length - orphans.length,
+          orphanCount: orphans.length,
+          orphanBytes,
+          playlistCount
+        }
+      };
+    }
+
+    async function scanDirHandleTopLevelAudioFiles(dirHandle) {
+      const files = [];
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind === 'file' && OFFLINE_AUDIO_EXT_RE.test(entry.name)) {
+          try {
+            const file = await entry.getFile();
+            files.push({
+              name: entry.name,
+              videoId: extractYtIdFromFilename(entry.name),
+              size: Number(file.size || 0)
+            });
+          } catch (_) {}
+        }
+      }
+      return files;
+    }
+
+    function recomputeOrphanMp3State(selectAll = false) {
+      if (!orphanMp3ScanContext) return;
+      const chk = document.getElementById('orphan-include-drafts-chk');
+      const includeDrafts = chk ? Boolean(chk.checked) : true;
+      const res = computeOrphanMp3FromScan(orphanMp3ScanContext.files, includeDrafts);
+      orphanMp3Candidates = res.orphans;
+      orphanMp3Stats = res.stats;
+      if (selectAll) {
+        orphanMp3SelectedNames = new Set(orphanMp3Candidates.map(f => f.name));
+      } else {
+        const validSet = new Set(orphanMp3Candidates.map(f => f.name));
+        orphanMp3SelectedNames.forEach(n => { if (!validSet.has(n)) orphanMp3SelectedNames.delete(n); });
+      }
+      renderOrphanMp3ModalList();
+    }
+
+    async function openOrphanMp3CleanupModal() {
+      saveOfflineSettings(false);
+      let ctx = null;
+
+      if (offlineFolderPath) {
+        try {
+          const res = await fetch(`${offlineBridgeUrl}/scan`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ folder: offlineFolderPath, ytDlpPath: offlineYtDlpPath })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+          offlineBridgeConnected = true;
+          offlineBridgeById.clear();
+          offlineBridgeByTitle.clear();
+          (data.files || []).forEach(f => {
+            const url = `${offlineBridgeUrl}/file?folder=${encodeURIComponent(data.folder)}&name=${encodeURIComponent(f.name)}`;
+            const entry = { kind: 'bridge', name: f.name, videoId: f.videoId || '', url };
+            if (f.videoId) offlineBridgeById.set(f.videoId, entry);
+            const tk = normalizeOfflineTitleKey(f.name);
+            if (tk) offlineBridgeByTitle.set(tk, entry);
+          });
+          refreshOfflineSettingsUI();
+          ctx = {
+            mode: 'bridge',
+            folder: data.folder || offlineFolderPath,
+            dirHandle: null,
+            files: (data.files || []).map(f => ({
+              name: f.name,
+              videoId: f.videoId || extractYtIdFromFilename(f.name),
+              size: Number(f.size || 0)
+            }))
+          };
+        } catch (err) {
+          offlineBridgeConnected = false;
+          refreshOfflineSettingsUI();
+        }
+      }
+
+      if (!ctx) {
+        if (typeof window.showDirectoryPicker === 'function') {
+          if (offlineFolderPath) {
+            const ok = confirm(`Το PC Bridge (${offlineBridgeUrl}) δεν απάντησε.\n\nΘέλεις να επιλέξεις τον φάκελο Offline MP3 απευθείας από τον δίσκο για έλεγχο & εκκαθάριση;`);
+            if (!ok) return;
+          }
+          try {
+            const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            const files = await scanDirHandleTopLevelAudioFiles(dirHandle);
+            ctx = {
+              mode: 'fsa',
+              folder: dirHandle.name || 'Επιλεγμένος Φάκελος',
+              dirHandle,
+              files
+            };
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            showToast(`⚠️ Αδυναμία ανοίγματος φακέλου: ${(err?.message || 'Error').slice(0, 60)}`);
+            return;
+          }
+        } else {
+          if (!offlineFolderPath) showToast('⚠️ Όρισε πρώτα τον Φάκελο Offline MP3 στα Settings');
+          else showToast(`❌ PC Bridge δεν βρέθηκε (${offlineBridgeUrl}) — τρέξε το start_offline_bridge.bat`);
+          return;
+        }
+      }
+
+      orphanMp3ScanContext = ctx;
+      const draftsChk = document.getElementById('orphan-include-drafts-chk');
+      const searchEl = document.getElementById('orphan-mp3-search');
+      if (draftsChk) draftsChk.checked = true;
+      if (searchEl) searchEl.value = '';
+      recomputeOrphanMp3State(true);
+
+      const modal = document.getElementById('orphan-mp3-modal');
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeOrphanMp3Modal() {
+      if (orphanMp3Deleting) return;
+      const modal = document.getElementById('orphan-mp3-modal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function onOrphanIncludeDraftsChange() {
+      recomputeOrphanMp3State(true);
+    }
+
+    function selectAllOrphanMp3(selectAll) {
+      if (selectAll) {
+        orphanMp3SelectedNames = new Set(orphanMp3Candidates.map(f => f.name));
+      } else {
+        orphanMp3SelectedNames.clear();
+      }
+      renderOrphanMp3ModalList();
+    }
+
+    function renderOrphanMp3ModalList() {
+      const summaryEl = document.getElementById('orphan-mp3-summary');
+      const listEl = document.getElementById('orphan-mp3-list');
+      const searchEl = document.getElementById('orphan-mp3-search');
+      const delBtn = document.getElementById('btn-orphan-mp3-delete');
+
+      if (summaryEl && orphanMp3ScanContext) {
+        summaryEl.innerHTML =
+          `<div>Φάκελος: <strong style="color:var(--text-main); word-break:break-all;">${escHtml(orphanMp3ScanContext.folder)}</strong></div>` +
+          `<div>Σύνολο: <strong>${orphanMp3Stats.totalFiles}</strong> αρχεία • Σε χρήση: <strong style="color:var(--accent-save);">${orphanMp3Stats.inUseCount}</strong> • Ορφανά: <strong style="color:#fbbf24;">${orphanMp3Stats.orphanCount} (${formatOrphanBytes(orphanMp3Stats.orphanBytes)})</strong></div>` +
+          `<div style="color:var(--text-muted); font-size:0.9em;">Ελέγχθηκαν ${orphanMp3Stats.playlistCount} λίστες — το History εξαιρείται</div>`;
+      }
+
+      if (listEl) {
+        const prevScroll = listEl.scrollTop;
+        listEl.innerHTML = '';
+        const q = normalizeComparisonStr(searchEl ? searchEl.value : '');
+        const shown = orphanMp3Candidates.filter(f => !q || normalizeComparisonStr(f.name).includes(q));
+
+        if (orphanMp3Candidates.length === 0) {
+          const okDiv = document.createElement('div');
+          okDiv.className = 'playlist-dropdown-empty';
+          okDiv.style.color = '#86efac';
+          okDiv.textContent = '✅ Δεν βρέθηκαν ορφανά MP3! Όλα τα αρχεία του φακέλου αντιστοιχούν στις λίστες σου.';
+          listEl.appendChild(okDiv);
+        } else if (shown.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'playlist-dropdown-empty';
+          empty.textContent = 'Δεν βρέθηκε αρχείο με αυτό το φίλτρο.';
+          listEl.appendChild(empty);
+        } else {
+          shown.forEach(f => {
+            const isChecked = orphanMp3SelectedNames.has(f.name);
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'grp-modal-pick-row' + (isChecked ? ' checked' : '');
+            const chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.checked = isChecked;
+            chk.tabIndex = -1;
+            chk.style.cssText = 'pointer-events:none; accent-color:#f59e0b; width:18px; height:18px; flex-shrink:0;';
+            const nameSpan = document.createElement('span');
+            nameSpan.style.cssText = 'flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:0.86em;';
+            nameSpan.textContent = f.name;
+            nameSpan.title = f.name;
+            const sizeSpan = document.createElement('span');
+            sizeSpan.style.cssText = 'font-size:0.78em; color:var(--text-muted); flex-shrink:0; white-space:nowrap;';
+            sizeSpan.textContent = formatOrphanBytes(f.size);
+            row.appendChild(chk);
+            row.appendChild(nameSpan);
+            row.appendChild(sizeSpan);
+            row.onclick = () => {
+              if (orphanMp3Deleting) return;
+              if (orphanMp3SelectedNames.has(f.name)) orphanMp3SelectedNames.delete(f.name);
+              else orphanMp3SelectedNames.add(f.name);
+              renderOrphanMp3ModalList();
+            };
+            listEl.appendChild(row);
+          });
+        }
+        listEl.scrollTop = prevScroll;
+      }
+
+      if (delBtn) {
+        const selected = orphanMp3Candidates.filter(f => orphanMp3SelectedNames.has(f.name));
+        const selBytes = selected.reduce((sum, x) => sum + (Number(x.size) || 0), 0);
+        if (orphanMp3Deleting) {
+          delBtn.textContent = '⏳ Διαγραφή...';
+          delBtn.disabled = true;
+        } else {
+          delBtn.textContent = `🗑️ Οριστική Διαγραφή Επιλεγμένων (${selected.length} • ${formatOrphanBytes(selBytes)})`;
+          delBtn.disabled = selected.length === 0;
+        }
+      }
+    }
+
+    async function deleteSelectedOrphanMp3Files() {
+      if (orphanMp3Deleting || !orphanMp3ScanContext || orphanMp3SelectedNames.size === 0) return;
+      const selected = orphanMp3Candidates.filter(f => orphanMp3SelectedNames.has(f.name));
+      if (selected.length === 0) return;
+      const selBytes = selected.reduce((sum, x) => sum + (Number(x.size) || 0), 0);
+
+      const ok = confirm(
+        `⚠️ ΟΡΙΣΤΙΚΗ ΔΙΑΓΡΑΦΗ ΑΠΟ ΤΟΝ ΔΙΣΚΟ\n\n` +
+        `Θα διαγραφούν οριστικά ${selected.length} αρχεία (${formatOrphanBytes(selBytes)}) από τον φάκελο:\n` +
+        `${orphanMp3ScanContext.folder}\n\nΗ ενέργεια δεν αναιρείται. Συνέχεια;`
+      );
+      if (!ok) return;
+
+      orphanMp3Deleting = true;
+      renderOrphanMp3ModalList();
+
+      let deletedNames = [];
+      let freedBytes = 0;
+      let errors = [];
+
+      try {
+        if (orphanMp3ScanContext.mode === 'bridge') {
+          const res = await fetch(`${offlineBridgeUrl}/delete`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              folder: orphanMp3ScanContext.folder,
+              files: selected.map(f => f.name)
+            })
+          });
+
+          if (res.status === 404) {
+            if (typeof window.showDirectoryPicker === 'function') {
+              const fbOk = confirm(
+                `Το τοπικό offline_bridge.py είναι παλαιότερης έκδοσης (v0.1.3) και χρειάζεται ενημέρωση για αυτόματη διαγραφή.\n\n` +
+                `Θέλεις να επιλέξεις τώρα τον φάκελο «${orphanMp3ScanContext.folder}» ώστε να διαγραφούν αμέσως τα ${selected.length} επιλεγμένα αρχεία από τον browser;`
+              );
+              if (!fbOk) return;
+              let dirHandle;
+              try {
+                dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+              } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                showToast(`⚠️ Αδυναμία ανοίγματος φακέλου: ${(err?.message || 'Error').slice(0, 60)}`);
+                return;
+              }
+              const matched = [];
+              for (const f of selected) {
+                try {
+                  await dirHandle.getFileHandle(f.name);
+                  matched.push(f);
+                } catch (_) {}
+              }
+              if (matched.length === 0) {
+                const msg = '⚠️ Δεν βρέθηκαν τα επιλεγμένα αρχεία στον φάκελο που επέλεξες! Έλεγξε ότι επέλεξες τον σωστό φάκελο.';
+                alert(msg);
+                showToast(msg);
+                return;
+              }
+              orphanMp3ScanContext.mode = 'fsa';
+              orphanMp3ScanContext.dirHandle = dirHandle;
+              for (const f of matched) {
+                try {
+                  await dirHandle.removeEntry(f.name);
+                  deletedNames.push(f.name);
+                  freedBytes += Number(f.size || 0);
+                } catch (err) {
+                  errors.push({ name: f.name, error: err?.message || String(err) });
+                }
+              }
+            } else {
+              showToast('⚠️ Ενημέρωσε το offline_bridge.py σε v0.1.4 στο PC και επανεκκίνησε το start_offline_bridge.bat');
+              return;
+            }
+          } else {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            deletedNames = Array.isArray(data.deleted) ? data.deleted : [];
+            freedBytes = Number(data.freedBytes || 0);
+            errors = Array.isArray(data.errors) ? data.errors : [];
+          }
+        } else if (orphanMp3ScanContext.mode === 'fsa' && orphanMp3ScanContext.dirHandle) {
+          for (const f of selected) {
+            try {
+              await orphanMp3ScanContext.dirHandle.removeEntry(f.name);
+              deletedNames.push(f.name);
+              freedBytes += Number(f.size || 0);
+            } catch (err) {
+              errors.push({ name: f.name, error: err?.message || String(err) });
+            }
+          }
+        }
+
+        const deletedSet = new Set(deletedNames);
+        if (deletedSet.size > 0) {
+          orphanMp3ScanContext.files = orphanMp3ScanContext.files.filter(f => !deletedSet.has(f.name));
+          deletedSet.forEach(n => orphanMp3SelectedNames.delete(n));
+
+          if (offlineBridgeConnected) {
+            await scanOfflineBridgeFolder(false);
+          }
+
+          // Καθαρισμός και από το τοπικό index αν υπήρχαν αντίστοιχες εγγραφές source === 'local'
+          const removedLocalKeys = [];
+          offlineMobileIndexRecords.forEach((rec, k) => {
+            if (rec && rec.source === 'local' && deletedSet.has(rec.name)) {
+              removedLocalKeys.push(k);
+            }
+          });
+          if (removedLocalKeys.length > 0) {
+            removedLocalKeys.forEach(k => offlineMobileIndexRecords.delete(k));
+            try {
+              const db = await openOfflineIdb();
+              await idbDeleteKeys(db, OFFLINE_IDB_INDEX_STORE, removedLocalKeys);
+              await idbDeleteKeys(db, OFFLINE_IDB_STORE, removedLocalKeys);
+            } catch (e) {
+              logCaught('OfflineIDB', e, 'deleteSelectedOrphanMp3Files');
+            }
+            rebuildOfflineMobileMaps(new Set(removedLocalKeys));
+          }
+          refreshOfflineSettingsUI();
+          if (!viewingHistory) renderQueue();
+        }
+
+        orphanMp3Deleting = false;
+        recomputeOrphanMp3State(false);
+
+        const errNote = errors.length > 0 ? ` • ${errors.length} σφάλματα` : '';
+        showToast(`🧹 Διαγράφηκαν ${deletedNames.length} ορφανά MP3 (ελευθερώθηκαν ${formatOrphanBytes(freedBytes)})${errNote}!`);
+        if (orphanMp3Candidates.length === 0 && errors.length === 0) {
+          closeOrphanMp3Modal();
+        }
+      } catch (err) {
+        logAppError('OrphanMp3Cleanup', err?.message || String(err));
+        showToast(`❌ Σφάλμα διαγραφής: ${(err?.message || 'Error').slice(0, 80)}`);
+      } finally {
+        orphanMp3Deleting = false;
+        renderOrphanMp3ModalList();
+      }
     }
 
     async function downloadSingleTrackViaBridge(track) {
@@ -17640,14 +18202,76 @@
       const isLockedList = isPlaylistLocked();
       const lockPrefix = isLockedList ? '🔒 ' : '';
 
-      const normFilterQuery = listFilterQuery ? normalizeComparisonStr(listFilterQuery) : '';
-      const filteredEntries = activeData
-        .map((item, idx) => ({ item, idx }))
-        .filter(({ item }) => {
-          if (!normFilterQuery) return true;
-          if (item.source === 'radio') return false; // Exclude radio stations from central song search
-          return item.title && normalizeComparisonStr(item.title).includes(normFilterQuery);
+      const isSearchActive = Boolean(listFilterQuery && listFilterQuery.trim());
+      const filteredEntries = (isSearchActive && viewingHistory)
+        ? []
+        : activeData
+            .map((item, idx) => ({ item, idx }))
+            .filter(({ item }) => {
+              if (!isSearchActive) return true;
+              return doesTrackMatchSearchQuery(item, listFilterQuery);
+            });
+
+      // Προ-σάρωση ΟΛΩΝ των αποθηκευμένων λιστών (κλειδωμένων & μη) ώστε να μη χάνεται καμία λίστα λόγω διπλοτύπων
+      const playlistOriginsByKey = new Map();
+      const getDisplayOriginLabels = (entries, excludePlId = '') => {
+        if (!Array.isArray(entries) || entries.length === 0) return [];
+        let list = entries.filter(e => e.plId !== excludePlId);
+        if (list.some(e => !e.isDraft)) {
+          list = list.filter(e => !e.isDraft);
+        }
+        return list.map(e => e.label);
+      };
+      const otherPlaylistsMatches = [];
+      if (isSearchActive) {
+        const orderedScanPlaylists = [];
+        const seenPlIds = new Set();
+        const pushPl = (pl) => {
+          if (!pl || !pl.id || pl.id === RADIO_PLAYLIST_ID || seenPlIds.has(pl.id)) return;
+          seenPlIds.add(pl.id);
+          orderedScanPlaylists.push(pl);
+        };
+        if (savedPlaylists[PARTY_PLAYLIST_ID]) pushPl(savedPlaylists[PARTY_PLAYLIST_ID]);
+        getSortedRegularPlaylists().forEach(pushPl);
+        Object.values(savedPlaylists).forEach(pl => { if (pl && !pl.isDraft) pushPl(pl); });
+        Object.values(savedPlaylists).forEach(pl => { if (pl && pl.isDraft) pushPl(pl); });
+
+        const cueScore = (t) => (Number(t?.cueIn) > 0 ? 1 : 0) + (Number(t?.cueOut) > 0 ? 1 : 0);
+        orderedScanPlaylists.forEach(pl => {
+          const plLabel = pl.isDraft
+            ? `📝 ${pl.name}`
+            : (pl.id === PARTY_PLAYLIST_ID ? `${pl.locked ? '🔒 ' : ''}${pl.name}` : `${pl.locked ? '🔒 ' : '📁 '}${pl.name}`);
+          (pl.items || []).forEach(pItem => {
+            if (!doesTrackMatchSearchQuery(pItem, listFilterQuery)) return;
+            const key = getSearchTrackIdentityKey(pItem);
+            if (!key) return;
+            let rec = playlistOriginsByKey.get(key);
+            if (!rec) {
+              rec = { bestTrack: pItem, entries: [] };
+              playlistOriginsByKey.set(key, rec);
+            } else if (cueScore(pItem) > cueScore(rec.bestTrack)) {
+              rec.bestTrack = pItem;
+            }
+            if (!rec.entries.some(e => e.plId === pl.id)) {
+              rec.entries.push({ plId: pl.id, label: plLabel, isDraft: Boolean(pl.isDraft), isLocked: Boolean(pl.locked) });
+            }
+          });
         });
+
+        const currentShownKeys = new Set(filteredEntries.map(({ item }) => getSearchTrackIdentityKey(item)));
+        const excludePlId = !viewingHistory ? activePlaylistId : '';
+        playlistOriginsByKey.forEach((rec, key) => {
+          if (currentShownKeys.has(key)) return;
+          const labels = getDisplayOriginLabels(rec.entries, excludePlId);
+          if (labels.length === 0) return;
+          otherPlaylistsMatches.push({
+            track: rec.bestTrack,
+            originLabels: labels,
+            originLabel: labels.join(' • '),
+            isHistoryOrLocal: false
+          });
+        });
+      }
 
       const getItemSavedCutDur = (item) => {
         if (!item || item.source === 'radio' || item.embedStatus === 'blocked') return { sec: 0, est: false };
@@ -17715,17 +18339,21 @@
         : (hasAnySavedCut
             ? 'Υπόλοιπος / Συνολικός χρόνος με κοψίματα — πάτα για να παίξει όλη η λίστα ολόκληρα τραγούδια'
             : 'Δεν υπάρχουν αποθηκευμένα κοψίματα (Αρχή / Τέλος) στη λίστα');
-      const estDurationHtml = (!isRadioPlaylist && !viewingHistory && !listFilterQuery && nonRadioCount > 0 && (effTotalSec > 0 || rawTotalSec > 0))
+      const estDurationHtml = (!isRadioPlaylist && !viewingHistory && !isSearchActive && nonRadioCount > 0 && (effTotalSec > 0 || rawTotalSec > 0))
         ? (bypassAllCuts
             ? `<span class="list-dur-group"><span class="list-dur-raw" title="Υπόλοιπος / Συνολικός χρόνος (ολόκληρα τραγούδια)">⏱️ Υπ: ${formatCumDur(effUnplayedSec, effUnplayedHasEst)} / Σύν: ${formatCumDur(effTotalSec, effTotalHasEst)}</span><span class="list-dur-cut cuts-bypassed cut-clickable" onclick="toggleListCutBypass()" role="button" title="${listCutTitle}">${hasAnySavedCut ? `✂️ <span class="cut-strike">${formatCumDur(savedCutTotalSec, savedCutTotalHasEst)}</span> OFF` : '✂️ OFF'}</span></span>`
             : `<span class="list-dur-group"><span class="list-dur-raw" title="Συνολικός χρόνος τραγουδιών χωρίς τα κοψίματα">⏱️ ${formatCumDur(rawTotalSec, rawTotalHasEst)}</span><span class="list-dur-cut${hasAnySavedCut ? ' has-cuts cut-clickable' : ''}" onclick="toggleListCutBypass()" role="button" title="${listCutTitle}">Υπ: ${formatCumDur(effUnplayedSec, effUnplayedHasEst)} / Σύν: ${formatCumDur(effTotalSec, effTotalHasEst)}</span></span>`)
         : '';
 
-      const countDisplay = listFilterQuery
-        ? `${filteredEntries.length} στην τρέχουσα`
+      const countDisplay = isSearchActive
+        ? (filteredEntries.length === 0 && otherPlaylistsMatches.length > 0
+            ? `${otherPlaylistsMatches.length} βρέθηκαν`
+            : (otherPlaylistsMatches.length > 0
+                ? `${filteredEntries.length} τρέχουσα + ${otherPlaylistsMatches.length} άλλες`
+                : `${filteredEntries.length} στην τρέχουσα`))
         : String(activeData.length);
 
-      if (listFilterQuery) {
+      if (isSearchActive) {
         titleEl.innerHTML = `🔎 ΤΟΠΙΚΑ ΑΠΟΤΕΛΕΣΜΑΤΑ (<span id="q-count">${countDisplay}</span>)`;
       } else if (viewingHistory) {
         titleEl.innerHTML = `📜 HISTORY (<span id="q-count">${countDisplay}</span>)`;
@@ -17813,6 +18441,12 @@
         const offlineBadge = (!isRadio && getOfflineTrackEntry(item))
           ? '<span class="q-badge-offline" title="Διαθέσιμο Offline">💾 Offline</span>'
           : '';
+        let alsoInBadgesHtml = '';
+        if (isSearchActive) {
+          const originRec = playlistOriginsByKey.get(getSearchTrackIdentityKey(item));
+          const extraLabels = originRec ? getDisplayOriginLabels(originRec.entries, !viewingHistory ? activePlaylistId : '') : [];
+          alsoInBadgesHtml = extraLabels.map(lbl => `<span class="q-tag other-pl-tag" title="Υπάρχει επίσης στη λίστα">${escHtml(lbl)}</span>`).join('');
+        }
 
         li.innerHTML = `
           <div class="q-top-row">
@@ -17824,6 +18458,7 @@
                 ${offlineBadge}
                 ${cueBadge}
                 ${playedBadge}
+                ${alsoInBadgesHtml}
               </div>
               <span class="q-title">${escHtml(item.title)}</span>
             </div>
@@ -17847,49 +18482,8 @@
         list.appendChild(li);
       });
 
-      // When central song search is active, append Section 2 (Local/History) & Section 3 (Other Playlists)
-      if (listFilterQuery) {
-        const currentUris = new Set(activeData.map(i => `${i.source || 'youtube'}:${i.uri}`));
-        const seenGlobalKeys = new Set(currentUris);
-
-        // 2. Local / History matches (excluding Radio Stations and items already in Current List)
-        const localHistoryMatches = [];
-        if (false && !viewingHistory) { // Η αναζήτηση ΔΕΝ ψάχνει πια στο History
-          ytHistory.forEach(hItem => {
-            if (!hItem || hItem.source === 'radio') return;
-            const key = `${hItem.source || 'youtube'}:${hItem.uri}`;
-            if (seenGlobalKeys.has(key)) return;
-            if (hItem.title && normalizeComparisonStr(hItem.title).includes(normFilterQuery)) {
-              seenGlobalKeys.add(key);
-              localHistoryMatches.push({
-                track: hItem,
-                originLabel: hItem.source === 'mp3' ? '📁 Τοπικό MP3' : (hItem.source === 'drive_mp3' ? '☁️ Drive MP3' : '📜 History'),
-                isHistoryOrLocal: true
-              });
-            }
-          });
-        }
-
-        // 3. Other Playlists matches (strictly excluding Radio Stations list & active playlist)
-        const otherPlaylistsMatches = [];
-        Object.values(savedPlaylists).forEach(pl => {
-          if (!pl || pl.id === RADIO_PLAYLIST_ID) return;
-          if (!viewingHistory && pl.id === activePlaylistId) return;
-          (pl.items || []).forEach(pItem => {
-            if (!pItem || pItem.source === 'radio') return;
-            const key = `${pItem.source || 'youtube'}:${pItem.uri}`;
-            if (seenGlobalKeys.has(key)) return;
-            if (pItem.title && normalizeComparisonStr(pItem.title).includes(normFilterQuery)) {
-              seenGlobalKeys.add(key);
-              otherPlaylistsMatches.push({
-                track: pItem,
-                originLabel: `📁 ${pl.name}`,
-                isHistoryOrLocal: false
-              });
-            }
-          });
-        });
-
+      // When central song search is active, append matches from ALL other playlists (incl. locked; never History)
+      if (isSearchActive) {
         const renderExternalMatchGroup = (matches, headerTitle, headerCssClass, badgeCssClass) => {
           if (matches.length === 0) return;
           const grpHdr = document.createElement('li');
@@ -17904,12 +18498,22 @@
             const li = document.createElement('li');
             li.className = 'queue-item';
             const srcBadge = t.source === 'mp3' ? 'MP3' : (t.source === 'drive_mp3' ? '☁️' : 'YT');
+            const labelsArr = Array.isArray(m.originLabels) && m.originLabels.length > 0 ? m.originLabels : [m.originLabel];
+            const originBadgesHtml = labelsArr.map(lbl => `<span class="q-tag ${badgeCssClass}">${escHtml(lbl)}</span>`).join('');
+            const extCueBadge = (t.cueIn > 0 || t.cueOut > 0)
+              ? `<span class="q-cue-tag">✂️ ${t.cueIn > 0 ? formatTime(t.cueIn) : '00:00'}→${t.cueOut > 0 ? formatTime(t.cueOut) : 'End'}</span>`
+              : '';
+            const extOfflineBadge = getOfflineTrackEntry(t)
+              ? '<span class="q-badge-offline" title="Διαθέσιμο Offline">💾 Offline</span>'
+              : '';
             li.innerHTML = `
               <div class="q-top-row">
                 <div class="q-info">
                   <div class="q-badges">
-                    <span class="q-tag ${badgeCssClass}">${escHtml(m.originLabel)}</span>
+                    ${originBadgesHtml}
                     <span class="q-tag">${srcBadge}</span>
+                    ${extOfflineBadge}
+                    ${extCueBadge}
                   </div>
                   <span class="q-title">${escHtml(t.title)}</span>
                 </div>
@@ -17925,10 +18529,10 @@
           });
         };
 
-        renderExternalMatchGroup(localHistoryMatches, '📜 ΤΟΠΙΚΑ & HISTORY', 'local-grp', 'hist-src-tag');
-        renderExternalMatchGroup(otherPlaylistsMatches, '🌐 ΑΠΟ ΑΛΛΕΣ ΛΙΣΤΕΣ', 'other-grp', 'other-pl-tag');
+        const otherHdrTitle = viewingHistory ? '🌐 ΑΠΟ ΤΙΣ ΛΙΣΤΕΣ ΣΟΥ' : '🌐 ΑΠΟ ΑΛΛΕΣ ΛΙΣΤΕΣ';
+        renderExternalMatchGroup(otherPlaylistsMatches, otherHdrTitle, 'other-grp', 'other-pl-tag');
 
-        if (filteredEntries.length === 0 && localHistoryMatches.length === 0 && otherPlaylistsMatches.length === 0) {
+        if (filteredEntries.length === 0 && otherPlaylistsMatches.length === 0) {
           list.innerHTML = `
             <li style="text-align:center; color:var(--text-muted); padding:16px; font-size:0.9em;">
               Δεν βρέθηκε το «${escHtml(listFilterQuery)}» στις λίστες σου.<br/>
@@ -18634,24 +19238,32 @@
       }
     });
 
-    // Απενεργοποίηση copy/cut/paste του browser. Το paste επιτρέπεται ΜΟΝΟ σε πεδία που το χρειάζονται (links, API keys, ρυθμίσεις)
-    const PASTE_ALLOWED_IDS = new Set(['yt-url-input', 'bulk-textarea', 'friend-link-input', 'pin-new-input']);
-    function isPasteAllowedTarget(t) {
-      if (!t || !t.tagName) return false;
-      if (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA') return false;
-      return PASTE_ALLOWED_IDS.has(t.id) || t.classList.contains('masked-secret-input') || /^(offline-|ai-|backup-)/.test(t.id || '');
+    // Απενεργοποίηση copy/cut/paste στην επιφάνεια της εφαρμογής, αλλά ΠΛΗΡΩΣ ΕΝΕΡΓΟ σε όλα τα πεδία αναζήτησης & κειμένου
+    function isEditableTextTarget(t) {
+      if (!t) return false;
+      const node = (t.nodeType === 3 && t.parentElement) ? t.parentElement : t;
+      const el = (node && typeof node.closest === 'function')
+        ? node.closest('input, textarea, [contenteditable="true"]')
+        : ((node && (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA' || node.isContentEditable)) ? node : null);
+      if (!el) return false;
+      if (el.tagName === 'INPUT') {
+        const tp = (el.type || 'text').toLowerCase();
+        if (tp === 'checkbox' || tp === 'radio' || tp === 'range' || tp === 'button' || tp === 'file' || tp === 'submit' || tp === 'reset') {
+          return false;
+        }
+      }
+      return true;
     }
     ['copy', 'cut', 'paste'].forEach(evt => {
       document.addEventListener(evt, (e) => {
-        if (evt === 'paste' && isPasteAllowedTarget(e.target)) return;
+        if (isEditableTextTarget(e.target) || isEditableTextTarget(document.activeElement)) return;
         e.preventDefault();
-        e.stopPropagation();
       }, true);
     });
     document.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
+      if (isEditableTextTarget(e.target) || isEditableTextTarget(document.activeElement)) return;
       const k = (e.key || '').toLowerCase();
-      if (k === 'v' && isPasteAllowedTarget(e.target)) return;
       if (k === 'c' || k === 'x' || k === 'v') e.preventDefault();
     }, true);
 
@@ -19212,12 +19824,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.70';
+    const CURRENT_RELEASE_TAG = 'v3.01.71';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.70',
+        version: 'v3.01.71',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📋 Πλήρης επαναφορά Copy / Cut / Paste σε όλα τα πεδία αναζήτησης και κειμένου.',
+          '🔎 Βελτιωμένη αναζήτηση σε ΟΛΕΣ τις λίστες (και κλειδωμένες 🔒): εμφάνιση όλων των λιστών όπου ανήκει κάθε κομμάτι, αναζήτηση και στον αρχικό τίτλο (πριν το Alias) & ανεξαρτήτως σειράς λέξεων.',
+          '🧹 Νέο κουμπί στις Ρυθμίσεις (Offline MP3): «Εκκαθάριση Ορφανών MP3 Δίσκου» με προεπισκόπηση, μέγεθος (MB) και επιλογή αρχείων που δεν αντιστοιχούν σε καμία λίστα.',
+          '🔌 Ενημέρωση `offline_bridge.py` (v0.1.4) με τοπικό endpoint διαγραφής `/delete` + αυτόματο fallback μέσω επιλογής φακέλου στον browser.'
+        ]
+      },
+      {
+        version: 'v3.01.70',
+        date: 'Προηγούμενη',
         items: [
           '📚 Νέες Καρφιτσωμένες Ομάδες Λιστών αμέσως μετά τα «Αιτήματα Πάρτι» — οι λίστες παραμένουν πάντα και στη γενική λίστα και μπορούν να ανήκουν σε πολλές ομάδες.',
           '🪟 Παράθυρο Ομάδας: άμεσο φόρτωμα λίστας με 1 κλικ, «▶ Παίξε όλη την ομάδα», μαζική προσθήκη/αφαίρεση με checkboxes και ταξινόμηση (▲/▼).',

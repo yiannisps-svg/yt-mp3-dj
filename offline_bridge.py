@@ -5,6 +5,7 @@ Runs locally on http://127.0.0.1:8765 so PC Mode can:
   1. Scan an offline MP3 folder and match tracks by [videoId] or title
   2. Download YouTube tracks to MP3 via yt-dlp + ffmpeg
   3. Stream local MP3 files to Deck A/B with Range support
+  4. Delete selected orphan audio files from the offline folder (localhost only)
 """
 
 import json
@@ -25,7 +26,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-BRIDGE_VERSION = "0.1.3"
+BRIDGE_VERSION = "0.1.4"
 HOST = "127.0.0.1"
 CLI_ARGS = sys.argv[1:]
 CLI_LOCAL_APP = "--local-app" in CLI_ARGS
@@ -678,6 +679,59 @@ class BridgeHandler(BaseHTTPRequestHandler):
             os.makedirs(folder, exist_ok=True)
             files = scan_folder(folder)
             self._send_json(200, {"ok": True, "folder": folder, "files": files})
+            return
+
+        if parsed.path == "/delete":
+            if not self._is_localhost():
+                self._send_json(403, {"ok": False, "error": "Localhost only"})
+                return
+            folder = str(data.get("folder") or "").strip()
+            raw_files = data.get("files")
+            if not folder or not os.path.isdir(folder):
+                self._send_json(400, {"ok": False, "error": "Valid existing folder path is required"})
+                return
+            if not isinstance(raw_files, list):
+                self._send_json(400, {"ok": False, "error": "files must be a list"})
+                return
+            folder_abs = os.path.abspath(folder)
+            deleted = []
+            freed_bytes = 0
+            errors = []
+            for raw_name in raw_files:
+                name = str(raw_name or "").strip()
+                if (
+                    not name
+                    or os.path.basename(name) != name
+                    or "/" in name
+                    or "\\" in name
+                    or name in (".", "..")
+                ):
+                    errors.append({"name": name, "error": "Invalid filename"})
+                    continue
+                if os.path.splitext(name)[1].lower() not in AUDIO_EXTS:
+                    errors.append({"name": name, "error": "Not an allowed audio file"})
+                    continue
+                full = os.path.abspath(os.path.join(folder_abs, name))
+                if not full.startswith(folder_abs + os.sep):
+                    errors.append({"name": name, "error": "Path outside folder"})
+                    continue
+                if not os.path.isfile(full):
+                    continue
+                try:
+                    fsize = os.path.getsize(full)
+                    os.remove(full)
+                    deleted.append(name)
+                    freed_bytes += fsize
+                    print(f"[Bridge] Deleted orphan audio: {name} ({fsize} bytes)", flush=True)
+                except OSError as exc:
+                    errors.append({"name": name, "error": str(exc)})
+            self._send_json(200, {
+                "ok": True,
+                "folder": folder,
+                "deleted": deleted,
+                "freedBytes": freed_bytes,
+                "errors": errors,
+            })
             return
 
         if parsed.path == "/download":
