@@ -3846,7 +3846,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.67)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.68)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4360,7 +4360,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.67</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.68</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4572,7 +4572,7 @@
           <button class="btn-history" id="btn-history-toggle" onclick="toggleHistoryView()">📜 History</button>
           <button id="btn-share-pl" onclick="shareActivePlaylist()" title="1-Tap Share Playlist" style="display:none;">📤 Share</button>
           <button id="btn-friends-pl" onclick="openFriendsCatalogModal()" title="Κοινόχρηστες Λίστες Φίλων">🤝 Φίλων</button>
-          <button class="btn-icon-only" id="btn-group-pl" onclick="setActivePlaylistGroup()" title="Ομάδα λίστας" style="display:none;">🗂️</button>
+          <button class="btn-icon-only" id="btn-group-pl" onclick="setActivePlaylistGroup()" title="Ομάδα λίστας (προσθήκη/αφαίρεση)" style="display:none;">🏷️</button>
           <button class="btn-icon-only" id="btn-rename-pl" onclick="renameActivePlaylist()" title="Μετονομασία" style="display:none;">✏️</button>
           <button class="btn-del btn-icon-only" id="btn-del-pl" onclick="deleteSavedPlaylist()" title="Διαγραφή" style="display:none;">🗑️</button>
         </div>
@@ -4720,7 +4720,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.67';
+    const APP_VERSION = 'v3.01.68';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -17998,7 +17998,7 @@
             h.className = 'playlist-dropdown-group';
             const span = document.createElement('span');
             span.style.flex = '1';
-            span.textContent = '🗂️ ' + grp;
+            span.textContent = '📚 ' + grp;
             span.onclick = (e) => { e.stopPropagation(); if (searchEl) { searchEl.value = grp; renderPlaylistDropdownList(); } };
             h.appendChild(span);
             const mk = (txt, title, fn) => {
@@ -18028,6 +18028,13 @@
           row.className = 'pl-dd-row';
           btn.style.flex = '1';
           row.appendChild(btn);
+          {
+            const g = document.createElement('button');
+            g.type = 'button'; g.className = 'pl-dd-mini'; g.textContent = '🏷️';
+            g.title = 'Προσθήκη / αλλαγή / αφαίρεση από ομάδα';
+            g.onclick = (e) => { e.stopPropagation(); setActivePlaylistGroup(opt.value); };
+            row.appendChild(g);
+          }
           [['▲', -1], ['▼', 1]].forEach(([t, d]) => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'pl-dd-mini'; b.textContent = t; b.title = 'Μετακίνηση';
@@ -18073,14 +18080,26 @@
       }
     });
 
-    // Απενεργοποίηση copy/cut/paste του browser (επιτρέπεται μόνο μέσα σε πεδία κειμένου)
+    // Απενεργοποίηση copy/cut/paste του browser. Το paste επιτρέπεται ΜΟΝΟ σε πεδία που το χρειάζονται (links, API keys, ρυθμίσεις)
+    const PASTE_ALLOWED_IDS = new Set(['yt-url-input', 'bulk-textarea', 'friend-link-input', 'pin-new-input']);
+    function isPasteAllowedTarget(t) {
+      if (!t || !t.tagName) return false;
+      if (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA') return false;
+      return PASTE_ALLOWED_IDS.has(t.id) || t.classList.contains('masked-secret-input') || /^(offline-|ai-|backup-)/.test(t.id || '');
+    }
     ['copy', 'cut', 'paste'].forEach(evt => {
       document.addEventListener(evt, (e) => {
-        const t = e.target;
-        const editable = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
-        if (!editable) e.preventDefault();
+        if (evt === 'paste' && isPasteAllowedTarget(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
       }, true);
     });
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = (e.key || '').toLowerCase();
+      if (k === 'v' && isPasteAllowedTarget(e.target)) return;
+      if (k === 'c' || k === 'x' || k === 'v') e.preventDefault();
+    }, true);
 
     function isPlaylistLocked(plId = activePlaylistId) {
       if (viewingHistory) return false;
@@ -18237,9 +18256,10 @@
     }
 
     // Ομάδες λιστών: ορίζει/αλλάζει/αφαιρεί την ομάδα (π.χ. "Πάρτι Σαββάτου") της ενεργής λίστας
-    function setActivePlaylistGroup() {
-      if (activePlaylistId === RADIO_PLAYLIST_ID || activePlaylistId === PARTY_PLAYLIST_ID) return;
-      const activePl = activePlaylistId ? savedPlaylists[activePlaylistId] : null;
+    function setActivePlaylistGroup(plId) {
+      const targetId = (typeof plId === 'string' && plId) ? plId : activePlaylistId;
+      if (targetId === RADIO_PLAYLIST_ID || targetId === PARTY_PLAYLIST_ID) return;
+      const activePl = targetId ? savedPlaylists[targetId] : null;
       if (!activePl) { showToast('Αποθήκευσε πρώτα τη λίστα'); return; }
       const groups = Array.from(new Set(Object.values(savedPlaylists).map(p => p && p.group).filter(Boolean)));
       const hint = groups.length ? `\nΥπάρχουσες ομάδες: ${groups.join(', ')}` : '';
@@ -18249,8 +18269,9 @@
       activePl.updatedAt = new Date().toISOString();
       localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
       refreshPlaylistUI();
+      renderPlaylistDropdownList();
       scheduleDrivePush();
-      showToast(activePl.group ? `🗂️ Στην ομάδα «${activePl.group}»` : '🗂️ Αφαιρέθηκε από ομάδα');
+      showToast(activePl.group ? `📚 Στην ομάδα «${activePl.group}»` : '📚 Αφαιρέθηκε από ομάδα');
     }
 
     function renameActivePlaylist() {
@@ -18639,14 +18660,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.67';
+    const CURRENT_RELEASE_TAG = 'v3.01.68';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.67',
+        version: 'v3.01.68',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
         items: [
-          '🗂️ Ομάδες λιστών (κουμπί 🗂️), «▶ Παίξε όλη την ομάδα» και ταξινόμηση λιστών/ομάδων με ▲▼.',
+          '🏷️ Κουμπί 🏷️ σε κάθε λίστα στο dropdown για προσθήκη/αφαίρεση από ομάδα· νέο εικονίδιο ομάδας 📚.',
+          '🚫 Αυστηρότερο μπλοκάρισμα copy/cut/paste (paste μόνο σε links, API keys και ρυθμίσεις).'
+        ]
+      },
+      {
+        version: 'v3.01.67',
+        date: 'Προηγούμενη',
+        items: [
+          '📚 Ομάδες λιστών (κουμπί 🏷️ σε κάθε λίστα), «▶ Παίξε όλη την ομάδα» και ταξινόμηση λιστών/ομάδων με ▲▼.',
           '⚠️ Προειδοποίηση όταν προστίθεται κομμάτι που υπάρχει ήδη στη λίστα ή σε άλλη λίστα.',
           '🧹 Τα «Διπλά» κρατούν πρώτα όσα έχουν αρχή/τέλος (cues).',
           '🔎 Η αναζήτηση δεν ψάχνει πια στο History· εμφανίζει τις λίστες προέλευσης.',
