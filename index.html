@@ -4029,7 +4029,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.71)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.72)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4546,7 +4546,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.71</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.72</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4907,7 +4907,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.71';
+    const APP_VERSION = 'v3.01.72';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5303,6 +5303,81 @@
       return result;
     }
 
+    function normalizePlaylistGroupNameKey(name) {
+      return String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/ς/g, 'σ')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    // Σταθερό ID για legacy migration ώστε 2 PC που μεταφέρουν την ίδια ομάδα να βγάζουν το ΙΔΙΟ ID
+    function buildLegacyPlaylistGroupId(grpName) {
+      const key = normalizePlaylistGroupNameKey(grpName);
+      let h = 5381;
+      for (let i = 0; i < key.length; i++) {
+        h = ((h * 33) ^ key.charCodeAt(i)) >>> 0;
+      }
+      return 'grp_legacy_' + h.toString(36);
+    }
+
+    // Ενώνει διπλές ενεργές ομάδες με το ίδιο όνομα (π.χ. μετά από sync 2 PC) και μαρκάρει τις περιττές ως deleted
+    function dedupePlaylistGroupsByName(groupsMap) {
+      if (!groupsMap || typeof groupsMap !== 'object') return false;
+      const byName = new Map();
+      Object.values(groupsMap).forEach(g => {
+        if (!g || g.deleted) return;
+        const key = normalizePlaylistGroupNameKey(g.name);
+        if (!key) return;
+        if (!byName.has(key)) byName.set(key, []);
+        byName.get(key).push(g);
+      });
+      let changed = false;
+      const now = new Date().toISOString();
+      byName.forEach(bucket => {
+        if (bucket.length < 2) return;
+        // Κρατάμε την πιο πρόσφατη ομάδα (ισοπαλία: μικρότερο order, μετά μικρότερο id)
+        bucket.sort((a, b) => {
+          const ta = Date.parse(a.updatedAt || 0) || 0;
+          const tb = Date.parse(b.updatedAt || 0) || 0;
+          if (tb !== ta) return tb - ta;
+          const oa = Number.isFinite(Number(a.order)) ? Number(a.order) : 1e9;
+          const ob = Number.isFinite(Number(b.order)) ? Number(b.order) : 1e9;
+          if (oa !== ob) return oa - ob;
+          return String(a.id || '').localeCompare(String(b.id || ''));
+        });
+        const keep = bucket[0];
+        const mergedIds = [];
+        const seenIds = new Set();
+        const addIds = (arr) => {
+          (Array.isArray(arr) ? arr : []).forEach(id => {
+            const sid = String(id || '').trim();
+            if (!sid || seenIds.has(sid)) return;
+            seenIds.add(sid);
+            mergedIds.push(sid);
+          });
+        };
+        addIds(keep.playlistIds);
+        let minOrder = Number.isFinite(Number(keep.order)) ? Number(keep.order) : 1e9;
+        for (let i = 1; i < bucket.length; i++) {
+          const dup = bucket[i];
+          addIds(dup.playlistIds);
+          const dOrd = Number.isFinite(Number(dup.order)) ? Number(dup.order) : 1e9;
+          if (dOrd < minOrder) minOrder = dOrd;
+          dup.deleted = true;
+          dup.playlistIds = [];
+          dup.updatedAt = now;
+          changed = true;
+        }
+        keep.playlistIds = mergedIds;
+        if (minOrder < 1e9) keep.order = minOrder;
+        keep.updatedAt = now;
+      });
+      return changed;
+    }
+
     function mergePlaylistGroupsById(localMap, cloudMap) {
       const merged = { ...(localMap || {}) };
       Object.keys(cloudMap || {}).forEach(gId => {
@@ -5318,6 +5393,7 @@
           }
         }
       });
+      dedupePlaylistGroupsByName(merged);
       return merged;
     }
 
@@ -5334,9 +5410,10 @@
       sorted.forEach(pl => {
         const grpName = typeof pl.group === 'string' ? pl.group.trim() : '';
         if (!grpName) return;
-        let target = Object.values(playlistGroups).find(g => g && !g.deleted && g.name.trim().toLowerCase() === grpName.toLowerCase());
+        const grpKey = normalizePlaylistGroupNameKey(grpName);
+        let target = Object.values(playlistGroups).find(g => g && !g.deleted && normalizePlaylistGroupNameKey(g.name) === grpKey);
         if (!target) {
-          const id = generatePlaylistGroupId();
+          const id = buildLegacyPlaylistGroupId(grpName);
           const activeCount = Object.values(playlistGroups).filter(g => g && !g.deleted).length;
           target = { id, name: grpName, playlistIds: [], order: activeCount, updatedAt: now, deleted: false };
           playlistGroups[id] = target;
@@ -5351,8 +5428,10 @@
         pl.updatedAt = now;
         changedPl = true;
       });
+      if (dedupePlaylistGroupsByName(playlistGroups)) changedGrp = true;
       if (changedPl) localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
       if (changedGrp) localStorage.setItem('dj_playlist_groups', JSON.stringify(playlistGroups));
+      return changedGrp;
     }
 
     // --- GOOGLE DRIVE CONFIG ---
@@ -5665,8 +5744,9 @@
           if (cloudData.playlistGroups && typeof cloudData.playlistGroups === 'object') {
             playlistGroups = mergePlaylistGroupsById(playlistGroups, normalizePlaylistGroupsMap(cloudData.playlistGroups));
           }
-          migrateLegacyPlaylistGroups();
+          const grpDeduped = migrateLegacyPlaylistGroups();
           localStorage.setItem('dj_playlist_groups', JSON.stringify(playlistGroups));
+          if (grpDeduped) scheduleDrivePush();
 
           if (Array.isArray(cloudData.history)) {
             ytHistory = mergeHistoryLists(ytHistory, cloudData.history);
@@ -6835,7 +6915,7 @@
     }
 
     function buildTrackFromDriveEntry(entry) {
-      return {
+      return applyKnownCuesToTrack({
         source: 'drive_mp3',
         uri: entry.id,
         title: entry.cleanTitle,
@@ -6843,7 +6923,7 @@
         cueOut: 0,
         embedStatus: 'ok',
         played: false
-      };
+      });
     }
 
     function playDriveEntryOnDeck(fileId, deckId) {
@@ -7333,7 +7413,7 @@
       const entry = globalSearchExternalResults[extIdx];
       if (!entry || !entry.track) return;
       if (viewingHistory) toggleHistoryView(false);
-      const copyTrack = { ...entry.track, played: false };
+      const copyTrack = applyKnownCuesToTrack({ ...entry.track, played: false });
       if (!confirmDuplicateAdd([copyTrack], activePlaylistId && savedPlaylists[activePlaylistId] ? activePlaylistId : '__DRAFT__')) return;
       queue.push(copyTrack);
       saveQueueAndSyncPlaylist(true);
@@ -8230,6 +8310,10 @@
           const embedBadge = res.embeddable
             ? '<span class="sr-badge ok">✅ OK</span>'
             : '<span class="sr-badge blocked">🔒 Κλειδωμένο</span>';
+          const knownCues = (res.cueIn > 0 || res.cueOut > 0) ? res : findKnownTrackCues('youtube', res.uri);
+          const srCueBadge = (knownCues && (knownCues.cueIn > 0 || knownCues.cueOut > 0))
+            ? `<span class="sr-badge ok">✂️ ${knownCues.cueIn > 0 ? formatTime(knownCues.cueIn) : '00:00'}→${knownCues.cueOut > 0 ? formatTime(knownCues.cueOut) : 'End'}</span>`
+            : '';
 
           card.innerHTML = `
             <div class="sr-top">
@@ -8242,6 +8326,7 @@
                   <span class="sr-badge">👁️ ${escHtml(res.views)}</span>
                   ${res.duration ? `<span class="sr-badge">⏱️ ${escHtml(res.duration)}</span>` : ''}
                   ${embedBadge}
+                  ${srCueBadge}
                 </div>
               </div>
             </div>
@@ -8275,16 +8360,16 @@
           played: false
         };
       }
-      return {
+      return applyKnownCuesToTrack({
         source: 'youtube',
         uri: res.uri,
         title: res.title,
-        cueIn: 0,
-        cueOut: 0,
+        cueIn: res.cueIn || 0,
+        cueOut: res.cueOut || 0,
         durationSec: res.durationSec || 0,
         embedStatus: res.embeddable ? 'ok' : 'blocked',
         played: false
-      };
+      });
     }
 
     function playSearchResultOnDeck(idx, deckId) {
@@ -8561,8 +8646,10 @@
 
       const nextTrack = buildTrackFromSearchResult(res);
       nextTrack.played = Boolean(oldItem.played);
-      if (oldItem.cueIn) nextTrack.cueIn = oldItem.cueIn;
-      if (oldItem.cueOut) nextTrack.cueOut = oldItem.cueOut;
+      if (!(nextTrack.cueIn > 0 || nextTrack.cueOut > 0)) {
+        if (oldItem.cueIn) nextTrack.cueIn = oldItem.cueIn;
+        if (oldItem.cueOut) nextTrack.cueOut = oldItem.cueOut;
+      }
       if (typeof oldItem.gain === 'number') nextTrack.gain = oldItem.gain;
       queue[targetIdx] = nextTrack;
 
@@ -11250,7 +11337,7 @@
 
     function addPendingTracksToTargetList(targetId) {
       if (!pendingListPickerTracks || pendingListPickerTracks.length === 0) return;
-      const incoming = pendingListPickerTracks.map(t => ({ ...t, played: false }));
+      const incoming = pendingListPickerTracks.map(t => applyKnownCuesToTrack({ ...t, played: false }));
       const mode = pendingListPickerMode;
       const moveIdx = pendingMoveSourceIndex;
 
@@ -11264,7 +11351,7 @@
           queue.push(t);
           if (t.embedStatus === 'checking') enqueueValidation(t);
         });
-        localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
+        localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
         renderQueue();
         scheduleDrivePush();
       } else if (savedPlaylists[targetId]) {
@@ -12233,23 +12320,170 @@
       );
     }
 
+    // --- ΚΕΝΤΡΙΚΗ ΜΝΗΜΗ CUE IN / CUE OUT (κρατάει αρχή/τέλος από Deck σε νέες προσθήκες & σε όλες τις λίστες) ---
+    const rememberedTrackCues = new Map();
+
+    function findKnownTrackCues(source, uri) {
+      const src = source || 'youtube';
+      const u = String(uri || '').trim();
+      if (!u || src === 'radio') return null;
+      const key = `${src}:${u}`;
+
+      // 1. Live Deck A / B
+      if (typeof decks !== 'undefined' && decks) {
+        const deckMatch = ['A', 'B'].map(id => decks[id]).find(d =>
+          d && d.track && (d.track.source || 'youtube') === src && String(d.track.uri || '').trim() === u
+        );
+        if (deckMatch) {
+          const dIn = Math.max(0, Number(deckMatch.track.cueIn) || 0);
+          const dOut = Math.max(0, Number(deckMatch.track.cueOut) || 0);
+          const dDur = Math.max(0, Number(deckMatch.track.durationSec) || (deckMatch.duration > 0 ? Math.round(deckMatch.duration) : 0));
+          if (dIn > 0 || dOut > 0) {
+            return { cueIn: dIn, cueOut: dOut, durationSec: dDur };
+          }
+          if (rememberedTrackCues.has(key)) {
+            const mem = rememberedTrackCues.get(key);
+            if ((mem.cueIn || 0) === 0 && (mem.cueOut || 0) === 0) {
+              return { cueIn: 0, cueOut: 0, durationSec: dDur || mem.durationSec || 0 };
+            }
+          }
+        }
+      }
+
+      // 2. Μνήμη τρέχουσας συνεδρίας (συμπεριλαμβάνει και 0/0 αν ο χρήστης καθάρισε ρητά τα cues)
+      if (rememberedTrackCues.has(key)) {
+        return { ...rememberedTrackCues.get(key) };
+      }
+
+      // 3. Υπάρχον κομμάτι σε queue, savedPlaylists (εκτός Radio) ή ytHistory με cues
+      let best = null;
+      let bestScore = 0;
+      const consider = (it) => {
+        if (!it || it.source === 'radio') return;
+        if ((it.source || 'youtube') !== src || String(it.uri || '').trim() !== u) return;
+        const cIn = Math.max(0, Number(it.cueIn) || 0);
+        const cOut = Math.max(0, Number(it.cueOut) || 0);
+        const score = (cIn > 0 ? 1 : 0) + (cOut > 0 ? 1 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          best = {
+            cueIn: cIn,
+            cueOut: cOut,
+            durationSec: Math.max(0, Number(it.durationSec) || 0)
+          };
+        }
+      };
+      (queue || []).forEach(consider);
+      Object.values(savedPlaylists || {}).forEach(pl => {
+        if (!pl || pl.id === RADIO_PLAYLIST_ID) return;
+        (pl.items || []).forEach(consider);
+      });
+      (ytHistory || []).forEach(consider);
+      return best;
+    }
+
+    function applyKnownCuesToTrack(track) {
+      if (!track || track.source === 'radio') return track;
+      const hasOwnCues = (Number(track.cueIn) || 0) > 0 || (Number(track.cueOut) || 0) > 0;
+      const known = findKnownTrackCues(track.source || 'youtube', track.uri);
+      if (!hasOwnCues && known) {
+        track.cueIn = known.cueIn || 0;
+        track.cueOut = known.cueOut || 0;
+      }
+      if (known && known.durationSec > 0 && !(Number(track.durationSec) > 0)) {
+        track.durationSec = known.durationSec;
+      }
+      return track;
+    }
+
     function syncTrackCuesToQueue(track) {
       if (!track) return;
-      const matchingDeck = ['A', 'B'].map(id => decks[id]).find(d => d && d.track && d.track.uri === track.uri && d.track.source === track.source);
+      const src = track.source || 'youtube';
+      const uri = String(track.uri || '').trim();
+      const matchingDeck = ['A', 'B'].map(id => decks[id]).find(d =>
+        d && d.track && (d.track.source || 'youtube') === src && String(d.track.uri || '').trim() === uri
+      );
       const liveDur = (matchingDeck && matchingDeck.duration > 0) ? Math.round(matchingDeck.duration) : 0;
       if (liveDur > 0 && !track.durationSec) track.durationSec = liveDur;
-      const inQ = queue.find(q => q.uri === track.uri && q.source === track.source);
-      if (inQ) {
-        inQ.cueIn = track.cueIn || 0;
-        inQ.cueOut = track.cueOut || 0;
-        if (liveDur > 0 && !inQ.durationSec) inQ.durationSec = liveDur;
+
+      const cueIn = Math.max(0, Number(track.cueIn) || 0);
+      const cueOut = Math.max(0, Number(track.cueOut) || 0);
+      const durSec = Math.max(0, Number(track.durationSec) || liveDur || 0);
+
+      if (uri && src !== 'radio') {
+        rememberedTrackCues.set(`${src}:${uri}`, { cueIn, cueOut, durationSec: durSec });
       }
-      const inH = ytHistory.find(h => h.uri === track.uri && (h.source || 'youtube') === track.source);
-      if (inH) {
-        inH.cueIn = track.cueIn || 0;
-        inH.cueOut = track.cueOut || 0;
-        localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
+
+      // Ενημέρωση όλων των εμφανίσεων στην τρέχουσα ουρά
+      (queue || []).forEach(q => {
+        if (!q || (q.source || 'youtube') !== src || String(q.uri || '').trim() !== uri) return;
+        q.cueIn = cueIn;
+        q.cueOut = cueOut;
+        if (durSec > 0 && !q.durationSec) q.durationSec = durSec;
+      });
+
+      // Ενημέρωση και στις αποθηκευμένες λίστες (π.χ. αν προστέθηκε πρώτα σε άλλη λίστα και μετά μπήκαν τα cues)
+      let anyPlChanged = false;
+      const nowIso = new Date().toISOString();
+      if (uri && src !== 'radio') {
+        Object.values(savedPlaylists || {}).forEach(pl => {
+          if (!pl || pl.id === RADIO_PLAYLIST_ID || !Array.isArray(pl.items)) return;
+          let plChanged = false;
+          pl.items.forEach(pItem => {
+            if (!pItem || (pItem.source || 'youtube') !== src || String(pItem.uri || '').trim() !== uri) return;
+            if ((Number(pItem.cueIn) || 0) !== cueIn || (Number(pItem.cueOut) || 0) !== cueOut) {
+              pItem.cueIn = cueIn;
+              pItem.cueOut = cueOut;
+              plChanged = true;
+            }
+            if (durSec > 0 && !pItem.durationSec) {
+              pItem.durationSec = durSec;
+              plChanged = true;
+            }
+          });
+          if (plChanged) {
+            pl.updatedAt = nowIso;
+            anyPlChanged = true;
+          }
+        });
       }
+      if (anyPlChanged) persistSavedPlaylistsDebounced();
+
+      // Ενημέρωση στο History
+      let histChanged = false;
+      (ytHistory || []).forEach(h => {
+        if (!h || (h.source || 'youtube') !== src || String(h.uri || '').trim() !== uri) return;
+        h.cueIn = cueIn;
+        h.cueOut = cueOut;
+        if (durSec > 0 && !h.durationSec) h.durationSec = durSec;
+        histChanged = true;
+      });
+      if (histChanged) localStorage.setItem('dj_yt_history', JSON.stringify(ytHistory));
+
+      // Ενημέρωση καρτών αναζήτησης YouTube / Similar ώστε να φαίνεται αμέσως το badge ✂️
+      let srChanged = false;
+      (lastSearchResults || []).forEach(r => {
+        if (!r) return;
+        const rSrc = r.resultType === 'radio' ? 'radio' : 'youtube';
+        if (rSrc !== src || String(r.uri || '').trim() !== uri) return;
+        r.cueIn = cueIn;
+        r.cueOut = cueOut;
+        if (durSec > 0) r.durationSec = durSec;
+        srChanged = true;
+      });
+      if (srChanged && document.getElementById('yt-search-results')?.style.display === 'block') {
+        renderSearchResults();
+      }
+
+      // Ενημέρωση και των αποτελεσμάτων από άλλες λίστες
+      (globalSearchExternalResults || []).forEach(entry => {
+        const et = entry && entry.track;
+        if (!et || (et.source || 'youtube') !== src || String(et.uri || '').trim() !== uri) return;
+        et.cueIn = cueIn;
+        et.cueOut = cueOut;
+        if (durSec > 0 && !et.durationSec) et.durationSec = durSec;
+      });
+
       saveQueueAndSyncPlaylist();
       renderQueue();
     }
@@ -17595,7 +17829,7 @@
     // - If both decks are occupied -> insert right after the armed standby deck in the list
     function executeSmartPlayNextTrack(rawTrack) {
       if (!rawTrack) return;
-      const track = { ...rawTrack, played: false };
+      const track = applyKnownCuesToTrack({ ...rawTrack, played: false });
       if (viewingHistory) toggleHistoryView(false);
       if (!ensureDraftIfLockedWithConfirm()) return;
 
@@ -19824,12 +20058,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.71';
+    const CURRENT_RELEASE_TAG = 'v3.01.72';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.71',
+        version: 'v3.01.72',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📚 Διόρθωση διπλών ομάδων λιστών κατά τον συγχρονισμό με 2ο PC: αυτόματη συγχώνευση διπλών ομάδων με το ίδιο όνομα και σταθερά IDs στη μεταφορά παλαιών ομάδων.',
+          '✂️ Διατήρηση Αρχής / Τέλους (Cue In / Cue Out) όταν δοκιμάζεις νέο κομμάτι στο Deck και το προσθέτεις σε οποιαδήποτε λίστα (ή ακόμα κι αν το έβαλες πρώτα στη λίστα και όρισες μετά τα κοψίματα).'
+        ]
+      },
+      {
+        version: 'v3.01.71',
+        date: 'Προηγούμενη',
         items: [
           '📋 Πλήρης επαναφορά Copy / Cut / Paste σε όλα τα πεδία αναζήτησης και κειμένου.',
           '🔎 Βελτιωμένη αναζήτηση σε ΟΛΕΣ τις λίστες (και κλειδωμένες 🔒): εμφάνιση όλων των λιστών όπου ανήκει κάθε κομμάτι, αναζήτηση και στον αρχικό τίτλο (πριν το Alias) & ανεξαρτήτως σειράς λέξεων.',
