@@ -4029,7 +4029,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.72)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.73)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4546,7 +4546,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.72</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.73</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4907,7 +4907,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.72';
+    const APP_VERSION = 'v3.01.73';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5378,10 +5378,19 @@
       return changed;
     }
 
-    function mergePlaylistGroupsById(localMap, cloudMap) {
+    function mergePlaylistGroupsWithStatus(localMap, cloudMap) {
       const merged = { ...(localMap || {}) };
-      Object.keys(cloudMap || {}).forEach(gId => {
-        const cloudG = cloudMap[gId];
+      const localObj = localMap || {};
+      const cloudObj = cloudMap || {};
+      let localNewer = false;
+
+      // Αν μια τοπική ομάδα λείπει από το Drive, πρέπει να ανέβει πίσω
+      Object.keys(localObj).forEach(gId => {
+        if (!cloudObj[gId]) localNewer = true;
+      });
+
+      Object.keys(cloudObj).forEach(gId => {
+        const cloudG = cloudObj[gId];
         const localG = merged[gId];
         if (!localG) {
           merged[gId] = cloudG;
@@ -5390,11 +5399,18 @@
           const localTime = Date.parse(localG.updatedAt || 0) || 0;
           if (cloudTime >= localTime) {
             merged[gId] = cloudG;
+          } else {
+            localNewer = true;
           }
         }
       });
-      dedupePlaylistGroupsByName(merged);
-      return merged;
+
+      const deduped = dedupePlaylistGroupsByName(merged);
+      return { merged, localNewer, deduped };
+    }
+
+    function mergePlaylistGroupsById(localMap, cloudMap) {
+      return mergePlaylistGroupsWithStatus(localMap, cloudMap).merged;
     }
 
     // Μεταφορά παλαιού πεδίου pl.group (v3.01.67–69) στο νέο σύστημα playlistGroups
@@ -5682,7 +5698,7 @@
         const remoteFile = await findLatestSyncJsonFile(folderId);
 
         if (remoteFile) {
-          await pullPlaylistsFromDrive(true);
+          await pullPlaylistsFromDrive(true, false);
           await pushPlaylistsToDrive(false);
         } else {
           await pushPlaylistsToDrive(false);
@@ -5701,7 +5717,7 @@
       }
     }
 
-    async function pullPlaylistsFromDrive(notify = true) {
+    async function pullPlaylistsFromDrive(notify = true, pushIfLocalNewer = true) {
       if (!driveAccessToken) {
         connectGoogleDrive(false);
         return;
@@ -5739,14 +5755,34 @@
 
         if (cloudData && typeof cloudData.playlists === 'object') {
           const normalizedCloud = normalizePlaylistsMap(cloudData.playlists);
+          let shouldPushBack = false;
+          // Έλεγχος αν υπάρχουν νεότερες τοπικές λίστες που δεν έχουν ανέβει στο Drive
+          Object.keys(savedPlaylists || {}).forEach(plId => {
+            const locPl = savedPlaylists[plId];
+            if (!locPl || locPl.isDraft) return;
+            const clPl = normalizedCloud[plId];
+            if (!clPl) {
+              shouldPushBack = true;
+            } else {
+              const locT = Date.parse(locPl.updatedAt || 0) || 0;
+              const clT = Date.parse(clPl.updatedAt || 0) || 0;
+              if (locT > clT) shouldPushBack = true;
+            }
+          });
           savedPlaylists = mergePlaylistsById(savedPlaylists, normalizedCloud);
           localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+
           if (cloudData.playlistGroups && typeof cloudData.playlistGroups === 'object') {
-            playlistGroups = mergePlaylistGroupsById(playlistGroups, normalizePlaylistGroupsMap(cloudData.playlistGroups));
+            const grpMerge = mergePlaylistGroupsWithStatus(playlistGroups, normalizePlaylistGroupsMap(cloudData.playlistGroups));
+            playlistGroups = grpMerge.merged;
+            if (grpMerge.localNewer || grpMerge.deduped) shouldPushBack = true;
+          } else if (Object.keys(playlistGroups || {}).length > 0) {
+            shouldPushBack = true;
           }
           const grpDeduped = migrateLegacyPlaylistGroups();
+          if (grpDeduped) shouldPushBack = true;
           localStorage.setItem('dj_playlist_groups', JSON.stringify(playlistGroups));
-          if (grpDeduped) scheduleDrivePush();
+          if (pushIfLocalNewer && shouldPushBack) scheduleDrivePush();
 
           if (Array.isArray(cloudData.history)) {
             ytHistory = mergeHistoryLists(ytHistory, cloudData.history);
@@ -19006,11 +19042,11 @@
             row.appendChild(nameSpan);
             row.appendChild(countSpan);
             row.onclick = () => {
-              const validIds = getValidGroupPlaylists(g).map(x => x.id);
-              const idx = validIds.indexOf(pl.id);
-              if (idx >= 0) validIds.splice(idx, 1);
-              else validIds.push(pl.id);
-              g.playlistIds = validIds;
+              const nextIds = Array.isArray(g.playlistIds) ? Array.from(new Set(g.playlistIds.filter(Boolean).map(String))) : [];
+              const idx = nextIds.indexOf(pl.id);
+              if (idx >= 0) nextIds.splice(idx, 1);
+              else nextIds.push(pl.id);
+              g.playlistIds = nextIds;
               g.updatedAt = new Date().toISOString();
               savePlaylistGroupsAndSync();
               renderPlaylistGroupModalBody();
@@ -20058,12 +20094,19 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.72';
+    const CURRENT_RELEASE_TAG = 'v3.01.73';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.72',
+        version: 'v3.01.73',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '☁️ Διόρθωση αμφίδρομου συγχρονισμού ομάδων & λιστών στο Drive: αν υπάρχουν νεότερες τοπικές αλλαγές ή συγχωνεύτηκαν διπλές ομάδες, ανεβαίνουν αυτόματα πίσω στο Drive ώστε και τα δύο PC να δείχνουν τον ίδιο αριθμό λιστών.'
+        ]
+      },
+      {
+        version: 'v3.01.72',
+        date: 'Προηγούμενη',
         items: [
           '📚 Διόρθωση διπλών ομάδων λιστών κατά τον συγχρονισμό με 2ο PC: αυτόματη συγχώνευση διπλών ομάδων με το ίδιο όνομα και σταθερά IDs στη μεταφορά παλαιών ομάδων.',
           '✂️ Διατήρηση Αρχής / Τέλους (Cue In / Cue Out) όταν δοκιμάζεις νέο κομμάτι στο Deck και το προσθέτεις σε οποιαδήποτε λίστα (ή ακόμα κι αν το έβαλες πρώτα στη λίστα και όρισες μετά τα κοψίματα).'
