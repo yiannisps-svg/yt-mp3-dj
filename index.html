@@ -3515,6 +3515,7 @@
     body.ui-hide-list-tools #btn-reset-played { display: none !important; }
     body.ui-hide-list-advanced #btn-ai-arrange,
     body.ui-hide-list-advanced #btn-alias-list { display: none !important; }
+    body.ui-hide-shuffle #btn-shuffle-list { display: none !important; }
     body.ui-hide-offline-btn #btn-offline-dl-list { display: none !important; }
     body.ui-hide-import .import-controls-area,
     body.ui-hide-import .tab-import-mobile { display: none !important; }
@@ -4047,7 +4048,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.74)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.75)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4224,6 +4225,7 @@
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPlManage" onchange="toggleUiFeature('showPlManage', this.checked)" /><span>💾 Διαχείριση Λιστών (Save/Νέα/Share)</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showHistory" onchange="toggleUiFeature('showHistory', this.checked)" /><span>📜 History</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showPlAdvanced" onchange="toggleUiFeature('showPlAdvanced', this.checked)" /><span>🔀 Merge & Λίστες Φίλων</span></label>
+          <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showShuffle" onchange="toggleUiFeature('showShuffle', this.checked)" /><span>🔀 Τυχαία σειρά (Shuffle)</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showListTools" onchange="toggleUiFeature('showListTools', this.checked)" /><span>🧹 Διπλά & 🔄 Έλεγχος</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showListAdvanced" onchange="toggleUiFeature('showListAdvanced', this.checked)" /><span>✨ AI Arrange & 🏷️ Alias</span></label>
           <label class="ui-feat-chk-lbl"><input type="checkbox" data-ui-feat="showOfflineBtn" onchange="toggleUiFeature('showOfflineBtn', this.checked)" /><span>⬇️ Offline MP3 στη Λίστα</span></label>
@@ -4564,7 +4566,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.74</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.75</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4925,7 +4927,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.74';
+    const APP_VERSION = 'v3.01.75';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -20112,12 +20114,19 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.74';
+    const CURRENT_RELEASE_TAG = 'v3.01.75';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.74',
+        version: 'v3.01.75',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔀 Προσθήκη επιλογής «Τυχαία σειρά (Shuffle)» στα UI Modes (Play: OFF, Basic/Advanced: ON) με ξεχωριστό checkbox.'
+        ]
+      },
+      {
+        version: 'v3.01.74',
+        date: 'Προηγούμενη',
         items: [
           '📱 Πιο συμπαγής επικεφαλίδα «ΚΟΜΜΑΤΙΑ» σε 2 γραμμές (τίτλος & κουμπιά στην 1η, διάρκεια στη 2η) για να κερδίζεις χώρο σε κινητό/tablet.'
         ]
@@ -21252,6 +21261,7 @@
         showPlManage: false,
         showHistory: false,
         showPlAdvanced: false,
+        showShuffle: false,
         showListTools: false,
         showListAdvanced: false,
         showOfflineBtn: false,
@@ -21268,6 +21278,7 @@
         showPlManage: true,
         showHistory: true,
         showPlAdvanced: false,
+        showShuffle: true,
         showListTools: true,
         showListAdvanced: false,
         showOfflineBtn: false,
@@ -21284,6 +21295,7 @@
         showPlManage: true,
         showHistory: true,
         showPlAdvanced: true,
+        showShuffle: true,
         showListTools: true,
         showListAdvanced: true,
         showOfflineBtn: true,
@@ -21336,6 +21348,7 @@
       body.classList.toggle('ui-hide-pl-manage', !f.showPlManage);
       body.classList.toggle('ui-hide-history', !f.showHistory);
       body.classList.toggle('ui-hide-pl-advanced', !f.showPlAdvanced);
+      body.classList.toggle('ui-hide-shuffle', !f.showShuffle);
       body.classList.toggle('ui-hide-list-tools', !f.showListTools);
       body.classList.toggle('ui-hide-list-advanced', !f.showListAdvanced);
       body.classList.toggle('ui-hide-offline-btn', !f.showOfflineBtn);
