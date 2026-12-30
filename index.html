@@ -2393,12 +2393,33 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      margin: 14px 0 8px 0;
+      margin: 10px 0 6px 0;
       font-weight: 800;
+      gap: 5px 6px;
+    }
+
+    #list-section-title {
+      display: contents;
+    }
+
+    .list-title-main {
+      order: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .section-header .list-dur-group {
+      order: 3;
+      flex: 0 0 100%;
+      margin-left: 0;
+      font-size: 0.88em;
       gap: 6px;
     }
 
     .header-mini-btns {
+      order: 2;
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
@@ -2587,11 +2608,8 @@
         gap: 6px;
       }
 
-      #list-section-title {
-        flex: 1 1 auto;
-        min-width: 0;
+      .list-title-main {
         font-size: 0.88em;
-        word-break: break-word;
       }
 
       .header-mini-btns {
@@ -4029,7 +4047,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.73)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.74)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4546,7 +4564,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.73</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.74</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4767,7 +4785,7 @@
 
       <!-- QUEUE / HISTORY LIST -->
       <div class="section-header">
-        <span id="list-section-title">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span>
+        <span id="list-section-title"><span class="list-title-main">ΚΟΜΜΑΤΙΑ (<span id="q-count">0</span>)</span></span>
         <div class="header-mini-btns">
           <button id="btn-undo-list" onclick="undoLastListAction()" title="Αναίρεση τελευταίας αλλαγής (Undo)" style="display:none;">↩️ Undo</button>
           <button id="btn-shuffle-list" onclick="shuffleUnplayedQueue()" title="Τυχαία σειρά στα άπαιχτα κομμάτια">🔀</button>
@@ -4907,7 +4925,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.73';
+    const APP_VERSION = 'v3.01.74';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -18624,15 +18642,15 @@
         : String(activeData.length);
 
       if (isSearchActive) {
-        titleEl.innerHTML = `🔎 ΤΟΠΙΚΑ ΑΠΟΤΕΛΕΣΜΑΤΑ (<span id="q-count">${countDisplay}</span>)`;
+        titleEl.innerHTML = `<span class="list-title-main">🔎 ΤΟΠΙΚΑ ΑΠΟΤΕΛΕΣΜΑΤΑ (<span id="q-count">${countDisplay}</span>)</span>`;
       } else if (viewingHistory) {
-        titleEl.innerHTML = `📜 HISTORY (<span id="q-count">${countDisplay}</span>)`;
+        titleEl.innerHTML = `<span class="list-title-main">📜 HISTORY (<span id="q-count">${countDisplay}</span>)</span>`;
       } else if (isRadioPlaylist) {
-        titleEl.innerHTML = `📻 ΣΤΑΘΜΟΙ (<span id="q-count">${countDisplay}</span>)`;
+        titleEl.innerHTML = `<span class="list-title-main">📻 ΣΤΑΘΜΟΙ (<span id="q-count">${countDisplay}</span>)</span>`;
       } else if (isPartyPlaylist) {
-        titleEl.innerHTML = `${lockPrefix}🎉 ΑΙΤΗΜΑΤΑ ΠΑΡΤΙ (<span id="q-count">${countDisplay}</span>)${estDurationHtml}`;
+        titleEl.innerHTML = `<span class="list-title-main">${lockPrefix}🎉 ΑΙΤΗΜΑΤΑ ΠΑΡΤΙ (<span id="q-count">${countDisplay}</span>)</span>${estDurationHtml}`;
       } else {
-        titleEl.innerHTML = `${lockPrefix}ΚΟΜΜΑΤΙΑ (<span id="q-count">${countDisplay}</span>)${estDurationHtml}`;
+        titleEl.innerHTML = `<span class="list-title-main">${lockPrefix}ΚΟΜΜΑΤΙΑ (<span id="q-count">${countDisplay}</span>)</span>${estDurationHtml}`;
       }
 
       list.innerHTML = '';
@@ -20094,12 +20112,19 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.73';
+    const CURRENT_RELEASE_TAG = 'v3.01.74';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.73',
+        version: 'v3.01.74',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '📱 Πιο συμπαγής επικεφαλίδα «ΚΟΜΜΑΤΙΑ» σε 2 γραμμές (τίτλος & κουμπιά στην 1η, διάρκεια στη 2η) για να κερδίζεις χώρο σε κινητό/tablet.'
+        ]
+      },
+      {
+        version: 'v3.01.73',
+        date: 'Προηγούμενη',
         items: [
           '☁️ Διόρθωση αμφίδρομου συγχρονισμού ομάδων & λιστών στο Drive: αν υπάρχουν νεότερες τοπικές αλλαγές ή συγχωνεύτηκαν διπλές ομάδες, ανεβαίνουν αυτόματα πίσω στο Drive ώστε και τα δύο PC να δείχνουν τον ίδιο αριθμό λιστών.'
         ]
