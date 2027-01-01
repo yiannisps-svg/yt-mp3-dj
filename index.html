@@ -2164,6 +2164,37 @@
       color: #fbcfe8;
     }
 
+    .yt-quota-pill {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.78em;
+      font-weight: 800;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      vertical-align: middle;
+    }
+
+    .yt-quota-pill.ok {
+      background: rgba(16, 185, 129, 0.22);
+      color: #86efac;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+
+    .yt-quota-pill.warn {
+      background: rgba(245, 158, 11, 0.24);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+    }
+
+    .yt-quota-pill.empty {
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.6);
+    }
+
     .input-row {
       display: flex;
       gap: 8px;
@@ -4048,7 +4079,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.78)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.79)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4365,8 +4396,15 @@
           <input type="text" class="masked-secret-input" id="yt-api-key-input" placeholder="AIzaSy... (Προαιρετικό προσωπικό YT key)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" />
           <button class="btn-save-active" onclick="saveYouTubeApiKeySetting()">💾 Save</button>
         </div>
+        <div class="pin-status-row" style="margin-top:6px;">
+          <span>Υπόλοιπο Αναζητήσεων (σήμερα):</span>
+          <span style="display:inline-flex; align-items:center; gap:6px;">
+            <span id="yt-quota-settings-label" class="pin-badge-on">~99 / 99</span>
+            <button type="button" onclick="resetYouTubeQuotaCounter()" style="min-height:26px; padding:2px 7px; font-size:0.75em;" title="Μηδενισμός τοπικού μετρητή">🔄</button>
+          </span>
+        </div>
         <div style="font-size:0.76em; color:var(--text-muted);">
-          Τα Default keys διαβάζονται αυτόματα από το <code>keys.js</code>. Αν λείπει Last.fm key, γίνεται αυτόματο fallback στο YouTube.
+          Τα Default keys διαβάζονται αυτόματα από το <code>keys.js</code>. Αν λείπει Last.fm key, γίνεται αυτόματο fallback στο YouTube. Ο μετρητής αναζητήσεων είναι τοπική εκτίμηση ανά συσκευή (~99/κλειδί/ημέρα, αυτόματο reset στις 10:00 Ελλάδας).
         </div>
       </div>
 
@@ -4564,7 +4602,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.78</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.79</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4847,7 +4885,7 @@
       <div class="add-box">
         <!-- Mode Tabs: YouTube vs Radio Stations (+ Import tab on mobile) -->
         <div class="search-mode-tabs">
-          <button id="tab-search-yt" class="tab-active-yt" onclick="setSearchMode('youtube')">🎬 YouTube</button>
+          <button id="tab-search-yt" class="tab-active-yt" onclick="setSearchMode('youtube')">🎬 YouTube <span id="yt-quota-pill" class="yt-quota-pill ok" onclick="event.stopPropagation(); showYouTubeQuotaInfo();" title="Εκτίμηση διαθέσιμων αναζητήσεων YouTube σήμερα">~99</span></button>
           <button id="tab-search-radio" onclick="setSearchMode('radio')">📻 Σταθμοί</button>
           <button id="tab-search-import" class="tab-import-mobile" onclick="toggleMobileImportTab()">📥 Import</button>
         </div>
@@ -4925,7 +4963,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.78';
+    const APP_VERSION = 'v3.01.79';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5012,6 +5050,183 @@
       return list;
     }
 
+    // --- YOUTUBE DAILY SEARCH QUOTA TRACKER (PER-KEY, RESET 00:00 PT / 10:00 GREECE) ---
+    const YT_QUOTA_STORAGE_KEY = 'dj_yt_quota_tracker_v1';
+    const YT_DAILY_QUOTA_PER_KEY = 10000;
+    const YT_SEARCH_FULL_COST = 101; // 100u /search + 1u /videos => 99 full searches/key/day
+    let ytQuotaTimersBound = false;
+
+    function getYouTubeQuotaDayKey(nowDate = new Date()) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Los_Angeles',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(nowDate);
+        const y = parts.find(p => p.type === 'year')?.value;
+        const m = parts.find(p => p.type === 'month')?.value;
+        const d = parts.find(p => p.type === 'day')?.value;
+        if (y && m && d) return `${y}-${m}-${d}`;
+      } catch (_) {}
+      return new Date(nowDate.getTime() - 8 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+
+    function getYouTubeKeyFingerprint(key) {
+      const k = String(key || '').trim();
+      let h = 2166136261;
+      for (let i = 0; i < k.length; i++) {
+        h ^= k.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return `${k.slice(-4)}_${(h >>> 0).toString(36)}`;
+    }
+
+    function getYouTubeApiUrlQuotaCost(url) {
+      return /\/youtube\/v3\/search\b/i.test(String(url || '')) ? 100 : 1;
+    }
+
+    function loadYouTubeQuotaState(nowDate = new Date()) {
+      const todayPt = getYouTubeQuotaDayKey(nowDate);
+      try {
+        const raw = localStorage.getItem(YT_QUOTA_STORAGE_KEY);
+        if (!raw) return { day: todayPt, keys: {} };
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || parsed.day !== todayPt || !parsed.keys || typeof parsed.keys !== 'object') {
+          const fresh = { day: todayPt, keys: {} };
+          saveYouTubeQuotaState(fresh);
+          return fresh;
+        }
+        return parsed;
+      } catch (_) {
+        return { day: todayPt, keys: {} };
+      }
+    }
+
+    function saveYouTubeQuotaState(state) {
+      try {
+        localStorage.setItem(YT_QUOTA_STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function recordYouTubeKeyQuotaUsage(key, cost, nowDate = new Date()) {
+      if (!key) return;
+      const state = loadYouTubeQuotaState(nowDate);
+      const fp = getYouTubeKeyFingerprint(key);
+      const prev = state.keys[fp] || { used: 0, exhausted: false };
+      const add = Math.max(0, Number(cost) || 0);
+      state.keys[fp] = {
+        used: Math.min(YT_DAILY_QUOTA_PER_KEY, (Number(prev.used) || 0) + add),
+        exhausted: false
+      };
+      saveYouTubeQuotaState(state);
+      refreshYouTubeQuotaUI(nowDate);
+    }
+
+    function markYouTubeKeyQuotaExhausted(key, nowDate = new Date()) {
+      if (!key) return;
+      const state = loadYouTubeQuotaState(nowDate);
+      const fp = getYouTubeKeyFingerprint(key);
+      state.keys[fp] = { used: YT_DAILY_QUOTA_PER_KEY, exhausted: true };
+      saveYouTubeQuotaState(state);
+      refreshYouTubeQuotaUI(nowDate);
+    }
+
+    function getYouTubeQuotaSummary(nowDate = new Date()) {
+      const keys = getAvailableYouTubeApiKeys();
+      const state = loadYouTubeQuotaState(nowDate);
+      const perKeyMax = Math.floor(YT_DAILY_QUOTA_PER_KEY / YT_SEARCH_FULL_COST);
+      let remainingSearches = 0;
+      let exhaustedKeys = 0;
+      const perKey = keys.map((key, idx) => {
+        const fp = getYouTubeKeyFingerprint(key);
+        const entry = state.keys[fp] || { used: 0, exhausted: false };
+        const usedUnits = Math.max(0, Math.min(YT_DAILY_QUOTA_PER_KEY, Number(entry.used) || 0));
+        const exhausted = Boolean(entry.exhausted) || usedUnits >= YT_DAILY_QUOTA_PER_KEY;
+        const remSearches = exhausted ? 0 : Math.max(0, Math.min(perKeyMax, Math.floor((YT_DAILY_QUOTA_PER_KEY - usedUnits) / YT_SEARCH_FULL_COST)));
+        remainingSearches += remSearches;
+        if (exhausted) exhaustedKeys++;
+        return { idx: idx + 1, tail: key.slice(-4), remSearches, usedUnits, exhausted };
+      });
+      return {
+        day: state.day,
+        totalKeys: keys.length,
+        maxSearches: keys.length * perKeyMax,
+        remainingSearches,
+        exhaustedKeys,
+        perKey
+      };
+    }
+
+    function refreshYouTubeQuotaUI(nowDate = new Date()) {
+      const s = getYouTubeQuotaSummary(nowDate);
+      const bridgeUp = (typeof remoteBridgeConnected !== 'undefined' && Boolean(remoteBridgeConnected));
+      const pill = document.getElementById('yt-quota-pill');
+      if (pill) {
+        if (s.totalKeys === 0) {
+          pill.textContent = bridgeUp ? '🔌' : '0';
+          pill.className = 'yt-quota-pill empty';
+          pill.title = bridgeUp
+            ? 'Χωρίς YouTube API Key — αναζήτηση μέσω PC Bridge (yt-dlp)'
+            : 'Δεν έχει οριστεί YouTube API Key';
+        } else {
+          if (s.remainingSearches === 0) {
+            pill.textContent = bridgeUp ? '0 • 🔌' : '0';
+            pill.className = 'yt-quota-pill empty';
+          } else if (s.remainingSearches <= 25) {
+            pill.textContent = `~${s.remainingSearches}`;
+            pill.className = 'yt-quota-pill warn';
+          } else {
+            pill.textContent = `~${s.remainingSearches}`;
+            pill.className = 'yt-quota-pill ok';
+          }
+          const bridgeNote = bridgeUp ? ' • PC Bridge έτοιμο (fallback)' : '';
+          pill.title = `Εκτίμηση διαθέσιμων αναζητήσεων σήμερα: ~${s.remainingSearches}/${s.maxSearches} (${s.totalKeys} ${s.totalKeys === 1 ? 'κλειδί' : 'κλειδιά'}, reset 10:00 Ελλάδας • τοπικός μετρητής ανά συσκευή)${bridgeNote}`;
+        }
+      }
+
+      const settingsLabel = document.getElementById('yt-quota-settings-label');
+      if (settingsLabel) {
+        if (s.totalKeys === 0) {
+          settingsLabel.textContent = 'Χωρίς API Key';
+          settingsLabel.className = 'pin-badge-off';
+        } else {
+          settingsLabel.textContent = `~${s.remainingSearches} / ${s.maxSearches} (${s.totalKeys} ${s.totalKeys === 1 ? 'κλειδί' : 'κλειδιά'} • reset 10:00)`;
+          settingsLabel.className = s.remainingSearches > 0 ? 'pin-badge-on' : 'pin-badge-off';
+        }
+      }
+
+      if (!ytQuotaTimersBound && typeof window !== 'undefined' && typeof document !== 'undefined' && document.addEventListener) {
+        ytQuotaTimersBound = true;
+        setInterval(() => refreshYouTubeQuotaUI(), 5 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') refreshYouTubeQuotaUI();
+        });
+      }
+    }
+
+    function showYouTubeQuotaInfo() {
+      const s = getYouTubeQuotaSummary();
+      const bridgeUp = (typeof remoteBridgeConnected !== 'undefined' && Boolean(remoteBridgeConnected));
+      if (s.totalKeys === 0) {
+        showToast(bridgeUp
+          ? '🔌 Χωρίς YouTube API Key — οι αναζητήσεις γίνονται από το PC Bridge (0 quota)'
+          : '🔑 Δεν υπάρχει YouTube API Key στις Ρυθμίσεις');
+        return;
+      }
+      const keyWord = s.totalKeys === 1 ? 'κλειδί' : 'κλειδιά';
+      const bridgeSuffix = (bridgeUp || s.remainingSearches === 0)
+        ? (bridgeUp ? ' • PC Bridge έτοιμο' : ' • Άνοιξε PC Bridge ή πρόσθεσε 2ο key')
+        : '';
+      showToast(`🎬 Απομένουν ~${s.remainingSearches}/${s.maxSearches} αναζητήσεις (${s.totalKeys} ${keyWord} • reset 10:00 Ελλάδας, τοπική εκτίμηση)${bridgeSuffix}`);
+    }
+
+    function resetYouTubeQuotaCounter() {
+      saveYouTubeQuotaState({ day: getYouTubeQuotaDayKey(), keys: {} });
+      refreshYouTubeQuotaUI();
+      showToast('🔄 Ο τοπικός μετρητής αναζητήσεων μηδενίστηκε');
+    }
+
     function refreshYouTubeApiKeyUI() {
       const simSel = document.getElementById('similar-source-select');
       if (simSel) simSel.value = defaultSimilarSource;
@@ -5071,6 +5286,8 @@
         label.className = 'pin-badge-off';
         input.value = '';
       }
+
+      refreshYouTubeQuotaUI();
     }
 
     function saveYouTubeApiKeySetting() {
@@ -5096,31 +5313,49 @@
       return false;
     }
 
-    // Always tries Personal Key first (#0), then automatically fails over to Default Pool
+    // Always tries non-exhausted keys first (Personal #0 -> Default Pool), then exhausted keys as fallback
     async function fetchYouTubeApiWithFailover(buildUrlFn) {
-      const keys = getAvailableYouTubeApiKeys();
-      if (keys.length === 0) throw new Error('Δεν έχει οριστεί YouTube API Key');
+      const rawKeys = getAvailableYouTubeApiKeys();
+      if (rawKeys.length === 0) throw new Error('Δεν έχει οριστεί YouTube API Key');
+
+      const quotaState = loadYouTubeQuotaState();
+      const nonExhausted = [];
+      const exhausted = [];
+      rawKeys.forEach(k => {
+        const entry = quotaState.keys[getYouTubeKeyFingerprint(k)];
+        if (entry && entry.exhausted) exhausted.push(k);
+        else nonExhausted.push(k);
+      });
+      const keys = [...nonExhausted, ...exhausted];
 
       let lastErr = null;
       for (let idx = 0; idx < keys.length; idx++) {
         const key = keys[idx];
+        const reqUrl = buildUrlFn(key);
+        const cost = getYouTubeApiUrlQuotaCost(reqUrl);
         try {
-          const res = await fetch(buildUrlFn(key));
+          const res = await fetch(reqUrl);
           const data = await res.json();
 
           if (data && data.error) {
             const reason = data.error.errors?.[0]?.reason || '';
             const code = data.error.code || res.status;
+            const rawMsg = data.error.message || `YouTube API Error (${code})`;
+            const isQuotaExceeded = /quota|Search Queries per day/i.test(reason + ' ' + rawMsg);
             const isQuotaOrKeyErr =
+              isQuotaExceeded ||
               code === 403 || code === 400 || code === 429 ||
-              /quota|keyInvalid|rateLimit|forbidden|accessNotConfigured/i.test(reason + ' ' + (data.error.message || ''));
+              /keyInvalid|rateLimit|forbidden|accessNotConfigured/i.test(reason + ' ' + rawMsg);
+
+            if (isQuotaExceeded) {
+              markYouTubeKeyQuotaExhausted(key);
+            }
 
             if (isQuotaOrKeyErr && idx < keys.length - 1) {
               console.warn(`YT API Key #${idx + 1} failed (${reason || code}), failing over to Key #${idx + 2}...`);
               continue;
             }
-            const rawMsg = data.error.message || `YouTube API Error (${code})`;
-            if (/quota|Search Queries per day/i.test(reason + ' ' + rawMsg)) {
+            if (isQuotaExceeded) {
               const keyHint = keys.length < 2
                 ? 'Πρόσθεσε 2ο YouTube API Key στις Ρυθμίσεις ή χρησιμοποίησε URL / MP3.'
                 : 'Όλα τα API Keys έφτασαν το ημερήσιο όριο. Χρησιμοποίησε URL / MP3.';
@@ -5132,6 +5367,7 @@
             throw new Error(rawMsg);
           }
 
+          recordYouTubeKeyQuotaUsage(key, cost);
           return data;
         } catch (err) {
           lastErr = err;
@@ -6068,7 +6304,9 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const info = await res.json();
         if (!info || !info.ok) throw new Error('Invalid');
+        const prevBridge = remoteBridgeConnected;
         remoteBridgeConnected = true;
+        if (prevBridge !== remoteBridgeConnected && typeof refreshYouTubeQuotaUI === 'function') refreshYouTubeQuotaUI();
         if (stEl) stEl.innerHTML = `<span style="color:#86efac;">✅ Bridge Συνδεδεμένο (${info.lanIp}:${info.port})</span> — σκάναρε το QR από το κινητό σου (στο ίδιο Wi-Fi):`;
         if (boxEl) boxEl.style.display = 'block';
         const img = document.getElementById('remote-qr-img');
@@ -6078,7 +6316,9 @@
         const pinEl = document.getElementById('remote-qr-pin');
         if (pinEl) pinEl.textContent = info.remotePin || '----';
       } catch (_) {
+        const prevBridge = remoteBridgeConnected;
         remoteBridgeConnected = false;
+        if (prevBridge !== remoteBridgeConnected && typeof refreshYouTubeQuotaUI === 'function') refreshYouTubeQuotaUI();
         if (stEl) stEl.innerHTML = `<span style="color:#fca5a5;">❌ Το Bridge δεν τρέχει</span> — άνοιξε το <code>start_offline_bridge.bat</code> στο PC και πάτα Ανανέωση.`;
         if (boxEl) boxEl.style.display = 'none';
       }
@@ -6180,7 +6420,9 @@
           remoteSyncLastFailAt = Date.now();
           return;
         }
+        const prevBridge = remoteBridgeConnected;
         remoteBridgeConnected = true;
+        if (prevBridge !== remoteBridgeConnected && typeof refreshYouTubeQuotaUI === 'function') refreshYouTubeQuotaUI();
 
         const pollRes = await fetch(`${bridgeUrl}/remote/poll?since=${remoteLastCmdId}`, {
           signal: ac ? ac.signal : undefined
@@ -6195,7 +6437,9 @@
           }
         }
       } catch (_) {
+        const prevBridge = remoteBridgeConnected;
         remoteBridgeConnected = false;
+        if (prevBridge !== remoteBridgeConnected && typeof refreshYouTubeQuotaUI === 'function') refreshYouTubeQuotaUI();
         remoteSyncLastFailAt = Date.now();
       } finally {
         if (timer) clearTimeout(timer);
@@ -20883,12 +21127,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.78';
+    const CURRENT_RELEASE_TAG = 'v3.01.79';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.78',
+        version: 'v3.01.79',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎬 Δείκτης υπόλοιπου αναζητήσεων YouTube (`~99`) πάνω στην καρτέλα `🎬 YouTube` με χρωματική ένδειξη (πράσινο / πορτοκαλί / κόκκινο) + `0 • 🔌` όταν τρέχει το PC Bridge.',
+          '📊 Τοπικός μετρητής ανά API Key στις Ρυθμίσεις (με κουμπί μηδενισμού 🔄): αυτόματο reset στις `10:00` Ελλάδας (`00:00 PT`), άμεσο `0` αν η Google απαντήσει `quotaExceeded`, και έξυπνη παράκαμψη εξαντλημένων κλειδιών στο failover.'
+        ]
+      },
+      {
+        version: 'v3.01.78',
+        date: 'Προηγούμενη',
         items: [
           '🎧 Καθαρός Direct Native Ήχος ως προεπιλογή για βέλτιστη ποιότητα σε πάρτι/PA: καταργήθηκαν ο αναγκαστικός compressor (-22 dB / 6:1), το `createMediaElementSource` και το `85% Trim` από το default path ώστε τα MP3 να παίζουν αυτούσια όπως σε native player (100% στάθμη, 0 παραμόρφωση/pumping).',
           '🎚️ Απλοποίηση ρυθμίσεων ήχου από 3 διακόπτες σε 1 (`🎧 Ποιότητα Ήχου: Καθαρός Direct / Απαλή Εξισορρόπηση`): αν ενεργοποιηθεί η εξισορρόπηση, χρησιμοποιεί ασφαλές stereo Auto-Loudness με peak-cap + Master Safety Limiter (`latencyHint: playback`) με αντιστάθμιση στο auto-makeup gain του Chromium.'
