@@ -4048,7 +4048,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.77)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.78)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4280,14 +4280,8 @@
         <button id="btn-toggle-tablet-decks-side" class="autostart-btn on" onclick="toggleTabletDecksSideSetting()" style="width:100%; margin-bottom:8px;">
           🖥️ Tablet/PC Layout: Decks Αριστερά
         </button>
-        <button id="btn-toggle-mp3-loudness" class="autostart-btn on" onclick="toggleMp3AutoLoudnessSetting()" style="width:100%; margin-bottom:8px;">
-          🔊 Auto-Loudness Offline MP3: ON
-        </button>
-        <button id="btn-toggle-mp3-leveler" class="autostart-btn on" onclick="toggleMp3AutoLevelerSetting()" style="width:100%; margin-bottom:8px;">
-          🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): ON
-        </button>
-        <button id="btn-toggle-track-norm" class="autostart-btn on" onclick="toggleTrackGainNormSetting()" style="width:100%; margin-bottom:8px;">
-          🔊 Στάνταρ Ένταση Κομματιών (85% Trim): ON
+        <button id="btn-toggle-audio-engine" class="autostart-btn on" onclick="toggleAudioEngineModeSetting()" style="width:100%; margin-bottom:8px;">
+          🎧 Ποιότητα Ήχου: Καθαρός Direct (Βέλτιστη)
         </button>
         <button id="btn-toggle-gain-trim-ui" class="autostart-btn" onclick="toggleGainTrimVisibilitySetting()" style="width:100%;">
           🎚️ Κουμπιά Gain Trim στα Decks: Απόκρυψη (OFF)
@@ -4570,7 +4564,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.77</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.78</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4682,7 +4676,7 @@
           </div>
           <div class="trim-row">
             <button onclick="adjustDeckTrackGain('A', -5)" title="Μείωση έντασης κομματιού (-5%)">🔉 -</button>
-            <button class="trim-val-btn" id="gain-val-a" onclick="resetDeckTrackGain('A')" title="Επαναφορά έντασης κομματιού">🎚️ Gain: 85%</button>
+            <button class="trim-val-btn" id="gain-val-a" onclick="resetDeckTrackGain('A')" title="Επαναφορά έντασης κομματιού">🎚️ Gain: 100%</button>
             <button onclick="adjustDeckTrackGain('A', 5)" title="Αύξηση έντασης κομματιού (+5%)">🔊 +</button>
           </div>
         </div>
@@ -4717,7 +4711,7 @@
           </div>
           <div class="trim-row">
             <button onclick="adjustDeckTrackGain('B', -5)" title="Μείωση έντασης κομματιού (-5%)">🔉 -</button>
-            <button class="trim-val-btn" id="gain-val-b" onclick="resetDeckTrackGain('B')" title="Επαναφορά έντασης κομματιού">🎚️ Gain: 85%</button>
+            <button class="trim-val-btn" id="gain-val-b" onclick="resetDeckTrackGain('B')" title="Επαναφορά έντασης κομματιού">🎚️ Gain: 100%</button>
             <button onclick="adjustDeckTrackGain('B', 5)" title="Αύξηση έντασης κομματιού (+5%)">🔊 +</button>
           </div>
         </div>
@@ -4931,7 +4925,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.77';
+    const APP_VERSION = 'v3.01.78';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -13947,8 +13941,8 @@
                 if (resolved.owned) d._ownedOfflineObjUrl = resolved.url;
                 d.source = 'mp3';
                 setDeckOverlayState(id, 'mp3', '💾 Offline MP3', track.title);
-                ensureMp3AudioLevelerForDeck(id);
                 d.audioEl.src = resolved.url;
+                ensureMp3AudioLevelerForDeck(id);
                 if (resumeSec > 0) {
                   d.audioEl.currentTime = resumeSec;
                   d.appliedCueIn = true;
@@ -14015,39 +14009,80 @@
       }
     }
 
-    // --- MP3 & LIVE RADIO AUDIO EVENTS + WEB AUDIO AUTO-LEVELER & AUTO-LOUDNESS ---
-    let mp3AutoLevelerEnabled = localStorage.getItem('dj_mp3_auto_leveler') !== '0';
-    let mp3AutoLoudnessEnabled = localStorage.getItem('dj_mp3_auto_loudness') !== '0';
-    let trackGainNormEnabled = localStorage.getItem('dj_track_gain_norm') !== '0';
+    // --- MP3 & LIVE RADIO AUDIO EVENTS + DIRECT NATIVE / OPTIONAL SAFE WEB AUDIO ---
+    let audioEngineMode = localStorage.getItem('dj_audio_engine_mode') === 'leveled' ? 'leveled' : 'direct';
     let showGainTrimControls = localStorage.getItem('dj_show_gain_trim') === '1';
     let sharedAudioCtx = null;
+    let sharedMasterBus = null; // { input, limiter, postTrim }
     const mp3LevelerNodes = { A: null, B: null };
     const offlineTrackLoudnessCache = new Map();
+
+    function createPlaybackAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      try {
+        return new AudioCtx({ latencyHint: 'playback' });
+      } catch (_) {
+        return new AudioCtx();
+      }
+    }
+
+    function ensureMasterAudioBus() {
+      if (!sharedAudioCtx) return null;
+      if (!sharedMasterBus) {
+        const input = sharedAudioCtx.createGain();
+        input.gain.setValueAtTime(1.0, sharedAudioCtx.currentTime);
+        const limiter = sharedAudioCtx.createDynamicsCompressor();
+        limiter.threshold.setValueAtTime(-1.5, sharedAudioCtx.currentTime);
+        limiter.knee.setValueAtTime(0, sharedAudioCtx.currentTime);
+        limiter.ratio.setValueAtTime(20, sharedAudioCtx.currentTime);
+        limiter.attack.setValueAtTime(0.002, sharedAudioCtx.currentTime);
+        limiter.release.setValueAtTime(0.12, sharedAudioCtx.currentTime);
+        // Compensates Chromium's hidden +0.86 dB auto-makeup gain at -1.5 dB / 20:1
+        const postTrim = sharedAudioCtx.createGain();
+        postTrim.gain.setValueAtTime(0.905, sharedAudioCtx.currentTime);
+        input.connect(limiter);
+        limiter.connect(postTrim);
+        postTrim.connect(sharedAudioCtx.destination);
+        sharedMasterBus = { input, limiter, postTrim };
+      }
+      return sharedMasterBus;
+    }
 
     function applyMp3LevelerParamsForDeck(id) {
       const nodes = mp3LevelerNodes[id];
       if (!nodes || !sharedAudioCtx) return;
       const t = sharedAudioCtx.currentTime;
-      const loudMult = mp3AutoLoudnessEnabled ? (decks[id]?.autoLoudnessMult || 1.0) : 1.0;
-      if (mp3AutoLevelerEnabled) {
-        nodes.compressor.threshold.setValueAtTime(-22, t);
-        nodes.compressor.knee.setValueAtTime(18, t);
-        nodes.compressor.ratio.setValueAtTime(6, t);
-        nodes.compressor.attack.setValueAtTime(0.005, t);
-        nodes.compressor.release.setValueAtTime(0.25, t);
-        nodes.makeupGain.gain.setTargetAtTime(1.25 * loudMult, t, 0.05);
-      } else {
-        nodes.compressor.threshold.setValueAtTime(0, t);
-        nodes.compressor.knee.setValueAtTime(0, t);
-        nodes.compressor.ratio.setValueAtTime(1, t);
-        nodes.makeupGain.gain.setTargetAtTime(1.0 * loudMult, t, 0.05);
+
+      if (nodes.routedMode !== audioEngineMode) {
+        try { nodes.source.disconnect(); } catch (_) {}
+        try { nodes.autoGain.disconnect(); } catch (_) {}
+        try { nodes.deckGain.disconnect(); } catch (_) {}
+        try { nodes.analyser.disconnect(); } catch (_) {}
+
+        if (audioEngineMode === 'leveled') {
+          const master = ensureMasterAudioBus();
+          nodes.source.connect(nodes.autoGain);
+          nodes.autoGain.connect(nodes.deckGain);
+          nodes.deckGain.connect(nodes.analyser);
+          nodes.analyser.connect(master ? master.input : sharedAudioCtx.destination);
+        } else {
+          // In-session true bypass: remove autoGain and limiter from the signal path
+          nodes.source.connect(nodes.deckGain);
+          nodes.deckGain.connect(nodes.analyser);
+          nodes.analyser.connect(sharedAudioCtx.destination);
+        }
+        nodes.routedMode = audioEngineMode;
       }
+
+      const loudMult = audioEngineMode === 'leveled' ? (decks[id]?.autoLoudnessMult || 1.0) : 1.0;
+      nodes.autoGain.gain.setTargetAtTime(loudMult, t, 0.05);
     }
 
     async function measureAndApplyDeckAutoLoudness(id, audioUrl) {
       const d = decks[id];
       if (!d) return;
-      if (!mp3AutoLoudnessEnabled || !audioUrl) {
+      if (audioEngineMode !== 'leveled' || !audioUrl) {
         d.autoLoudnessMult = 1.0;
         applyMp3LevelerParamsForDeck(id);
         return;
@@ -14062,9 +14097,8 @@
 
       try {
         if (!sharedAudioCtx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          sharedAudioCtx = new AudioCtx();
+          sharedAudioCtx = createPlaybackAudioContext();
+          if (!sharedAudioCtx) return;
         }
         const res = await fetch(audioUrl);
         if (!res.ok) return;
@@ -14075,20 +14109,31 @@
         const len = ch0.length;
         if (!len) return;
 
-        // Measure middle 60% of the track (skipping quiet intro/outro)
+        // Measure middle 60% using true stereo RMS + peak ceiling to prevent clipping
         const startIdx = Math.floor(len * 0.2);
         const endIdx = Math.floor(len * 0.8);
         const step = Math.max(1, Math.floor((endIdx - startIdx) / 12000));
         let sumSq = 0;
+        let maxPeak = 0;
         let count = 0;
         for (let i = startIdx; i < endIdx; i += step) {
-          const s = ch1 ? (ch0[i] + ch1[i]) * 0.5 : ch0[i];
-          sumSq += s * s;
+          const s0 = ch0[i];
+          if (ch1) {
+            const s1 = ch1[i];
+            sumSq += (s0 * s0 + s1 * s1) * 0.5;
+            const pk = Math.max(Math.abs(s0), Math.abs(s1));
+            if (pk > maxPeak) maxPeak = pk;
+          } else {
+            sumSq += s0 * s0;
+            const pk = Math.abs(s0);
+            if (pk > maxPeak) maxPeak = pk;
+          }
           count++;
         }
         const rms = count > 0 ? Math.sqrt(sumSq / count) : 0.16;
-        const TARGET_RMS = 0.16;
-        const mult = Math.max(0.55, Math.min(2.0, TARGET_RMS / Math.max(0.015, rms)));
+        const rmsMult = 0.16 / Math.max(0.015, rms);
+        const peakSafeMax = 0.92 / Math.max(0.05, maxPeak);
+        const mult = Math.max(0.65, Math.min(1.45, rmsMult, peakSafeMax));
         offlineTrackLoudnessCache.set(audioUrl, mult);
 
         if (decks[id]?.audioEl?.currentSrc === audioUrl || decks[id]?.audioEl?.src === audioUrl) {
@@ -14105,32 +14150,34 @@
     }
 
     function ensureMp3AudioLevelerForDeck(id) {
+      if (audioEngineMode !== 'leveled') {
+        if (mp3LevelerNodes[id]) applyMp3LevelerParamsForDeck(id);
+        return;
+      }
       try {
         if (!sharedAudioCtx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          sharedAudioCtx = new AudioCtx();
+          sharedAudioCtx = createPlaybackAudioContext();
+          if (!sharedAudioCtx) return;
         }
         if (sharedAudioCtx.state === 'suspended') {
           sharedAudioCtx.resume().catch(() => {});
         }
         if (!mp3LevelerNodes[id]) {
           const source = sharedAudioCtx.createMediaElementSource(decks[id].audioEl);
-          const compressor = sharedAudioCtx.createDynamicsCompressor();
-          const makeupGain = sharedAudioCtx.createGain();
+          const autoGain = sharedAudioCtx.createGain();
+          autoGain.gain.setValueAtTime(1.0, sharedAudioCtx.currentTime);
+          const deckGain = sharedAudioCtx.createGain();
+          deckGain.gain.setValueAtTime(1.0, sharedAudioCtx.currentTime);
           const analyser = sharedAudioCtx.createAnalyser();
           analyser.fftSize = 128;
           analyser.smoothingTimeConstant = 0.82;
           const freqData = new Uint8Array(analyser.frequencyBinCount);
-          source.connect(compressor);
-          compressor.connect(makeupGain);
-          makeupGain.connect(analyser);
-          analyser.connect(sharedAudioCtx.destination);
-          mp3LevelerNodes[id] = { source, compressor, makeupGain, analyser, freqData };
+          mp3LevelerNodes[id] = { source, autoGain, deckGain, analyser, freqData, routedMode: null };
         }
         applyMp3LevelerParamsForDeck(id);
+        updateAudioVolumes();
         const activeSrc = decks[id]?.audioEl?.currentSrc || decks[id]?.audioEl?.src || '';
-        if (activeSrc && mp3AutoLoudnessEnabled) {
+        if (activeSrc) {
           measureAndApplyDeckAutoLoudness(id, activeSrc);
         }
       } catch (e) {}
@@ -14155,63 +14202,46 @@
     }
 
     function applyAudioNormalizationSettingsUI() {
-      const loudBtn = document.getElementById('btn-toggle-mp3-loudness');
-      if (loudBtn) {
-        loudBtn.textContent = mp3AutoLoudnessEnabled
-          ? '🔊 Auto-Loudness Offline MP3: ON'
-          : '🔊 Auto-Loudness Offline MP3: OFF';
-        loudBtn.classList.toggle('on', mp3AutoLoudnessEnabled);
-      }
-      const lvlBtn = document.getElementById('btn-toggle-mp3-leveler');
-      if (lvlBtn) {
-        lvlBtn.textContent = mp3AutoLevelerEnabled
-          ? '🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): ON'
-          : '🎚️ Αυτόματη Εξισορρόπηση MP3 (Compressor): OFF';
-        lvlBtn.classList.toggle('on', mp3AutoLevelerEnabled);
-      }
-      const normBtn = document.getElementById('btn-toggle-track-norm');
-      if (normBtn) {
-        normBtn.textContent = trackGainNormEnabled
-          ? '🔊 Στάνταρ Ένταση Κομματιών (85% Trim): ON'
-          : '🔊 Στάνταρ Ένταση Κομματιών (85% Trim): OFF';
-        normBtn.classList.toggle('on', trackGainNormEnabled);
+      const engineBtn = document.getElementById('btn-toggle-audio-engine');
+      if (engineBtn) {
+        if (audioEngineMode === 'direct') {
+          engineBtn.textContent = '🎧 Ποιότητα Ήχου: Καθαρός Direct (Βέλτιστη)';
+          engineBtn.classList.add('on');
+        } else {
+          engineBtn.textContent = '🎚️ Ποιότητα Ήχου: Απαλή Εξισορρόπηση (Auto-Level + Limiter)';
+          engineBtn.classList.remove('on');
+        }
       }
       applyGainTrimVisibility();
       updateDeckGainButton('A');
       updateDeckGainButton('B');
     }
 
-    function toggleMp3AutoLoudnessSetting() {
-      mp3AutoLoudnessEnabled = !mp3AutoLoudnessEnabled;
-      localStorage.setItem('dj_mp3_auto_loudness', mp3AutoLoudnessEnabled ? '1' : '0');
-      ensureMp3AudioLevelerForDeck('A');
-      ensureMp3AudioLevelerForDeck('B');
-      applyMp3LevelerParamsForDeck('A');
-      applyMp3LevelerParamsForDeck('B');
-      applyAudioNormalizationSettingsUI();
-      showToast(mp3AutoLoudnessEnabled ? '🔊 Auto-Loudness Offline MP3: ON' : '🔊 Auto-Loudness Offline MP3: OFF');
-    }
-
-    function toggleMp3AutoLevelerSetting() {
-      mp3AutoLevelerEnabled = !mp3AutoLevelerEnabled;
-      localStorage.setItem('dj_mp3_auto_leveler', mp3AutoLevelerEnabled ? '1' : '0');
-      applyMp3LevelerParamsForDeck('A');
-      applyMp3LevelerParamsForDeck('B');
-      applyAudioNormalizationSettingsUI();
-      showToast(mp3AutoLevelerEnabled ? '🎚️ Compressor MP3: ON' : '🎚️ Compressor MP3: OFF');
-    }
-
-    function toggleTrackGainNormSetting() {
-      trackGainNormEnabled = !trackGainNormEnabled;
-      localStorage.setItem('dj_track_gain_norm', trackGainNormEnabled ? '1' : '0');
-      applyAudioNormalizationSettingsUI();
-      updateAudioVolumes();
-      showToast(trackGainNormEnabled ? '🔊 Στάνταρ Ένταση 85% Trim: ON' : '🔊 Στάνταρ Ένταση 85% Trim: OFF');
+    function toggleAudioEngineModeSetting() {
+      audioEngineMode = audioEngineMode === 'direct' ? 'leveled' : 'direct';
+      localStorage.setItem('dj_audio_engine_mode', audioEngineMode);
+      if (audioEngineMode === 'leveled') {
+        ensureMp3AudioLevelerForDeck('A');
+        ensureMp3AudioLevelerForDeck('B');
+        updateAudioVolumes();
+        applyAudioNormalizationSettingsUI();
+        showToast('🎚️ Απαλή Εξισορρόπηση + Safety Limiter: ON');
+      } else {
+        decks.A.autoLoudnessMult = 1.0;
+        decks.B.autoLoudnessMult = 1.0;
+        const hadWebAudio = Boolean(mp3LevelerNodes.A || mp3LevelerNodes.B);
+        applyMp3LevelerParamsForDeck('A');
+        applyMp3LevelerParamsForDeck('B');
+        updateAudioVolumes();
+        applyAudioNormalizationSettingsUI();
+        showToast(hadWebAudio
+          ? '🎧 Καθαρός Direct Ήχος (χωρίς limiter • κάνε 🔄 Update για 100% native έξοδο)'
+          : '🎧 Καθαρός Direct Ήχος (Βέλτιστη ποιότητα)');
+      }
     }
 
     function getTrackGainPct(track) {
-      const def = trackGainNormEnabled ? 85 : 100;
-      if (!track || typeof track.gainPct !== 'number') return def;
+      if (!track || typeof track.gainPct !== 'number') return 100;
       return Math.max(35, Math.min(100, Math.round(track.gainPct)));
     }
 
@@ -14384,6 +14414,8 @@
       d.appliedCueIn = false;
       d._offlineEntryKind = '';
       d._fallbackAttempted = false;
+      d.autoLoudnessMult = 1.0;
+      applyMp3LevelerParamsForDeck(id);
       d.readyToPlay = false;
       d.userPaused = !autoPlay;
       document.getElementById(`seek-${id.toLowerCase()}`).value = 0;
@@ -14443,8 +14475,8 @@
         d.source = 'mp3';
         d._offlineEntryKind = offlineEntry?.kind || 'local';
         setDeckOverlayState(id, 'mp3', '💾 Offline MP3', track.title);
-        ensureMp3AudioLevelerForDeck(id);
         d.audioEl.src = resolvedOfflineUrl;
+        ensureMp3AudioLevelerForDeck(id);
         if (effCueIn > 0) {
           d.audioEl.currentTime = effCueIn;
           d.appliedCueIn = true;
@@ -14483,8 +14515,8 @@
         setDeckOverlayState(id, 'mp3', '🎵 MP3', track.title);
         const objUrl = track.objectUrl || localMp3Registry[track.uri];
         if (objUrl) {
-          ensureMp3AudioLevelerForDeck(id);
           d.audioEl.src = objUrl;
+          ensureMp3AudioLevelerForDeck(id);
           if (effCueIn > 0) {
             d.audioEl.currentTime = effCueIn;
             d.appliedCueIn = true;
@@ -14502,8 +14534,8 @@
         try {
           const blobUrl = await fetchDriveAudioBlobUrl(track.uri, track.title);
           if (!blobUrl || d.track !== track) return;
-          ensureMp3AudioLevelerForDeck(id);
           d.audioEl.src = blobUrl;
+          ensureMp3AudioLevelerForDeck(id);
           if (effCueIn > 0) {
             d.audioEl.currentTime = effCueIn;
             d.appliedCueIn = true;
@@ -15314,11 +15346,21 @@
       const finalB = Math.round(volB * gainB * trackFactorB);
 
       if (decks.A.ytReady && decks.A.ytPlayer.setVolume) decks.A.ytPlayer.setVolume(finalA);
-      decks.A.audioEl.volume = finalA / 100;
+      if (mp3LevelerNodes.A && sharedAudioCtx) {
+        decks.A.audioEl.volume = 1;
+        mp3LevelerNodes.A.deckGain.gain.setTargetAtTime(finalA / 100, sharedAudioCtx.currentTime, 0.015);
+      } else {
+        decks.A.audioEl.volume = finalA / 100;
+      }
       decks.A.radioAudioEl.volume = Math.round(volA * gainA) / 100;
 
       if (decks.B.ytReady && decks.B.ytPlayer.setVolume) decks.B.ytPlayer.setVolume(finalB);
-      decks.B.audioEl.volume = finalB / 100;
+      if (mp3LevelerNodes.B && sharedAudioCtx) {
+        decks.B.audioEl.volume = 1;
+        mp3LevelerNodes.B.deckGain.gain.setTargetAtTime(finalB / 100, sharedAudioCtx.currentTime, 0.015);
+      } else {
+        decks.B.audioEl.volume = finalB / 100;
+      }
       decks.B.radioAudioEl.volume = Math.round(volB * gainB) / 100;
     }
 
@@ -20841,12 +20883,20 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.77';
+    const CURRENT_RELEASE_TAG = 'v3.01.78';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.77',
+        version: 'v3.01.78',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎧 Καθαρός Direct Native Ήχος ως προεπιλογή για βέλτιστη ποιότητα σε πάρτι/PA: καταργήθηκαν ο αναγκαστικός compressor (-22 dB / 6:1), το `createMediaElementSource` και το `85% Trim` από το default path ώστε τα MP3 να παίζουν αυτούσια όπως σε native player (100% στάθμη, 0 παραμόρφωση/pumping).',
+          '🎚️ Απλοποίηση ρυθμίσεων ήχου από 3 διακόπτες σε 1 (`🎧 Ποιότητα Ήχου: Καθαρός Direct / Απαλή Εξισορρόπηση`): αν ενεργοποιηθεί η εξισορρόπηση, χρησιμοποιεί ασφαλές stereo Auto-Loudness με peak-cap + Master Safety Limiter (`latencyHint: playback`) με αντιστάθμιση στο auto-makeup gain του Chromium.'
+        ]
+      },
+      {
+        version: 'v3.01.77',
+        date: 'Προηγούμενη',
         items: [
           '🎉 QR Party Live Relay: αντικατάσταση του `ntfy.sh` (μπλόκαρε αποστολές από browser με HTTP 403) με διπλό live server MQTT-over-WSS (`HiveMQ` + `EMQX`).',
           '⚡ Άμεση παράδοση παραγγελιών (<1s), κράτηση μηνυμάτων αν ο DJ είναι προσωρινά εκτός σύνδεσης (retain) και πραγματική επιβεβαίωση παράδοσης (`PUBACK`) στον καλεσμένο.',
