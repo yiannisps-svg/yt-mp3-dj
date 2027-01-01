@@ -3616,7 +3616,7 @@
           <img id="party-qr-img" src="" alt="Party QR Code" />
         </div>
         <div class="drive-info-box" style="font-size:0.8em;">
-          <div>Κατάσταση: <strong style="color:var(--accent-auto);">🟢 Ενεργό (Auto-Sync κάθε 12s)</strong></div>
+          <div>Κατάσταση: <strong id="party-qr-relay-status" style="color:#fbbf24;">🟡 Σύνδεση Live...</strong></div>
           <div id="party-qr-count-label" style="margin-top:3px;">Ληφθέντα αιτήματα: 0</div>
         </div>
         <div class="drive-actions-grid" style="margin-bottom:8px;">
@@ -4048,7 +4048,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.76)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.77)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4570,7 +4570,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.76</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.77</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4931,7 +4931,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.76';
+    const APP_VERSION = 'v3.01.77';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5946,7 +5946,7 @@
     });
     window.addEventListener('pagehide', flushCloudSyncOnExit);
 
-    // --- (#6) PARTY QR GUEST REQUESTS (INSTANT NTFY.SH RELAY, NO DRIVE LOGIN REQUIRED) ---
+    // --- (#6) PARTY QR GUEST REQUESTS (INSTANT DUAL-BROKER MQTT-OVER-WSS RELAY, NO DRIVE LOGIN REQUIRED) ---
     let partyTopicId = localStorage.getItem('dj_party_topic_id') || null;
     let partySessionCode = localStorage.getItem('dj_party_code') || null;
     let partyGuestLimit = parseInt(localStorage.getItem('dj_party_limit') ?? '5', 10);
@@ -5983,6 +5983,7 @@
         headerBtn.textContent = '🎉 QR ON';
         headerBtn.style.background = '#064e3b';
         headerBtn.style.borderColor = 'var(--accent-auto)';
+        if (typeof updatePartyRelayStatusUI === 'function') updatePartyRelayStatusUI();
       } else {
         inactiveView.style.display = 'block';
         activeView.style.display = 'none';
@@ -6022,12 +6023,15 @@
 
     function stopPartyQrSession() {
       if (!confirm('Να λήξει το Party QR Session;')) return;
-      clearInterval(partyPollInterval);
-      partyPollInterval = null;
+      if (partyPollInterval) {
+        clearInterval(partyPollInterval);
+        partyPollInterval = null;
+      }
       partyTopicId = null;
       partySessionCode = null;
       localStorage.removeItem('dj_party_topic_id');
       localStorage.removeItem('dj_party_code');
+      stopPartyMqttClients();
       refreshPartyQrModalUI();
       showToast('🛑 Το Party QR Session έληξε');
     }
@@ -6249,73 +6253,642 @@
       showToast('💜 Άνοιγμα Viber (το link αντιγράφηκε και στο πρόχειρο)');
     }
 
-    async function pullPartyGuestRequests(notify = false) {
-      if (!partyTopicId) return;
-      try {
-        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(partyTopicId)}/json?poll=1&since=all`);
-        if (!res.ok) return;
-        const rawText = await res.text();
-        if (!rawText.trim()) {
-          if (notify) showToast('✅ Δεν υπάρχουν νέα αιτήματα');
-          return;
-        }
+    // --- PURE-JS MQTT 3.1.1 OVER WSS RELAY (DUAL BROKER, QOS 1 + RETAIN) ---
+    const PARTY_MQTT_BROKERS = [
+      { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
+      { name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' }
+    ];
+    let partyMqttClients = new Map(); // broker.name -> connection state object
+    let partyMqttSessionGen = 0;
+    let partyMqttPacketSeq = 1;
+    let partyMqttListenersBound = false;
 
-        const lines = rawText.trim().split('\n');
-        let newAdded = 0;
+    const mqttTextEncoder = new TextEncoder();
+    const mqttTextDecoder = new TextDecoder();
 
-        lines.forEach(line => {
-          try {
-            const envelope = JSON.parse(line);
-            if (envelope.event !== 'message' || !envelope.message) return;
-            const r = JSON.parse(envelope.message);
-            if (!r || !r.reqId || !r.uri || knownPartyRequestIds.has(r.reqId)) return;
-            knownPartyRequestIds.add(r.reqId);
+    function nextMqttPacketId() {
+      partyMqttPacketSeq = (partyMqttPacketSeq % 65535) + 1;
+      return partyMqttPacketSeq;
+    }
 
-            const trackObj = {
-              source: 'youtube',
-              uri: r.uri,
-              title: r.guestName ? `${r.title} [🎉 ${r.guestName}]` : r.title,
-              isGuestRequest: true,
-              cueIn: 0,
-              cueOut: 0,
-              embedStatus: 'ok',
-              played: false
-            };
+    function sanitizePartyMqttSegment(str) {
+      return String(str || '').replace(/[+#/\s]/g, '_').slice(0, 120);
+    }
 
-            savedPlaylists[PARTY_PLAYLIST_ID].items.push(trackObj);
-            savedPlaylists[PARTY_PLAYLIST_ID].updatedAt = new Date().toISOString();
+    function buildPartyMqttClientId(rolePrefix) {
+      const rnd = Math.random().toString(36).slice(2, 10);
+      const ts = Date.now().toString(36).slice(-6);
+      return (`shdj${rolePrefix}${rnd}${ts}`).replace(/[^a-z0-9]/gi, '').slice(0, 22);
+    }
 
-            if (activePlaylistId === PARTY_PLAYLIST_ID) {
-              queue.push({ ...trackObj });
-            }
-            newAdded++;
-          } catch (e) {}
-        });
+    function mqttEncodeVarInt(num) {
+      const out = [];
+      let v = Math.max(0, num | 0);
+      do {
+        let digit = v % 128;
+        v = Math.floor(v / 128);
+        if (v > 0) digit |= 0x80;
+        out.push(digit);
+      } while (v > 0);
+      return out;
+    }
 
-        if (newAdded > 0) {
-          localStorage.setItem('dj_party_seen_ids', JSON.stringify([...knownPartyRequestIds]));
-          localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
-          if (activePlaylistId === PARTY_PLAYLIST_ID) {
-            localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy()));
-            if (!viewingHistory) renderQueue();
-          }
-          refreshPlaylistUI();
-          refreshPartyQrModalUI();
-          scheduleDrivePush();
-          showToast(`🎉 +${newAdded} νέα παραγγελία πάρτι!`);
-        } else if (notify) {
-          showToast('✅ Δεν υπάρχουν νέα αιτήματα');
-        }
-      } catch (e) {
-        if (notify) showToast('⚠️ Προσωρινό πρόβλημα σύνδεσης στον server αιτημάτων');
+    function mqttDecodeVarInt(buf, start) {
+      let multiplier = 1;
+      let value = 0;
+      let pos = start;
+      while (true) {
+        if (pos >= buf.length) return null;
+        const digit = buf[pos++];
+        value += (digit & 0x7f) * multiplier;
+        if ((digit & 0x80) === 0) return { value, nextOffset: pos };
+        multiplier *= 128;
+        if (multiplier > 128 * 128 * 128) return { error: true };
       }
     }
 
+    function mqttEncodeStr(str) {
+      const bytes = mqttTextEncoder.encode(String(str || ''));
+      const out = new Uint8Array(2 + bytes.length);
+      out[0] = (bytes.length >> 8) & 0xff;
+      out[1] = bytes.length & 0xff;
+      out.set(bytes, 2);
+      return out;
+    }
+
+    function mqttConcatBytes(a, b) {
+      if (!a || a.length === 0) return b instanceof Uint8Array ? b : new Uint8Array(b);
+      if (!b || b.length === 0) return a instanceof Uint8Array ? a : new Uint8Array(a);
+      const out = new Uint8Array(a.length + b.length);
+      out.set(a, 0);
+      out.set(b, a.length);
+      return out;
+    }
+
+    function mqttBuildPacket(headerByte, bodyParts) {
+      let bodyLen = 0;
+      for (const part of bodyParts) bodyLen += part.length;
+      const remBytes = mqttEncodeVarInt(bodyLen);
+      const out = new Uint8Array(1 + remBytes.length + bodyLen);
+      out[0] = headerByte;
+      for (let i = 0; i < remBytes.length; i++) out[1 + i] = remBytes[i];
+      let offset = 1 + remBytes.length;
+      for (const part of bodyParts) {
+        out.set(part, offset);
+        offset += part.length;
+      }
+      return out;
+    }
+
+    function mqttBuildConnect(clientId, keepAliveSec = 45) {
+      const ka = Math.max(10, Math.min(65535, keepAliveSec | 0));
+      const varHeader = new Uint8Array([
+        0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, // "MQTT"
+        0x04,                               // Protocol level 4 (3.1.1)
+        0x02,                               // Clean Session = 1
+        (ka >> 8) & 0xff, ka & 0xff
+      ]);
+      return mqttBuildPacket(0x10, [varHeader, mqttEncodeStr(clientId)]);
+    }
+
+    function mqttBuildSubscribe(packetId, topicFilter, qos = 1) {
+      const idBytes = new Uint8Array([(packetId >> 8) & 0xff, packetId & 0xff]);
+      const qosByte = new Uint8Array([qos & 0x03]);
+      return mqttBuildPacket(0x82, [idBytes, mqttEncodeStr(topicFilter), qosByte]);
+    }
+
+    function mqttBuildPublish(topic, payloadStr, { qos = 0, retain = false, dup = false, packetId = 1 } = {}) {
+      const q = qos & 0x03;
+      const header = 0x30 | ((dup ? 1 : 0) << 3) | (q << 1) | (retain ? 1 : 0);
+      const parts = [mqttEncodeStr(topic)];
+      if (q > 0) parts.push(new Uint8Array([(packetId >> 8) & 0xff, packetId & 0xff]));
+      const payloadBytes = payloadStr ? mqttTextEncoder.encode(String(payloadStr)) : new Uint8Array(0);
+      if (payloadBytes.length > 0) parts.push(payloadBytes);
+      return mqttBuildPacket(header, parts);
+    }
+
+    function mqttBuildPuback(packetId) {
+      return new Uint8Array([0x40, 0x02, (packetId >> 8) & 0xff, packetId & 0xff]);
+    }
+
+    function mqttBuildPingreq() {
+      return new Uint8Array([0xc0, 0x00]);
+    }
+
+    function mqttBuildDisconnect() {
+      return new Uint8Array([0xe0, 0x00]);
+    }
+
+    function mqttParsePackets(rxBuf) {
+      const packets = [];
+      let offset = 0;
+      while (offset < rxBuf.length) {
+        if (rxBuf.length - offset < 2) break;
+        const header = rxBuf[offset];
+        const decodedLen = mqttDecodeVarInt(rxBuf, offset + 1);
+        if (decodedLen === null) break;
+        if (decodedLen.error) return { packets, remaining: new Uint8Array(0), error: true };
+        const totalEnd = decodedLen.nextOffset + decodedLen.value;
+        if (rxBuf.length < totalEnd) break;
+
+        const type = (header >> 4) & 0x0f;
+        const body = rxBuf.subarray(decodedLen.nextOffset, totalEnd);
+
+        if (type === 2) {
+          if (body.length < 2) return { packets, remaining: new Uint8Array(0), error: true };
+          packets.push({ type: 2, sessionPresent: (body[0] & 0x01) === 1, returnCode: body[1] });
+        } else if (type === 3) {
+          if (body.length < 2) return { packets, remaining: new Uint8Array(0), error: true };
+          const dup = (header & 0x08) !== 0;
+          const qos = (header >> 1) & 0x03;
+          const retain = (header & 0x01) !== 0;
+          const topicLen = (body[0] << 8) | body[1];
+          let pos = 2 + topicLen;
+          if (body.length < pos) return { packets, remaining: new Uint8Array(0), error: true };
+          const topic = mqttTextDecoder.decode(body.subarray(2, pos));
+          let packetId = null;
+          if (qos > 0) {
+            if (body.length < pos + 2) return { packets, remaining: new Uint8Array(0), error: true };
+            packetId = (body[pos] << 8) | body[pos + 1];
+            pos += 2;
+          }
+          const payloadBytes = body.subarray(pos);
+          const payloadStr = payloadBytes.length > 0 ? mqttTextDecoder.decode(payloadBytes) : '';
+          packets.push({ type: 3, dup, qos, retain, topic, packetId, payloadBytes, payloadStr });
+        } else if (type === 4) {
+          if (body.length < 2) return { packets, remaining: new Uint8Array(0), error: true };
+          packets.push({ type: 4, packetId: (body[0] << 8) | body[1] });
+        } else if (type === 9) {
+          if (body.length < 3) return { packets, remaining: new Uint8Array(0), error: true };
+          packets.push({ type: 9, packetId: (body[0] << 8) | body[1], returnCode: body[2] });
+        } else if (type === 13) {
+          packets.push({ type: 13 });
+        }
+
+        offset = totalEnd;
+      }
+      const remaining = offset < rxBuf.length ? rxBuf.slice(offset) : new Uint8Array(0);
+      return { packets, remaining, error: false };
+    }
+
+    function handleIncomingPartyRequestPayload(r) {
+      if (!r || !r.reqId || !r.uri) return { valid: false, added: false };
+      if (knownPartyRequestIds.has(r.reqId)) return { valid: true, added: false };
+
+      knownPartyRequestIds.add(r.reqId);
+      if (!savedPlaylists[PARTY_PLAYLIST_ID]) {
+        savedPlaylists[PARTY_PLAYLIST_ID] = {
+          id: PARTY_PLAYLIST_ID,
+          name: PARTY_PLAYLIST_NAME,
+          isSystemParty: true,
+          updatedAt: new Date().toISOString(),
+          items: []
+        };
+      }
+
+      const trackObj = {
+        source: 'youtube',
+        uri: r.uri,
+        title: r.guestName ? `${r.title} [🎉 ${r.guestName}]` : (r.title || 'YouTube Track'),
+        isGuestRequest: true,
+        cueIn: 0,
+        cueOut: 0,
+        embedStatus: 'ok',
+        played: false
+      };
+
+      savedPlaylists[PARTY_PLAYLIST_ID].items.push(trackObj);
+      savedPlaylists[PARTY_PLAYLIST_ID].updatedAt = new Date().toISOString();
+
+      if (activePlaylistId === PARTY_PLAYLIST_ID) {
+        queue.push({ ...trackObj });
+        localStorage.setItem('dj_active_queue', JSON.stringify(getCleanQueueCopy(true)));
+        if (!viewingHistory) renderQueue();
+      }
+
+      localStorage.setItem('dj_party_seen_ids', JSON.stringify([...knownPartyRequestIds].slice(-1000)));
+      localStorage.setItem('dj_saved_playlists', JSON.stringify(savedPlaylists));
+      refreshPlaylistUI();
+      refreshPartyQrModalUI();
+      scheduleDrivePush();
+      showToast(`🎉 Νέα παραγγελία πάρτι: ${trackObj.title}`);
+      return { valid: true, added: true };
+    }
+
+    function getPartyRelayStats() {
+      let connected = 0;
+      let connecting = 0;
+      for (const broker of PARTY_MQTT_BROKERS) {
+        const conn = partyMqttClients.get(broker.name);
+        if (!conn) continue;
+        if (conn.state === 'connected') connected++;
+        else if (conn.state === 'connecting') connecting++;
+      }
+      return { total: PARTY_MQTT_BROKERS.length, connected, connecting };
+    }
+
+    function updatePartyRelayStatusUI() {
+      const el = document.getElementById('party-qr-relay-status');
+      if (!el) return;
+      if (!partyTopicId) {
+        el.textContent = '⚪ Ανενεργό';
+        el.style.color = 'var(--text-muted)';
+        return;
+      }
+      const { total, connected, connecting } = getPartyRelayStats();
+      if (connected > 0) {
+        el.textContent = `🟢 Live (Άμεση λήψη • ${connected}/${total} servers)`;
+        el.style.color = 'var(--accent-auto)';
+      } else if (connecting > 0) {
+        el.textContent = '🟡 Σύνδεση στον Live server...';
+        el.style.color = '#fbbf24';
+      } else {
+        el.textContent = '🔴 Εκτός σύνδεσης (επανασύνδεση...)';
+        el.style.color = '#f87171';
+      }
+    }
+
+    function disposePartyMqttConnection(conn, sendDisconnect = false) {
+      if (!conn) return;
+      if (conn.reconnectTimer) {
+        clearTimeout(conn.reconnectTimer);
+        conn.reconnectTimer = null;
+      }
+      if (conn.pingTimer) {
+        clearInterval(conn.pingTimer);
+        conn.pingTimer = null;
+      }
+      const ws = conn.ws;
+      conn.ws = null;
+      if (ws) {
+        try {
+          if (sendDisconnect && ws.readyState === WebSocket.OPEN) {
+            ws.send(mqttBuildDisconnect());
+          }
+        } catch (_) {}
+        try { ws.close(); } catch (_) {}
+      }
+      conn.state = 'disconnected';
+    }
+
+    function stopPartyMqttClients() {
+      partyMqttSessionGen++;
+      for (const conn of partyMqttClients.values()) {
+        disposePartyMqttConnection(conn, true);
+      }
+      partyMqttClients.clear();
+      updatePartyRelayStatusUI();
+    }
+
+    function connectPartyMqttBroker(broker, topicId, gen) {
+      if (gen !== partyMqttSessionGen || partyTopicId !== topicId) return;
+      const existing = partyMqttClients.get(broker.name);
+      if (existing) disposePartyMqttConnection(existing, false);
+
+      const conn = {
+        broker,
+        ws: null,
+        state: 'connecting',
+        rxBuf: new Uint8Array(0),
+        backoffMs: existing ? existing.backoffMs : 2000,
+        reconnectTimer: null,
+        pingTimer: null,
+        lastActivityAt: Date.now(),
+        clearedTopics: existing ? existing.clearedTopics : new Set()
+      };
+      partyMqttClients.set(broker.name, conn);
+      updatePartyRelayStatusUI();
+
+      let ws;
+      try {
+        ws = new WebSocket(broker.url, ['mqtt']);
+        ws.binaryType = 'arraybuffer';
+        conn.ws = ws;
+      } catch (err) {
+        conn.state = 'disconnected';
+        updatePartyRelayStatusUI();
+        scheduleBrokerReconnect(conn, topicId, gen);
+        return;
+      }
+
+      const handleChunk = (bytes) => {
+        if (gen !== partyMqttSessionGen || partyTopicId !== topicId || conn.ws !== ws) return;
+        conn.lastActivityAt = Date.now();
+        conn.rxBuf = mqttConcatBytes(conn.rxBuf, bytes);
+        const parsed = mqttParsePackets(conn.rxBuf);
+        conn.rxBuf = parsed.remaining;
+        if (parsed.error) {
+          try { ws.close(); } catch (_) {}
+          return;
+        }
+        for (const pkt of parsed.packets) {
+          if (pkt.type === 2) {
+            if (pkt.returnCode !== 0) {
+              if (typeof logAppError === 'function') {
+                logAppError('PartyMQTT', `${broker.name} CONNACK code ${pkt.returnCode}`);
+              }
+              try { ws.close(); } catch (_) {}
+              return;
+            }
+            const filter = `shdj/party/${sanitizePartyMqttSegment(topicId)}/+`;
+            try { ws.send(mqttBuildSubscribe(nextMqttPacketId(), filter, 1)); } catch (_) {}
+          } else if (pkt.type === 9) {
+            if (pkt.returnCode === 0x80) {
+              if (typeof logAppError === 'function') {
+                logAppError('PartyMQTT', `${broker.name} SUBACK rejected`);
+              }
+              try { ws.close(); } catch (_) {}
+              return;
+            }
+            conn.state = 'connected';
+            conn.backoffMs = 2000;
+            conn.lastActivityAt = Date.now();
+            if (conn.pingTimer) clearInterval(conn.pingTimer);
+            conn.pingTimer = setInterval(() => {
+              if (gen !== partyMqttSessionGen || partyTopicId !== topicId || conn.ws !== ws) return;
+              if (Date.now() - conn.lastActivityAt > 60000) {
+                try { ws.close(); } catch (_) {}
+                return;
+              }
+              if (ws.readyState === WebSocket.OPEN) {
+                try { ws.send(mqttBuildPingreq()); } catch (_) {}
+              }
+            }, 25000);
+            updatePartyRelayStatusUI();
+          } else if (pkt.type === 3) {
+            if (pkt.qos === 1 && pkt.packetId != null && ws.readyState === WebSocket.OPEN) {
+              try { ws.send(mqttBuildPuback(pkt.packetId)); } catch (_) {}
+            }
+            if (!pkt.payloadStr || !pkt.payloadStr.trim()) continue;
+            try {
+              const r = JSON.parse(pkt.payloadStr);
+              const res = handleIncomingPartyRequestPayload(r);
+              if (res.valid && !conn.clearedTopics.has(pkt.topic) && ws.readyState === WebSocket.OPEN) {
+                conn.clearedTopics.add(pkt.topic);
+                ws.send(mqttBuildPublish(pkt.topic, '', { qos: 0, retain: true }));
+              }
+            } catch (_) {}
+          }
+        }
+      };
+
+      let closedHandled = false;
+      const onDisconnect = () => {
+        if (closedHandled) return;
+        closedHandled = true;
+        if (conn.pingTimer) {
+          clearInterval(conn.pingTimer);
+          conn.pingTimer = null;
+        }
+        if (gen !== partyMqttSessionGen || partyTopicId !== topicId || conn.ws !== ws) return;
+        conn.ws = null;
+        conn.state = 'disconnected';
+        updatePartyRelayStatusUI();
+        scheduleBrokerReconnect(conn, topicId, gen);
+      };
+
+      ws.addEventListener('open', () => {
+        if (gen !== partyMqttSessionGen || partyTopicId !== topicId || conn.ws !== ws) {
+          try { ws.close(); } catch (_) {}
+          return;
+        }
+        conn.lastActivityAt = Date.now();
+        try { ws.send(mqttBuildConnect(buildPartyMqttClientId('d'), 45)); } catch (_) {}
+      });
+
+      ws.addEventListener('message', (ev) => {
+        const data = ev.data;
+        if (data instanceof ArrayBuffer) {
+          handleChunk(new Uint8Array(data));
+        } else if (ArrayBuffer.isView(data)) {
+          handleChunk(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+        } else if (data && typeof data.arrayBuffer === 'function') {
+          data.arrayBuffer().then(ab => handleChunk(new Uint8Array(ab))).catch(() => {});
+        }
+      });
+
+      ws.addEventListener('error', onDisconnect);
+      ws.addEventListener('close', onDisconnect);
+    }
+
+    function scheduleBrokerReconnect(conn, topicId, gen) {
+      if (gen !== partyMqttSessionGen || partyTopicId !== topicId) return;
+      if (conn.reconnectTimer) return;
+      const delay = conn.backoffMs;
+      conn.backoffMs = Math.min(15000, conn.backoffMs * 2);
+      conn.reconnectTimer = setTimeout(() => {
+        conn.reconnectTimer = null;
+        if (gen !== partyMqttSessionGen || partyTopicId !== topicId) return;
+        connectPartyMqttBroker(conn.broker, topicId, gen);
+      }, delay);
+    }
+
+    function ensurePartyMqttConnections(forceReconnectDisconnected = false) {
+      if (!partyTopicId || (typeof guestParams !== 'undefined' && guestParams)) return;
+      const gen = partyMqttSessionGen;
+      const now = Date.now();
+      for (const broker of PARTY_MQTT_BROKERS) {
+        const conn = partyMqttClients.get(broker.name);
+        const isStale = Boolean(conn && conn.state === 'connected' && (now - conn.lastActivityAt) > 55000);
+        const needsConnect = !conn || isStale || (forceReconnectDisconnected && conn.state !== 'connected');
+        if (needsConnect) {
+          if (conn) conn.backoffMs = 2000;
+          connectPartyMqttBroker(broker, partyTopicId, gen);
+        }
+      }
+      updatePartyRelayStatusUI();
+    }
+
     function startPartyPollingLoop() {
-      clearInterval(partyPollInterval);
-      if (!partyTopicId) return;
-      pullPartyGuestRequests(false);
-      partyPollInterval = setInterval(() => pullPartyGuestRequests(false), 8000);
+      if (!partyTopicId || (typeof guestParams !== 'undefined' && guestParams)) return;
+      stopPartyMqttClients();
+      if (partyPollInterval) {
+        clearInterval(partyPollInterval);
+        partyPollInterval = null;
+      }
+      const gen = partyMqttSessionGen;
+      for (const broker of PARTY_MQTT_BROKERS) {
+        connectPartyMqttBroker(broker, partyTopicId, gen);
+      }
+      updatePartyRelayStatusUI();
+
+      if (!partyMqttListenersBound && typeof window !== 'undefined' && window.addEventListener) {
+        partyMqttListenersBound = true;
+        window.addEventListener('online', () => {
+          if (partyTopicId && !(typeof guestParams !== 'undefined' && guestParams)) {
+            ensurePartyMqttConnections(true);
+          }
+        });
+        if (typeof document !== 'undefined' && document.addEventListener) {
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && partyTopicId && !(typeof guestParams !== 'undefined' && guestParams)) {
+              ensurePartyMqttConnections(true);
+            }
+          });
+        }
+        window.addEventListener('beforeunload', () => {
+          stopPartyMqttClients();
+        });
+      }
+    }
+
+    async function pullPartyGuestRequests(notify = false) {
+      if (!partyTopicId || (typeof guestParams !== 'undefined' && guestParams)) return;
+      if (partyMqttClients.size === 0) {
+        startPartyPollingLoop();
+      } else {
+        ensurePartyMqttConnections(true);
+      }
+      if (!notify) return;
+
+      let stats = getPartyRelayStats();
+      if (stats.connected === 0) {
+        const deadline = Date.now() + 1600;
+        while (Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+          stats = getPartyRelayStats();
+          if (stats.connected > 0) break;
+        }
+      }
+      updatePartyRelayStatusUI();
+      if (stats.connected > 0) {
+        showToast(`🟢 Live σύνδεση ενεργή (${stats.connected}/${stats.total} servers) — οι παραγγελίες έρχονται αυτόματα!`);
+      } else {
+        showToast('⚠️ Δεν υπάρχει σύνδεση με τους Live servers (έλεγξε internet / firewall).');
+      }
+    }
+
+    function publishToSingleMqttBroker(broker, topic, reqId, payloadStr, timeoutMs = 6500) {
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        let ws = null;
+        let rxBuf = new Uint8Array(0);
+        let pubPacketId = null;
+
+        const finish = (err, result) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (ws) {
+            try {
+              if (!err && ws.readyState === WebSocket.OPEN) {
+                ws.send(mqttBuildDisconnect());
+              }
+            } catch (_) {}
+            try { ws.close(); } catch (_) {}
+            ws = null;
+          }
+          if (err) reject(err);
+          else resolve(result);
+        };
+
+        const timer = setTimeout(() => {
+          finish(new Error(`${broker.name}: timeout`));
+        }, timeoutMs);
+
+        try {
+          ws = new WebSocket(broker.url, ['mqtt']);
+          ws.binaryType = 'arraybuffer';
+        } catch (err) {
+          finish(err instanceof Error ? err : new Error(`${broker.name}: open failed`));
+          return;
+        }
+
+        const handleChunk = (bytes) => {
+          if (settled) return;
+          rxBuf = mqttConcatBytes(rxBuf, bytes);
+          const parsed = mqttParsePackets(rxBuf);
+          rxBuf = parsed.remaining;
+          if (parsed.error) {
+            finish(new Error(`${broker.name}: protocol error`));
+            return;
+          }
+          for (const pkt of parsed.packets) {
+            if (pkt.type === 2) {
+              if (pkt.returnCode !== 0) {
+                finish(new Error(`${broker.name}: CONNACK ${pkt.returnCode}`));
+                return;
+              }
+              pubPacketId = nextMqttPacketId();
+              const fullTopic = `shdj/party/${sanitizePartyMqttSegment(topic)}/${sanitizePartyMqttSegment(reqId)}`;
+              try {
+                ws.send(mqttBuildPublish(fullTopic, payloadStr, { qos: 1, retain: true, packetId: pubPacketId }));
+              } catch (_) {
+                finish(new Error(`${broker.name}: send failed`));
+                return;
+              }
+            } else if (pkt.type === 4 && pubPacketId !== null && pkt.packetId === pubPacketId) {
+              finish(null, { ok: true, broker: broker.name });
+              return;
+            }
+          }
+        };
+
+        ws.addEventListener('open', () => {
+          if (settled) {
+            try { ws.close(); } catch (_) {}
+            return;
+          }
+          try {
+            ws.send(mqttBuildConnect(buildPartyMqttClientId('g'), 30));
+          } catch (_) {
+            finish(new Error(`${broker.name}: connect send failed`));
+          }
+        });
+
+        ws.addEventListener('message', (ev) => {
+          const data = ev.data;
+          if (data instanceof ArrayBuffer) {
+            handleChunk(new Uint8Array(data));
+          } else if (ArrayBuffer.isView(data)) {
+            handleChunk(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
+          } else if (data && typeof data.arrayBuffer === 'function') {
+            data.arrayBuffer().then(ab => handleChunk(new Uint8Array(ab))).catch(() => {});
+          }
+        });
+
+        ws.addEventListener('error', () => {
+          finish(new Error(`${broker.name}: socket error`));
+        });
+
+        ws.addEventListener('close', () => {
+          finish(new Error(`${broker.name}: socket closed before PUBACK`));
+        });
+      });
+    }
+
+    function publishPartyRequestViaMqtt(topic, reqId, payloadStr, timeoutMs = 6500) {
+      return new Promise((resolve, reject) => {
+        const brokers = PARTY_MQTT_BROKERS;
+        if (!brokers || brokers.length === 0) {
+          reject(new Error('Δεν υπάρχουν ρυθμισμένοι servers παραγγελιών.'));
+          return;
+        }
+        let settled = false;
+        let failedCount = 0;
+        const errors = [];
+
+        brokers.forEach((broker) => {
+          publishToSingleMqttBroker(broker, topic, reqId, payloadStr, timeoutMs)
+            .then((res) => {
+              if (!settled) {
+                settled = true;
+                resolve(res);
+              }
+            })
+            .catch((err) => {
+              errors.push(err ? err.message : broker.name);
+              failedCount++;
+              if (!settled && failedCount >= brokers.length) {
+                settled = true;
+                if (typeof logAppError === 'function') {
+                  logAppError('PartyMQTT', 'Guest publish failed on all brokers', errors.join(' | '));
+                }
+                reject(new Error('Δεν ήταν δυνατή η σύνδεση με τον server παραγγελιών (έλεγξε internet / Wi-Fi και δοκίμασε ξανά).'));
+              }
+            });
+        });
+      });
     }
 
     // --- GUEST PORTAL MODE (When scanned via QR on guest phone) ---
@@ -6431,7 +7004,7 @@
                 <div class="sr-channel">${escHtml(item.channel)}</div>
               </div>
             </div>
-            <button class="btn-party" onclick="submitGuestSongRequest(${idx})" style="width:100%; min-height:38px;">
+            <button class="btn-party" onclick="submitGuestSongRequest(${idx}, this)" style="width:100%; min-height:38px;">
               🎉 Αποστολή Παραγγελίας στον DJ
             </button>
           `;
@@ -6442,8 +7015,10 @@
       }
     }
 
-    async function submitGuestSongRequest(idx) {
-      if (!guestParams) return;
+    let guestSubmitInFlight = false;
+
+    async function submitGuestSongRequest(idx, btnEl = null) {
+      if (!guestParams || guestSubmitInFlight) return;
       const used = getGuestSubmittedCount();
       if (guestParams.maxLimit > 0 && used >= guestParams.maxLimit) {
         showToast(`⚠️ Έχεις συμπληρώσει το όριο των ${guestParams.maxLimit} παραγγελιών!`);
@@ -6453,6 +7028,14 @@
       if (!item) return;
 
       const guestName = prompt('Το όνομά σου (προαιρετικό):', '') || '';
+
+      guestSubmitInFlight = true;
+      const originalBtnText = btnEl ? btnEl.textContent : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = '⏳ Αποστολή...';
+      }
+      let succeeded = false;
 
       try {
         showToast('⏳ Αποστολή παραγγελίας στον DJ...');
@@ -6464,57 +7047,32 @@
           submittedAt: new Date().toISOString()
         };
         const bodyStr = JSON.stringify(payload);
-        const topicUrl = `https://ntfy.sh/${encodeURIComponent(guestParams.topic)}`;
 
-        let delivered = false;
-        let httpStatus = 0;
+        await publishPartyRequestViaMqtt(guestParams.topic, payload.reqId, bodyStr);
 
-        // Προσπάθεια 1: κανονικό CORS POST (χωρίς extra headers που προκαλούν preflight/blocking σε ορισμένους browsers)
-        try {
-          const postRes = await fetch(topicUrl, {
-            method: 'POST',
-            body: bodyStr
-          });
-          httpStatus = postRes.status;
-          if (postRes.ok) delivered = true;
-          else if (postRes.status === 429) {
-            throw new Error('Πολλές παραγγελίες μαζεμένες — δοκίμασε ξανά σε λίγα δευτερόλεπτα.');
-          }
-        } catch (err1) {
-          if (err1 && /Πολλές παραγγελίες/.test(err1.message || '')) throw err1;
-          // Προσπάθεια 2: no-cors POST fallback (παρακάμπτει αυστηρά CORS/Shields blocks)
-          try {
-            await fetch(topicUrl, {
-              method: 'POST',
-              mode: 'no-cors',
-              body: bodyStr
-            });
-            delivered = true;
-          } catch (err2) {
-            // Προσπάθεια 3: GET /publish fallback
-            try {
-              await fetch(`${topicUrl}/publish?message=${encodeURIComponent(bodyStr)}`, {
-                method: 'GET',
-                mode: 'no-cors'
-              });
-              delivered = true;
-            } catch (err3) {
-              delivered = false;
-            }
-          }
-        }
-
-        if (!delivered) {
-          throw new Error(httpStatus
-            ? `Αποτυχία αποστολής (κωδικός ${httpStatus}). Δοκίμασε ξανά.`
-            : 'Δεν ήταν δυνατή η αποστολή (έλεγξε internet / Wi-Fi ή απενεργοποίησε ad-blocker).');
-        }
-
+        succeeded = true;
         localStorage.setItem(`dj_guest_count_${guestParams.code}`, String(used + 1));
         updateGuestQuotaBadge();
         showToast(`✅ Στάλθηκε στον DJ: ${item.title}`);
+        if (btnEl) {
+          btnEl.textContent = '✅ Στάλθηκε!';
+          setTimeout(() => {
+            btnEl.textContent = originalBtnText;
+            btnEl.disabled = false;
+          }, 1800);
+        }
       } catch (err) {
         showToast(`❌ ${err.message}`);
+        if (btnEl) {
+          btnEl.textContent = originalBtnText;
+          btnEl.disabled = false;
+        }
+      } finally {
+        guestSubmitInFlight = false;
+        if (!succeeded && btnEl && btnEl.disabled) {
+          btnEl.textContent = originalBtnText;
+          btnEl.disabled = false;
+        }
       }
     }
 
@@ -20283,12 +20841,21 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.76';
+    const CURRENT_RELEASE_TAG = 'v3.01.77';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.76',
+        version: 'v3.01.77',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🎉 QR Party Live Relay: αντικατάσταση του `ntfy.sh` (μπλόκαρε αποστολές από browser με HTTP 403) με διπλό live server MQTT-over-WSS (`HiveMQ` + `EMQX`).',
+          '⚡ Άμεση παράδοση παραγγελιών (<1s), κράτηση μηνυμάτων αν ο DJ είναι προσωρινά εκτός σύνδεσης (retain) και πραγματική επιβεβαίωση παράδοσης (`PUBACK`) στον καλεσμένο.',
+          '🟢 Ζωντανή ένδειξη σύνδεσης servers (`2/2 servers`) μέσα στο παράθυρο Party QR.'
+        ]
+      },
+      {
+        version: 'v3.01.76',
+        date: 'Προηγούμενη',
         items: [
           '🔌 PC Bridge (`offline_bridge.py` v0.1.5): νέο `/search` με `yt-dlp` — αν τελειώσουν όλα τα YouTube API Keys, η αναζήτηση συνεχίζει αυτόματα από το Bridge (0 quota).',
           '🎉 QR Party: διόρθωση «Failed to fetch» στην αποστολή παραγγελιών (3πλο fallback σε ntfy.sh) + αυτόματο failover σε 2ο YouTube API Key.',
