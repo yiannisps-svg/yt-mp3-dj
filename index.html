@@ -4048,7 +4048,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.75)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.76)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4487,9 +4487,13 @@
           <input type="text" id="offline-cookies-input" placeholder="Cookies (π.χ. firefox, edge, chrome ή cookies.txt)" onchange="saveOfflineSettings()" />
           <button class="btn-save-active" onclick="saveOfflineSettings(true)">💾 Save</button>
         </div>
-        <button class="btn-drive" onclick="scanOfflineBridgeFolder(true)" style="width:100%; margin-bottom:10px;">
+        <button class="btn-drive" onclick="scanOfflineBridgeFolder(true)" style="width:100%; margin-bottom:6px;">
           🔌 Έλεγχος Bridge & Σάρωση Φακέλου (PC)
         </button>
+        <div class="drive-actions-grid" style="margin-bottom:10px;">
+          <button type="button" onclick="downloadBridgeAsset('offline_bridge.py')" title="Κατέβασμα του νεότερου offline_bridge.py (v0.1.5)">⬇️ offline_bridge.py (v0.1.5)</button>
+          <button type="button" onclick="downloadBridgeAsset('start_offline_bridge.bat')" title="Κατέβασμα του start_offline_bridge.bat">⬇️ start_offline_bridge.bat</button>
+        </div>
         <button id="btn-cleanup-orphan-mp3" onclick="openOrphanMp3CleanupModal()" style="width:100%; margin-bottom:10px; background:rgba(245, 158, 11, 0.16); border-color:rgba(245, 158, 11, 0.5); color:#fde68a;">
           🧹 Εκκαθάριση Ορφανών MP3 Δίσκου (εκτός λιστών)...
         </button>
@@ -4566,7 +4570,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.75</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.76</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4927,7 +4931,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.75';
+    const APP_VERSION = 'v3.01.76';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -5121,7 +5125,17 @@
               console.warn(`YT API Key #${idx + 1} failed (${reason || code}), failing over to Key #${idx + 2}...`);
               continue;
             }
-            throw new Error(data.error.message || `YouTube API Error (${code})`);
+            const rawMsg = data.error.message || `YouTube API Error (${code})`;
+            if (/quota|Search Queries per day/i.test(reason + ' ' + rawMsg)) {
+              const keyHint = keys.length < 2
+                ? 'Πρόσθεσε 2ο YouTube API Key στις Ρυθμίσεις ή χρησιμοποίησε URL / MP3.'
+                : 'Όλα τα API Keys έφτασαν το ημερήσιο όριο. Χρησιμοποίησε URL / MP3.';
+              throw new Error(`Εξαντλήθηκε το ημερήσιο όριο αναζητήσεων YouTube. ${keyHint}`);
+            }
+            if (/keyInvalid|API key not valid/i.test(reason + ' ' + rawMsg)) {
+              throw new Error('Μη έγκυρο YouTube API Key — έλεγξε το κλειδί στις Ρυθμίσεις.');
+            }
+            throw new Error(rawMsg);
           }
 
           return data;
@@ -5945,7 +5959,8 @@
       const baseUrl = window.location.href.split('?')[0].split('#')[0];
       const keys = getAvailableYouTubeApiKeys();
       const encodedKey = keys.length > 0 ? btoa(keys[0]) : '';
-      return `${baseUrl}?party=${encodeURIComponent(partyTopicId)}&code=${encodeURIComponent(partySessionCode)}&lim=${partyGuestLimit}${encodedKey ? `&k=${encodeURIComponent(encodedKey)}` : ''}`;
+      const encodedKey2 = keys.length > 1 ? btoa(keys[1]) : '';
+      return `${baseUrl}?party=${encodeURIComponent(partyTopicId)}&code=${encodeURIComponent(partySessionCode)}&lim=${partyGuestLimit}${encodedKey ? `&k=${encodeURIComponent(encodedKey)}` : ''}${encodedKey2 ? `&k2=${encodeURIComponent(encodedKey2)}` : ''}`;
     }
 
     function refreshPartyQrModalUI() {
@@ -6317,11 +6332,15 @@
       const maxLimit = (!isNaN(rawLim) && rawLim >= 0) ? rawLim : 5;
 
       let decodedKey = '';
+      let decodedKey2 = '';
       try {
         if (params.get('k')) decodedKey = atob(params.get('k'));
       } catch (e) {}
+      try {
+        if (params.get('k2')) decodedKey2 = atob(params.get('k2'));
+      } catch (e) {}
 
-      guestParams = { topic: pTopic, code: pCode, apiKey: decodedKey, maxLimit };
+      guestParams = { topic: pTopic, code: pCode, apiKey: decodedKey, apiKey2: decodedKey2, maxLimit };
 
       document.getElementById('main-dj-workspace').style.display = 'none';
       document.getElementById('btn-header-party').style.display = 'none';
@@ -6355,17 +6374,40 @@
       const query = document.getElementById('guest-search-input').value.trim();
       if (!query) { showToast('Γράψε τραγούδι ή καλλιτέχνη'); return; }
 
-      const keyToUse = guestParams.apiKey || getAvailableYouTubeApiKeys()[0];
-      if (!keyToUse) { showToast('⚠️ Δεν υπάρχει διαθέσιμο API Key'); return; }
+      const guestKeys = Array.from(new Set(
+        [guestParams.apiKey, guestParams.apiKey2, ...getAvailableYouTubeApiKeys()].filter(Boolean)
+      ));
+      if (guestKeys.length === 0) { showToast('⚠️ Δεν υπάρχει διαθέσιμο API Key'); return; }
 
       const listEl = document.getElementById('guest-search-results');
       listEl.innerHTML = '<div style="text-align:center; padding:12px; color:var(--text-muted);">⏳ Αναζήτηση...</div>';
 
       try {
-        const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=8&q=${encodeURIComponent(query)}&key=${encodeURIComponent(keyToUse)}`;
-        const res = await fetch(url);
-        const data = await res.json();
-        guestSearchCache = (data.items || []).filter(i => i.id && i.id.videoId).map(i => ({
+        let data = null;
+        let lastErrMsg = '';
+        for (let i = 0; i < guestKeys.length; i++) {
+          const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=8&q=${encodeURIComponent(query)}&key=${encodeURIComponent(guestKeys[i])}`;
+          const res = await fetch(url);
+          const json = await res.json();
+          if (json && json.error) {
+            const reason = json.error.errors?.[0]?.reason || '';
+            const rawMsg = json.error.message || `HTTP ${res.status}`;
+            if (/quota|Search Queries per day/i.test(reason + ' ' + rawMsg)) {
+              lastErrMsg = '⚠️ Εξαντλήθηκε το ημερήσιο όριο αναζητήσεων YouTube. Δοκίμασε αργότερα ή ζήτα το από τον DJ.';
+            } else if (/keyInvalid|API key not valid/i.test(reason + ' ' + rawMsg)) {
+              lastErrMsg = '⚠️ Μη έγκυρο YouTube API Key. Ενημέρωσε τον DJ.';
+            } else {
+              lastErrMsg = `❌ Σφάλμα αναζήτησης: ${rawMsg}`;
+            }
+            if (i < guestKeys.length - 1) continue;
+            listEl.innerHTML = `<div style="color:#fca5a5; padding:10px; font-size:0.9em; text-align:center;">${escHtml(lastErrMsg)}</div>`;
+            return;
+          }
+          data = json;
+          break;
+        }
+
+        guestSearchCache = (data?.items || []).filter(i => i.id && i.id.videoId).map(i => ({
           uri: i.id.videoId,
           title: i.snippet?.title || 'YouTube Track',
           channel: i.snippet?.channelTitle || '',
@@ -6396,7 +6438,7 @@
           listEl.appendChild(card);
         });
       } catch (e) {
-        listEl.innerHTML = '<div style="color:#fca5a5; padding:10px;">❌ Σφάλμα αναζήτησης</div>';
+        listEl.innerHTML = '<div style="color:#fca5a5; padding:10px; font-size:0.9em; text-align:center;">❌ Δεν υπάρχει σύνδεση με το YouTube (έλεγξε internet / Wi-Fi).</div>';
       }
     }
 
@@ -6421,15 +6463,51 @@
           guestName: guestName.trim().slice(0, 24),
           submittedAt: new Date().toISOString()
         };
+        const bodyStr = JSON.stringify(payload);
+        const topicUrl = `https://ntfy.sh/${encodeURIComponent(guestParams.topic)}`;
 
-        const postRes = await fetch(`https://ntfy.sh/${encodeURIComponent(guestParams.topic)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
+        let delivered = false;
+        let httpStatus = 0;
 
-        if (!postRes.ok) {
-          throw new Error('Αποτυχία αποστολής παραγγελίας');
+        // Προσπάθεια 1: κανονικό CORS POST (χωρίς extra headers που προκαλούν preflight/blocking σε ορισμένους browsers)
+        try {
+          const postRes = await fetch(topicUrl, {
+            method: 'POST',
+            body: bodyStr
+          });
+          httpStatus = postRes.status;
+          if (postRes.ok) delivered = true;
+          else if (postRes.status === 429) {
+            throw new Error('Πολλές παραγγελίες μαζεμένες — δοκίμασε ξανά σε λίγα δευτερόλεπτα.');
+          }
+        } catch (err1) {
+          if (err1 && /Πολλές παραγγελίες/.test(err1.message || '')) throw err1;
+          // Προσπάθεια 2: no-cors POST fallback (παρακάμπτει αυστηρά CORS/Shields blocks)
+          try {
+            await fetch(topicUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              body: bodyStr
+            });
+            delivered = true;
+          } catch (err2) {
+            // Προσπάθεια 3: GET /publish fallback
+            try {
+              await fetch(`${topicUrl}/publish?message=${encodeURIComponent(bodyStr)}`, {
+                method: 'GET',
+                mode: 'no-cors'
+              });
+              delivered = true;
+            } catch (err3) {
+              delivered = false;
+            }
+          }
+        }
+
+        if (!delivered) {
+          throw new Error(httpStatus
+            ? `Αποτυχία αποστολής (κωδικός ${httpStatus}). Δοκίμασε ξανά.`
+            : 'Δεν ήταν δυνατή η αποστολή (έλεγξε internet / Wi-Fi ή απενεργοποίησε ad-blocker).');
         }
 
         localStorage.setItem(`dj_guest_count_${guestParams.code}`, String(used + 1));
@@ -8250,8 +8328,49 @@
       suggestSimilarForTitle(item.title, item.source === 'youtube' ? item.uri : null);
     }
 
+    async function searchYouTubeViaBridge(query, maxResults = 10) {
+      const bridgeUrl = (typeof offlineBridgeUrl === 'string' && offlineBridgeUrl) ? offlineBridgeUrl : 'http://127.0.0.1:8765';
+      const ytDlp = (typeof offlineYtDlpPath === 'string' && offlineYtDlpPath) ? offlineYtDlpPath : 'yt-dlp.exe';
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 30000) : null;
+      try {
+        const res = await fetch(`${bridgeUrl}/search`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, maxResults, ytDlpPath: ytDlp }),
+          signal: controller ? controller.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (res.status === 404) {
+          throw new Error('Το PC Bridge είναι παλιό — ενημέρωσε το offline_bridge.py σε v0.1.5.');
+        }
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return (data.items || []).map(it => {
+          const durSec = Number(it.durationSec || 0);
+          const vc = Number(it.viewCountNum || 0);
+          return {
+            resultType: 'youtube',
+            uri: it.uri,
+            title: it.title || 'YouTube Video',
+            channel: it.channel || '',
+            thumb: it.thumb || '',
+            viewCountNum: vc,
+            views: vc > 0 ? formatViews(vc) : 'Bridge',
+            quality: 'HD',
+            duration: durSec > 0 ? formatTime(durSec) : '',
+            durationSec: durSec,
+            embeddable: it.embeddable !== false,
+            viaBridge: true
+          };
+        });
+      } catch (err) {
+        if (timer) clearTimeout(timer);
+        throw err;
+      }
+    }
+
     async function searchYouTubeInApp() {
-      if (!ensureYouTubeApiKey()) return;
       const qInput = document.getElementById('yt-search-input');
       const query = qInput.value.trim();
       if (!query) {
@@ -8266,6 +8385,34 @@
       panel.style.display = 'block';
       labelEl.textContent = '⏳ ΑΝΑΖΗΤΗΣΗ ΣΤΟ YOUTUBE...';
       listEl.innerHTML = '';
+
+      const tryBridgeFallback = async (apiErr) => {
+        labelEl.textContent = '⏳ ΑΝΑΖΗΤΗΣΗ ΜΕΣΩ PC BRIDGE (yt-dlp)...';
+        try {
+          const bridgeItems = await searchYouTubeViaBridge(query, 10);
+          if (bridgeItems.length === 0) {
+            labelEl.textContent = 'ΔΕΝ ΒΡΕΘΗΚΑΝ ΑΠΟΤΕΛΕΣΜΑΤΑ';
+            return true;
+          }
+          lastSearchResults = bridgeItems;
+          labelEl.textContent = `ΑΠΟΤΕΛΕΣΜΑΤΑ (${lastSearchResults.length} • 🔌 Bridge)`;
+          renderSearchResults();
+          showToast('🔌 Αναζήτηση μέσω PC Bridge (0 YouTube quota)');
+          return true;
+        } catch (bridgeErr) {
+          console.warn('Bridge search fallback failed:', bridgeErr);
+          const apiMsg = apiErr ? apiErr.message : 'Δεν έχει οριστεί YouTube API Key.';
+          labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
+          listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${escHtml(apiMsg)}<br/><span style="color:var(--text-muted); font-size:0.92em;">🔌 Bridge fallback: ${escHtml(bridgeErr.message || 'Δεν τρέχει το offline_bridge.py')}</span></div>`;
+          return false;
+        }
+      };
+
+      // Αν δεν υπάρχει κανένα API Key, πήγαινε κατευθείαν στο PC Bridge
+      if (getAvailableYouTubeApiKeys().length === 0) {
+        await tryBridgeFallback(new Error('Δεν έχει οριστεί YouTube API Key στις Ρυθμίσεις.'));
+        return;
+      }
 
       try {
         let sData = await fetchYouTubeApiWithFailover(
@@ -8319,8 +8466,8 @@
         renderSearchResults();
       } catch (err) {
         console.error(err);
-        labelEl.textContent = 'ΣΦΑΛΜΑ ΑΝΑΖΗΤΗΣΗΣ';
-        listEl.innerHTML = `<div style="font-size:0.82em; color:#fca5a5; padding:6px;">❌ ${escHtml(err.message)}</div>`;
+        // Αν εξαντλήθηκαν/απέτυχαν όλα τα κλειδιά, αυτόματο fallback στο PC Bridge (yt-dlp)
+        await tryBridgeFallback(err);
       }
     }
 
@@ -9769,6 +9916,28 @@
       }
       if (normTitle && offlineBridgeByTitle.has(normTitle)) return offlineBridgeByTitle.get(normTitle);
       return null;
+    }
+
+    async function downloadBridgeAsset(filename) {
+      const url = `https://raw.githubusercontent.com/yiannisps-svg/yt-mp3-dj/main/${encodeURIComponent(filename)}`;
+      try {
+        showToast(`⬇️ Κατέβασμα ${filename}...`);
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        showToast(`✅ Κατέβηκε: ${filename} (αντικατέστησέ το στο PC & επανεκκίνησε το Bridge)`);
+      } catch (err) {
+        window.open(url, '_blank', 'noopener');
+        showToast(`↗️ Άνοιξε το ${filename} σε νέα καρτέλα (Ctrl+S για αποθήκευση)`);
+      }
     }
 
     async function scanOfflineBridgeFolder(notify = false) {
@@ -14843,8 +15012,8 @@
       }
     }
 
-    const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
-    const GEMINI_SMART_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+    const GEMINI_FLASH_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+    const GEMINI_SMART_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
     async function callGeminiGenerateContent(apiKey, payload, preferSmart = false, timeoutMs = 35000) {
       let lastRes = null;
@@ -20114,12 +20283,22 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.75';
+    const CURRENT_RELEASE_TAG = 'v3.01.76';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.75',
+        version: 'v3.01.76',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🔌 PC Bridge (`offline_bridge.py` v0.1.5): νέο `/search` με `yt-dlp` — αν τελειώσουν όλα τα YouTube API Keys, η αναζήτηση συνεχίζει αυτόματα από το Bridge (0 quota).',
+          '🎉 QR Party: διόρθωση «Failed to fetch» στην αποστολή παραγγελιών (3πλο fallback σε ntfy.sh) + αυτόματο failover σε 2ο YouTube API Key.',
+          '💬 Καθαρότερα ελληνικά μηνύματα όταν τελειώσει το ημερήσιο όριο αναζητήσεων YouTube (quota) ή είναι λάθος το API Key.',
+          '🤖 Αφαίρεση του παλιού `gemini-2.5-flash` από τη λίστα fallback.'
+        ]
+      },
+      {
+        version: 'v3.01.75',
+        date: 'Προηγούμενη',
         items: [
           '🔀 Προσθήκη επιλογής «Τυχαία σειρά (Shuffle)» στα UI Modes (Play: OFF, Basic/Advanced: ON) με ξεχωριστό checkbox.'
         ]

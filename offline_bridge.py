@@ -6,6 +6,7 @@ Runs locally on http://127.0.0.1:8765 so PC Mode can:
   2. Download YouTube tracks to MP3 via yt-dlp + ffmpeg
   3. Stream local MP3 files to Deck A/B with Range support
   4. Delete selected orphan audio files from the offline folder (localhost only)
+  5. Search YouTube via yt-dlp without Google API quota (POST /search)
 """
 
 import json
@@ -26,7 +27,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-BRIDGE_VERSION = "0.1.4"
+BRIDGE_VERSION = "0.1.5"
 HOST = "127.0.0.1"
 CLI_ARGS = sys.argv[1:]
 CLI_LOCAL_APP = "--local-app" in CLI_ARGS
@@ -732,6 +733,85 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 "freedBytes": freed_bytes,
                 "errors": errors,
             })
+            return
+
+        if parsed.path == "/search":
+            query = str(data.get("query") or "").strip()
+            if not query:
+                self._send_json(400, {"ok": False, "error": "Query is required"})
+                return
+            try:
+                max_results = max(1, min(20, int(data.get("maxResults") or 10)))
+            except Exception:
+                max_results = 10
+            cfg = load_bridge_config()
+            yt_dlp = str(data.get("ytDlpPath") or cfg.get("ytDlpPath") or "yt-dlp").strip() or "yt-dlp"
+            if data.get("ytDlpPath") and cfg.get("ytDlpPath") != yt_dlp:
+                cfg["ytDlpPath"] = yt_dlp
+                save_bridge_config(cfg)
+
+            cmd = [
+                yt_dlp,
+                "--flat-playlist",
+                "--dump-json",
+                "--no-warnings",
+                "--no-playlist",
+                f"ytsearch{max_results}:{query}",
+            ]
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=35,
+                    creationflags=SUBPROCESS_NO_WINDOW,
+                )
+            except FileNotFoundError:
+                self._send_json(500, {"ok": False, "error": f"Executable not found: {yt_dlp}"})
+                return
+            except subprocess.TimeoutExpired:
+                self._send_json(504, {"ok": False, "error": "Search timed out"})
+                return
+
+            items = []
+            for line in (proc.stdout or "").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except Exception:
+                    continue
+                vid = str(entry.get("id") or "").strip()
+                if not vid or not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
+                    continue
+                dur_sec = int(entry.get("duration") or 0) if entry.get("duration") else 0
+                thumb = ""
+                thumbs = entry.get("thumbnails")
+                if isinstance(thumbs, list) and thumbs:
+                    thumb = str(thumbs[-1].get("url") or "")
+                if not thumb:
+                    thumb = f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg"
+                view_count = int(entry.get("view_count") or 0) if entry.get("view_count") else 0
+                items.append({
+                    "uri": vid,
+                    "title": str(entry.get("title") or "YouTube Video"),
+                    "channel": str(entry.get("channel") or entry.get("uploader") or ""),
+                    "thumb": thumb,
+                    "viewCountNum": view_count,
+                    "durationSec": dur_sec,
+                    "embeddable": True,
+                })
+
+            if not items and proc.returncode != 0:
+                lines = (proc.stderr or proc.stdout or "yt-dlp search failed").strip().splitlines()
+                err_tail = lines[-1] if lines else "yt-dlp search failed"
+                self._send_json(500, {"ok": False, "error": err_tail[:300]})
+                return
+
+            self._send_json(200, {"ok": True, "items": items})
             return
 
         if parsed.path == "/download":
