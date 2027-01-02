@@ -3553,6 +3553,94 @@
     body.ui-hide-bulk-import #btn-toggle-bulk-box,
     body.ui-hide-bulk-import #bulk-box { display: none !important; }
 
+    /* Play Mode: ultra-clean compact track cards (only position number + full title; hide metadata badges) */
+    body.ui-mode-play .queue-list {
+      gap: 4px;
+    }
+    body.ui-mode-play .queue-item {
+      padding: 5px 8px;
+      gap: 4px;
+      border-radius: 8px;
+    }
+    body.ui-mode-play .queue-item .q-top-row {
+      align-items: center;
+      gap: 5px;
+    }
+    body.ui-mode-play .queue-item .drag-handle {
+      padding: 2px 3px;
+      min-width: 22px;
+      height: auto;
+      min-height: 20px;
+      font-size: 0.95em;
+    }
+    body.ui-mode-play .queue-item .q-info {
+      display: flex;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    body.ui-mode-play .queue-item .q-badges {
+      display: inline-flex;
+      align-items: baseline;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+      gap: 0;
+    }
+    body.ui-mode-play .queue-item .q-badges:empty {
+      display: none;
+    }
+    body.ui-mode-play .queue-item .q-src-kind,
+    body.ui-mode-play .queue-item .q-ext-src-tag,
+    body.ui-mode-play .queue-item .q-status-ok,
+    body.ui-mode-play .queue-item .q-status-err,
+    body.ui-mode-play .queue-item .q-status-chk,
+    body.ui-mode-play .queue-item .q-badge-offline,
+    body.ui-mode-play .queue-item .q-cue-tag,
+    body.ui-mode-play .queue-item .q-status-played,
+    body.ui-mode-play .queue-item[data-idx] .q-tag.other-pl-tag {
+      display: none !important;
+    }
+    body.ui-mode-play .queue-item .q-tag.q-src-tag {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      color: var(--text-muted);
+      font-size: 0.84em;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.22;
+      white-space: nowrap;
+    }
+    body.ui-mode-play .queue-item .q-title {
+      display: block;
+      -webkit-line-clamp: unset;
+      -webkit-box-orient: initial;
+      overflow: visible;
+      white-space: normal;
+      word-break: break-word;
+      margin-top: 0;
+      font-size: 0.9em;
+      line-height: 1.22;
+      flex: 1;
+      min-width: 0;
+    }
+    body.ui-mode-play .queue-item .q-actions {
+      gap: 5px;
+      padding-top: 0;
+    }
+    body.ui-mode-play .queue-item .q-actions button {
+      min-height: 28px;
+      padding: 3px 6px;
+      font-size: 0.78em;
+    }
+    @media (max-width: 819px) {
+      body.ui-mode-play .queue-item .q-actions button {
+        min-height: 32px;
+      }
+    }
+
     .ui-mode-pills {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -4079,7 +4167,7 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal-card" style="max-width:560px;">
       <div class="modal-header">
-        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.79)</span>
+        <span>❓ Πλήρης Οδηγός Χρήσης Single Hand DJ (v3.01.80)</span>
         <button onclick="closeHelpModal()" style="min-height:36px; padding:6px 10px;">✕</button>
       </div>
             <div id="help-modal-body">
@@ -4602,7 +4690,7 @@
     </div>
     <div class="header-controls">
       <div class="pc-header-ver-group">
-        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.79</span>
+        <span class="version-badge" id="header-app-version" onclick="openChangelogModal()" style="cursor:pointer;" title="Πάτα για προβολή αλλαγών έκδοσης">v3.01.80</span>
         <button class="btn-reload" onclick="hardReload()" title="Φόρτωση νεότερης έκδοσης">🔄 Update</button>
       </div>
       <button class="btn-party" id="btn-header-party" onclick="openPartyQrModal()" title="Party QR Παραγγελίες">🎉 QR</button>
@@ -4963,7 +5051,7 @@
       return escHtml(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' '));
     }
     // --- APP VERSION ---
-    const APP_VERSION = 'v3.01.79';
+    const APP_VERSION = 'v3.01.80';
     document.getElementById('app-version').textContent = APP_VERSION;
     const hVer = document.getElementById('header-app-version'); if (hVer) hVer.textContent = APP_VERSION;
 
@@ -19726,11 +19814,12 @@
           ? `onclick="event.stopPropagation(); editQueueItemPosition(${idx});" title="Πάτα για αλλαγή θέσης (σειρά παιξίματος)"`
           : '';
         const editableCls = !viewingHistory ? ' q-tag-editable' : '';
-        let sourceTagHtml = `<span class="q-tag mp3-tag${editableCls}" ${posAttr}>${idx + 1}. MP3</span>`;
-        if (isGuestReq) sourceTagHtml = `<span class="q-tag guest-tag${editableCls}" ${posAttr}>${idx + 1}. 🎉 QR</span>`;
-        else if (item.source === 'youtube') sourceTagHtml = `<span class="q-tag${editableCls}" ${posAttr}>${idx + 1}. YT</span>`;
-        else if (item.source === 'drive_mp3') sourceTagHtml = `<span class="q-tag drive-tag${editableCls}" ${posAttr}>${idx + 1}. ☁️</span>`;
-        else if (isRadio) sourceTagHtml = `<span class="q-tag radio-tag${editableCls}" ${posAttr}>${idx + 1}. 📻 LIVE</span>`;
+        const posNumHtml = `<span class="q-pos-num">${idx + 1}.</span>`;
+        let sourceTagHtml = `<span class="q-tag q-src-tag mp3-tag${editableCls}" ${posAttr}>${posNumHtml}<span class="q-src-kind"> MP3</span></span>`;
+        if (isGuestReq) sourceTagHtml = `<span class="q-tag q-src-tag guest-tag${editableCls}" ${posAttr}>${posNumHtml}<span class="q-src-kind"> 🎉 QR</span></span>`;
+        else if (item.source === 'youtube') sourceTagHtml = `<span class="q-tag q-src-tag${editableCls}" ${posAttr}>${posNumHtml}<span class="q-src-kind"> YT</span></span>`;
+        else if (item.source === 'drive_mp3') sourceTagHtml = `<span class="q-tag q-src-tag drive-tag${editableCls}" ${posAttr}>${posNumHtml}<span class="q-src-kind"> ☁️</span></span>`;
+        else if (isRadio) sourceTagHtml = `<span class="q-tag q-src-tag radio-tag${editableCls}" ${posAttr}>${posNumHtml}<span class="q-src-kind"> 📻 LIVE</span></span>`;
 
         const dragHandleHtml = canDrag ? `<div class="drag-handle" title="Σύρε για αλλαγή σειράς">⋮⋮</div>` : '';
         const historyAddBtn = viewingHistory ? `<button class="btn-hist-add" onclick="addHistoryItemToList(${idx})" title="Προσθήκη σε λίστα">+</button>` : '';
@@ -19814,7 +19903,7 @@
                 <div class="q-info">
                   <div class="q-badges">
                     ${originBadgesHtml}
-                    <span class="q-tag">${srcBadge}</span>
+                    <span class="q-tag q-ext-src-tag">${srcBadge}</span>
                     ${extOfflineBadge}
                     ${extCueBadge}
                   </div>
@@ -21127,12 +21216,19 @@
     }
 
     // --- WHAT'S NEW CHANGELOG & BUILT-IN HELP GUIDE ---
-    const CURRENT_RELEASE_TAG = 'v3.01.79';
+    const CURRENT_RELEASE_TAG = 'v3.01.80';
     const RELEASE_NOTES = [
       {
-        version: 'v3.01.79',
+        version: 'v3.01.80',
         date: 'Τρέχουσα Έκδοση',
         latest: true,
+        items: [
+          '🟢 Play Mode κάρτες λίστας: εμφανίζεται μόνο ο αριθμός (π.χ. `14.`) και ο πλήρης τίτλος/καλλιτέχνης σε συμπαγή γραμμή (απόκρυψη badges `YT`/`MP3`/`Offline`/`tick`/`Cue`). Τα υπόλοιπα modes (`Basic`/`Advanced`) και όλη η λειτουργικότητα παραμένουν ακριβώς ως είχαν.'
+        ]
+      },
+      {
+        version: 'v3.01.79',
+        date: 'Προηγούμενη',
         items: [
           '🎬 Δείκτης υπόλοιπου αναζητήσεων YouTube (`~99`) πάνω στην καρτέλα `🎬 YouTube` με χρωματική ένδειξη (πράσινο / πορτοκαλί / κόκκινο) + `0 • 🔌` όταν τρέχει το PC Bridge.',
           '📊 Τοπικός μετρητής ανά API Key στις Ρυθμίσεις (με κουμπί μηδενισμού 🔄): αυτόματο reset στις `10:00` Ελλάδας (`00:00 PT`), άμεσο `0` αν η Google απαντήσει `quotaExceeded`, και έξυπνη παράκαμψη εξαντλημένων κλειδιών στο failover.'
@@ -22387,6 +22483,7 @@
     function applyUiModeAndFeatures() {
       const f = uiFeatureFlags;
       const body = document.body;
+      body.classList.toggle('ui-mode-play', currentUiMode === 'play');
       body.classList.toggle('ui-hide-remote', !f.showRemote);
       body.classList.toggle('ui-hide-party-ai', !f.showPartyAi);
       body.classList.toggle('ui-hide-help', !f.showHelp);
